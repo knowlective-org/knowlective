@@ -433,13 +433,16 @@ test.describe("Access matrix", () => {
     const first = editorBody(page).locator(".bn-block-outer").first();
     const blockId = (await first.getAttribute("data-id"))!;
     const actions = new Map<string, string>();
-    page.on("response", async (response) => {
-      const request = response.request();
+    // Several actions take the page alone: the list is found among them
+    // below, by what they return. (Not from the responses the page gets:
+    // the browser often no longer has their bodies, as seen on CI.)
+    const candidates = new Set<string>();
+    page.on("request", (request) => {
       const id = request.headers()["next-action"];
       if (!id) return;
       const body = request.postData() ?? "";
       if (body === JSON.stringify([pageId, blockId, true])) actions.set("resolve", id);
-      else if (body === JSON.stringify([pageId]) && (await response.text().catch(() => "")).includes(`"blockId":"${blockId}"`)) actions.set("list", id);
+      else if (body === JSON.stringify([pageId])) candidates.add(id);
     });
     await first.locator(".bn-block-content").first().hover();
     await page.locator(".bn-side-menu [draggable=true]").click();
@@ -450,10 +453,6 @@ test.describe("Access matrix", () => {
     await page.getByTestId("ReviewPane.resolveButton").click();
     await expect(page.locator('[data-ui="ReviewMarkers.button"]')).toHaveCount(0);
     await expect.poll(() => actions.has("resolve")).toBe(true);
-    // Opened again: its list now has the thread (the list's id is taken from that).
-    await page.reload();
-    await expect(editorBody(page)).toBeVisible();
-    await expect.poll(() => [...actions.keys()].sort()).toEqual(["list", "resolve"]);
     const resolved = () =>
       withPrisma(async (prisma) => !!(await prisma.reviewThread.findUnique({ where: { pageId_blockId: { pageId, blockId } } }))?.resolvedAt);
     await withPrisma((prisma) => prisma.reviewThread.update({ where: { pageId_blockId: { pageId, blockId } }, data: { resolvedAt: null } }));
@@ -467,6 +466,10 @@ test.describe("Access matrix", () => {
       });
       return response.text();
     };
+    for (const id of candidates) {
+      if ((await call(page.request, id, [pageId])).includes(`"blockId":"${blockId}"`)) actions.set("list", id);
+    }
+    expect([...actions.keys()].sort()).toEqual(["list", "resolve"]);
     for (const account of ACCOUNTS) {
       const context = await contextFor(browser, account);
       const list = await call(context.request, actions.get("list")!, [pageId]);
