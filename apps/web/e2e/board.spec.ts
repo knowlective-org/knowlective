@@ -146,6 +146,25 @@ test.describe("Child page board", () => {
     await expect(page.getByTestId("ChildBoardBlock.noMatchStatus")).toBeVisible();
     await page.getByTestId("FilterPanel.clearButton").click();
     await expect(cards).toHaveCount(2);
+
+    // A card moved out of what the filter shows stays until the filter changes.
+    await page.locator('[data-ui="FilterPanel.textInput"][data-key="title"]').fill("会議");
+    await page.locator("label").filter({ has: page.locator('[data-ui="FilterPanel.choiceCheckbox"]'), hasText: "未着手" }).click();
+    await expect(cards).toHaveCount(1);
+    await page.keyboard.press("Escape");
+    await cards.first().dragTo(lane(page, "完了"));
+    await expect(lane(page, "完了").getByTestId("ChildBoardBlock.laneCount")).toHaveText("1");
+    await expect(page.getByTestId("ChildBoardBlock.board")).toHaveAttribute("aria-busy", "false");
+    await expect(cards).toHaveCount(1);
+
+    // Made the board's, for everyone: kept in the page.
+    await page.getByTestId("ChildBoardBlock.setDefaultFilterButton").click();
+    await expect(page.getByTestId("ChildBoardBlock.viewStatus")).toContainText("全員の既定のフィルター");
+    await expect(page.getByTestId("PageView.status")).toHaveCount(0);
+    await page.waitForTimeout(1500);
+    await page.reload();
+    await expect(page.getByTestId("ChildBoardBlock.noMatchStatus")).toBeVisible();
+    await expect(page.getByTestId("ChildBoardBlock.viewStatus")).toHaveText("全員の既定のフィルター · 2 件中 0 件");
     await expect(page.getByTestId("PageView.status")).toHaveCount(0);
     await openPage(page, board.id);
     await trashOpenPage(page);

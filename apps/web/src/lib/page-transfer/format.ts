@@ -1,5 +1,7 @@
 import { createHmac } from "node:crypto";
 import * as Y from "yjs";
+import { filterPeople, mapFilterPeople } from "../../components/editor/grid-filter";
+import { filtersPeople, mapFiltersPeople } from "../table-view";
 import { TITLE_FIELD } from "../page-title";
 import { BLOCK_LOCKS_FIELD } from "../block-locks";
 import { SLIDE_FIELD, TEXT_FIELDS, WHITEBOARD_FIELD } from "../whiteboard";
@@ -155,7 +157,15 @@ const PERSON_ATTRIBUTES: Record<string, readonly string[]> = {
   todo: ["assignee", "doneBy"],
 };
 
-// Each person named in a document (mentions, TODOs), in order.
+// The blocks whose `filter` names people inside its JSON.
+const FILTERS: Record<string, { people: typeof filterPeople; map: typeof mapFilterPeople }> = {
+  gridTable: { people: filterPeople, map: mapFilterPeople },
+  childTable: { people: filtersPeople, map: mapFiltersPeople },
+  childBoard: { people: filtersPeople, map: mapFiltersPeople },
+  childCalendar: { people: filtersPeople, map: mapFiltersPeople },
+};
+
+// Each person named in a document (mentions, TODOs, tables' filters), in order.
 export function peopleIn(doc: Y.Doc): string[] {
   const found = new Set<string>();
   const visit = (node: Y.XmlElement | Y.XmlText | Y.XmlFragment) => {
@@ -165,6 +175,7 @@ export function peopleIn(doc: Y.Doc): string[] {
         const id = node.getAttribute(attribute) as unknown;
         if (isTransferId(id)) found.add(id);
       }
+      for (const id of FILTERS[node.nodeName]?.people(node.getAttribute("filter")) ?? []) if (isTransferId(id)) found.add(id);
     }
     for (const child of node.toArray()) visit(child as Y.XmlElement | Y.XmlText);
   };
@@ -192,6 +203,12 @@ function copyNode(node: Y.XmlElement | Y.XmlText, mapString: (s: string) => stri
       // Someone the other site doesn't have: no mention of nobody.
       if (person === null && node.nodeName === "mention") return null;
       element.setAttribute(key, person ?? "");
+      continue;
+    }
+    if (key === "filter" && FILTERS[node.nodeName]) {
+      const person = (id: string) => (remap.people.has(id) ? (remap.people.get(id) ?? null) : id);
+      // (Child page views' name the columns' ids too.)
+      element.setAttribute(key, FILTERS[node.nodeName].map(deepMap(value, mapString), person) as string);
       continue;
     }
     element.setAttribute(key, deepMap(value, mapString) as string);

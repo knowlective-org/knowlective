@@ -373,6 +373,59 @@ test.describe("Access matrix", () => {
     await trashOpenPage(page);
   });
 
+  test("an extended table's own filter, called directly: kept for who can open the page, and only theirs", async ({ page, browser, baseURL }) => {
+    test.setTimeout(150_000);
+    const { id: tablePageId } = await createPage(page, "E2E 権限の一覧の拡張テーブル");
+    // The actions' ids, from the requests the table's filter makes.
+    const actions = new Map<string, string>();
+    page.on("request", (request) => {
+      const id = request.headers()["next-action"];
+      const body = request.postData() ?? "";
+      if (!id || !body.startsWith(`["${tablePageId}",`)) return;
+      if (body.includes('"filters"')) actions.set("save", id);
+      else if (tableId && body === JSON.stringify([tablePageId, tableId])) actions.set("load", id);
+    });
+    let tableId = "";
+    await editorBody(page).click();
+    await page.keyboard.type("/拡張テーブル");
+    await page.getByRole("option", { name: /拡張テーブル/ }).click();
+    tableId = (await page.getByTestId("GridTable").getAttribute("data-id"))!;
+    await page.getByTestId("GridTable.filterMenu").click();
+    await page.getByTestId("GridTable.filterTextInput").first().fill("管理者の条件");
+    await expect.poll(() => actions.has("save")).toBe(true);
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("PageView.status")).toHaveCount(0);
+    await page.reload();
+    await expect.poll(() => actions.has("load")).toBe(true);
+    await expect(page.getByTestId("GridTable.filterMenu")).toHaveText("フィルター（1）");
+
+    const origin = new URL(baseURL!).origin;
+    const call = async (request: APIRequestContext, action: string, args: unknown[]) => {
+      const response = await request.post(`pages/${tablePageId}`, {
+        headers: { Origin: origin, "Next-Action": action, Accept: "text/x-component", "Content-Type": "text/plain;charset=UTF-8" },
+        data: JSON.stringify(args),
+        maxRedirects: 0,
+      });
+      return response.text();
+    };
+    const kept = () => withPrisma((prisma) => prisma.tableViewPref.count({ where: { pageId: tablePageId, blockId: tableId } }));
+    const view = { filters: [{ cells: ["c1"], condition: { kind: "text", q: "直接の条件" } }] };
+    let expected = 1;
+    for (const account of ACCOUNTS.filter((a) => a !== "admin")) {
+      const context = await contextFor(browser, account);
+      expect(await call(context.request, actions.get("load")!, [tablePageId, tableId]), `${account} load`).not.toContain("管理者の条件");
+      await call(context.request, actions.get("save")!, [tablePageId, tableId, view]);
+      if (account === "viewer" || account === "editor") expected++;
+      expect(await kept(), `${account} save`).toBe(expected);
+      await context.close();
+    }
+    // The admin's own is still theirs, and something that isn't a filter is refused.
+    expect(await call(page.request, actions.get("load")!, [tablePageId, tableId])).toContain("管理者の条件");
+    await call(page.request, actions.get("save")!, [tablePageId, tableId, { filters: [{ cells: ["c1"], condition: { kind: "regex", q: ".*" } }] }]);
+    expect(await call(page.request, actions.get("load")!, [tablePageId, tableId])).toContain("管理者の条件");
+    await trashOpenPage(page);
+  });
+
   test("review threads' actions, called directly: the list for who can open the page, resolving for who can edit it", async ({ page, browser, baseURL }) => {
     // A thread on the page's first block, by the admin; the actions' ids from
     // the requests their screen makes.

@@ -2,6 +2,9 @@ import type { Node as PMNode } from "@tiptap/pm/model";
 import { type EditorState, Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 import { parseSummary, serializeSummary } from "./grid-summary";
+import { moveGridFilter } from "./grid-filter";
+import { rowHidden } from "./grid-filter-view";
+import { GRID_WHOLE, columnCount } from "./grid-values";
 import { moveColumnRule } from "./grid-types";
 import { gridWidths } from "./grid-table-config";
 import { copyTable } from "@/lib/clipboard-table";
@@ -24,27 +27,22 @@ export function selectColumn(view: EditorView, column: SelectedColumn | null) {
   view.dispatch(view.state.tr.setMeta(columnKey, column));
 }
 
-export function columnCount(table: PMNode): number {
-  let n = 0;
-  table.forEach((row) => {
-    n = Math.max(n, row.childCount);
-  });
-  return n;
-}
-
 function tableAt(state: EditorState, tablePos: number): PMNode | null {
   const table = state.doc.nodeAt(tablePos);
   return table?.type.name === "gridTable" ? table : null;
 }
 
 // Each row's cell in the column: its position and node (rows without one left out).
-function columnCells(table: PMNode, tablePos: number, col: number): { pos: number; cell: PMNode }[] {
+// Not those hidden by a filter: copying, emptying or styling a column is for
+// what's seen of it.
+function columnCells(state: EditorState, table: PMNode, tablePos: number, col: number): { pos: number; cell: PMNode }[] {
   const out: { pos: number; cell: PMNode }[] = [];
   let rowPos = tablePos + 1;
-  table.forEach((row) => {
+  table.forEach((row, _rowOffset, r) => {
+    const hidden = rowHidden(state, table, r);
     let cellPos = rowPos + 1;
     row.forEach((cell, _offset, index) => {
-      if (index === col) out.push({ pos: cellPos, cell });
+      if (index === col && !hidden) out.push({ pos: cellPos, cell });
       cellPos += cell.nodeSize;
     });
     rowPos += row.nodeSize;
@@ -53,8 +51,8 @@ function columnCells(table: PMNode, tablePos: number, col: number): { pos: numbe
 }
 
 // The cells' texts (a line per paragraph).
-function cellTexts(table: PMNode, tablePos: number, col: number): string[] {
-  return columnCells(table, tablePos, col).map(({ cell }) => cell.textBetween(0, cell.content.size, "\n", "\n"));
+function cellTexts(state: EditorState, table: PMNode, tablePos: number, col: number): string[] {
+  return columnCells(state, table, tablePos, col).map(({ cell }) => cell.textBetween(0, cell.content.size, "\n", "\n"));
 }
 
 // To the clipboard: a one-column table (lib/clipboard-table.ts) for other
@@ -62,7 +60,7 @@ function cellTexts(table: PMNode, tablePos: number, col: number): string[] {
 export async function copyColumn(view: EditorView, column: SelectedColumn): Promise<void> {
   const table = tableAt(view.state, column.tablePos);
   if (!table) return;
-  await copyTable(cellTexts(table, column.tablePos, column.col).map((t) => [t]));
+  await copyTable(cellTexts(view.state, table, column.tablePos, column.col).map((t) => [t]));
 }
 
 // The column's cells emptied (each keeps one empty paragraph).
@@ -72,14 +70,14 @@ export function clearColumn(view: EditorView, column: SelectedColumn, newId: () 
   if (!table) return;
   const { schema } = state;
   const tr = state.tr;
-  for (const { pos, cell } of columnCells(table, column.tablePos, column.col).reverse()) {
+  for (const { pos, cell } of columnCells(state, table, column.tablePos, column.col).reverse()) {
     tr.replaceWith(pos + 1, pos + cell.nodeSize - 1, schema.nodes.blockContainer.create({ id: newId() }, schema.nodes.paragraph.create()));
   }
   view.dispatch(tr.setMeta(columnKey, column));
 }
 
-// The column moved to `to` (its index once moved), with its width, summary
-// and input rule.
+// The column moved to `to` (its index once moved), with its width,
+// summary, input rule and everyone's filter on it.
 export function moveColumn(view: EditorView, tablePos: number, from: number, to: number) {
   const { state } = view;
   const table = tableAt(state, tablePos);
@@ -102,9 +100,10 @@ export function moveColumn(view: EditorView, tablePos: number, from: number, to:
   const summary = parseSummary(table.attrs.summary, columns);
   if (summary) attrs.summary = serializeSummary(reorder(summary));
   if (table.attrs.columns) attrs.columns = moveColumnRule(table.attrs.columns, columns, from, to);
+  if (table.attrs.filter) attrs.filter = moveGridFilter(table.attrs.filter, columns, from, to);
   const tr = state.tr.replaceWith(tablePos, tablePos + table.nodeSize, table.type.create(attrs, rows));
   tr.setSelection(TextSelection.near(tr.doc.resolve(tablePos + 1)));
-  view.dispatch(tr.setMeta(columnKey, { tablePos, col: to }));
+  view.dispatch(tr.setMeta(columnKey, { tablePos, col: to }).setMeta(GRID_WHOLE, true));
 }
 
 // A block style (BlockNote's textColor, backgroundColor or textAlignment) on
@@ -114,7 +113,7 @@ export function styleColumn(view: EditorView, column: SelectedColumn, attr: "tex
   const table = tableAt(state, column.tablePos);
   if (!table) return;
   const tr = state.tr;
-  for (const { pos, cell } of columnCells(table, column.tablePos, column.col)) {
+  for (const { pos, cell } of columnCells(state, table, column.tablePos, column.col)) {
     cell.descendants((node, offset) => {
       if (node.type.spec.attrs && attr in node.type.spec.attrs) tr.setNodeAttribute(pos + 1 + offset, attr, value);
     });
@@ -146,7 +145,7 @@ export function columnPlugin(newId: () => string): Plugin<SelectedColumn | null>
         if (!column || !table) return null;
         return DecorationSet.create(
           state.doc,
-          columnCells(table, column.tablePos, column.col).map(({ pos, cell }) =>
+          columnCells(state, table, column.tablePos, column.col).map(({ pos, cell }) =>
             Decoration.node(pos, pos + cell.nodeSize, { class: "kn-grid-col-selected" }),
           ),
         );

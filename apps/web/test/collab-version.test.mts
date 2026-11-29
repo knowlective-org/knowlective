@@ -10,7 +10,7 @@ import { COLLAB_CLIENT_VERSION } from "../src/lib/collab-version";
 // record the new outline and version below.
 //   pnpm --filter web test:unit
 
-const RECORDED_VERSION = 18;
+const RECORDED_VERSION = 19;
 const RECORDED = [
   "mark backgroundColor(stringValue)",
   "mark bold()",
@@ -26,10 +26,10 @@ const RECORDED = [
   "node bulletListItem(backgroundColor,textAlignment,textColor)",
   "node chat(title)",
   "node checkListItem(backgroundColor,checked,textAlignment,textColor)",
-  "node childBoard(groupBy,sort,source,subGroupBy,title)",
-  "node childCalendar(dateBy,endBy,ganttRange,layout,source,title)",
+  "node childBoard(filter,groupBy,sort,source,subGroupBy,title)",
+  "node childCalendar(dateBy,endBy,filter,ganttRange,layout,source,title)",
   "node childPages(depth,sort,title)",
-  "node childTable(hidden,order,sort,source,title)",
+  "node childTable(filter,hidden,order,sort,source,title)",
   "node codeBlock(language,preview)",
   "node column(id,width)",
   "node columnList(id)",
@@ -38,7 +38,7 @@ const RECORDED = [
   "node file(backgroundColor,caption,name,url)",
   "node gridCell(id)",
   "node gridRow(id)",
-  "node gridTable(columns,headerColumn,headerRow,id,summary,widths)",
+  "node gridTable(columns,filter,headerColumn,headerRow,id,summary,widths)",
   "node hardBreak()",
   "node heading(backgroundColor,isToggleable,level,textAlignment,textColor)",
   "node image(backgroundColor,caption,name,previewWidth,showPreview,textAlignment,url)",

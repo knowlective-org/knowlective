@@ -225,6 +225,80 @@ test.describe("Child page table", () => {
     await trashOpenPage(page);
   });
 
+  test("an editor makes their filter everyone's; a page changed or added stays while the filter does", async ({ page, browser }) => {
+    test.setTimeout(120_000);
+    await tableWithColumn(page, "E2E 全員のフィルター", "担当", "TEXT");
+    const id = new URL(page.url()).pathname.split("/").pop()!;
+    const rows = page.getByTestId("ChildTableBlock.row");
+    const addPage = async (name: string) => {
+      await page.getByTestId("ChildTableBlock.newPageButton").click();
+      await page.getByTestId("ChildTableBlock.newPageInput").fill(name);
+      await page.keyboard.press("Enter");
+      await expect(rows.filter({ hasText: name })).toHaveCount(1);
+      await page.keyboard.press("Escape");
+    };
+    await addPage("議事録");
+    await addPage("報告書");
+    const total = await rows.count();
+    const field = (name: string) => rows.filter({ hasText: name }).locator('[data-ui="ChildTableBlock.cell"][data-c="1"] input');
+    const fill = async (name: string, value: string) => {
+      await field(name).fill(value);
+      await field(name).press("Enter");
+    };
+    await fill("議事録", "山田");
+    await expect(page.getByTestId("PageView.status")).toHaveCount(0);
+
+    const columnFilter = page.locator('[data-ui="FilterPanel.textInput"]:not([data-key="title"])').first();
+    await page.getByTestId("ChildTableBlock.filterMenu").click();
+    await columnFilter.fill("山田");
+    await expect(rows).toHaveCount(1);
+    await page.keyboard.press("Escape");
+
+    // Changed so that it doesn't match any more, and one added: both stay…
+    await fill("議事録", "鈴木");
+    await addPage("新しいページ");
+    await expect(rows).toHaveCount(2);
+    await expect(rows.filter({ hasText: "議事録" })).toHaveCount(1);
+    // …until the filter changes.
+    await page.getByTestId("ChildTableBlock.filterMenu").click();
+    await columnFilter.fill("鈴木");
+    await expect(rows).toHaveCount(1);
+    await expect(rows).toContainText("議事録");
+    await page.keyboard.press("Escape");
+
+    const viewerContext = await browser.newContext({ storageState: authFile("viewer") });
+    try {
+      const viewer = await viewerContext.newPage();
+      await openPage(viewer, id);
+      const viewerRows = viewer.getByTestId("ChildTableBlock.row");
+      await expect(viewerRows).toHaveCount(total + 1);
+
+      // Everyone's, at once for the viewer too.
+      await page.getByTestId("ChildTableBlock.setDefaultFilterButton").click();
+      await expect(page.getByTestId("ChildTableBlock.viewStatus")).toHaveText(`全員の既定のフィルター · ${total + 1} 件中 1 件`);
+      await expect(viewerRows).toHaveCount(1);
+      await expect(viewer.getByTestId("ChildTableBlock.setDefaultFilterButton")).toHaveCount(0);
+
+      // The viewer shows every page, for themselves, also after a reload; and goes back.
+      await viewer.getByTestId("ChildTableBlock.filterMenu").click();
+      await viewer.getByTestId("FilterPanel.clearButton").click();
+      await expect(viewerRows).toHaveCount(total + 1);
+      await viewer.keyboard.press("Escape");
+      await expect(viewer.getByTestId("ChildTableBlock.viewStatus")).toContainText("あなただけの表示");
+      await expect(viewer.getByTestId("ChildTableBlock.setDefaultFilterButton")).toHaveCount(0);
+      await expect(viewer.getByTestId("PageView.status")).toHaveCount(0);
+      await viewer.waitForTimeout(1500);
+      await viewer.reload();
+      await expect(viewerRows).toHaveCount(total + 1);
+      await viewer.getByTestId("ChildTableBlock.resetViewButton").click();
+      await expect(viewerRows).toHaveCount(1);
+      await expect(rows).toHaveCount(1);
+    } finally {
+      await viewerContext.close();
+    }
+    await trashOpenPage(page);
+  });
+
   // Sealed with a passphrase in the browser (masked-cell.tsx): the server
   // only has the sealed string.
   test("a masked column's values are shown with its passphrase, and stored sealed", async ({ page }) => {

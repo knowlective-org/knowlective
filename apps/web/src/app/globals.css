@@ -177,6 +177,16 @@ a {
   border-bottom: 1px solid var(--color-border-strong);
 }
 
+/* Hidden by a filter (grid-filter-view.ts). */
+.bn-root .kn-grid-row.kn-grid-row-hidden {
+  display: none;
+}
+
+/* The last row shown, when those after it are all hidden. */
+.bn-root .kn-grid-row:not(:has(~ .kn-grid-row:not(.kn-grid-row-hidden))) {
+  border-bottom: 0;
+}
+
 .bn-root .kn-grid-cell {
   position: relative;
   min-width: 0;
@@ -304,13 +314,21 @@ a {
   background: var(--color-primary-light);
 }
 
-/* The header above the table, for editors: the table's ⋯ menu on its right
-   (as on a child page table's header). Each cell's menu button shows while
+/* The header above the table, on its right (as on a child page table's
+   header): its filter (grid-filter-view.ts), and for editors the table's ⋯
+   menu. Each cell's menu button shows while
    the cell is pointed at or has the focus. */
 .bn-root .kn-grid-header {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
+  gap: 6px;
   margin-bottom: 4px;
+  font-size: 14px;
+}
+
+.bn-root .kn-grid-table > [hidden] {
+  display: none;
 }
 
 /* The table's ⋮⋮ (BlockNote's handle is only for its own blocks): in the
@@ -410,7 +428,8 @@ a {
   transition: opacity 0.15s;
 }
 
-.bn-root .kn-grid-row:first-child > .kn-grid-cell > .kn-grid-cell-controls > .kn-grid-col-button {
+.bn-root .kn-grid-row:first-child > .kn-grid-cell > .kn-grid-cell-controls > .kn-grid-col-button,
+.bn-root .kn-grid-row-top > .kn-grid-cell > .kn-grid-cell-controls > .kn-grid-col-button {
   display: block;
 }
 
@@ -601,6 +620,11 @@ a {
 .kn-grid-menu > button:disabled {
   color: var(--color-muted);
   cursor: default;
+}
+
+/* In a table's filter (its other styles: child-blocks.module.css). */
+.kn-grid-filter-input[aria-invalid="true"] {
+  border-color: var(--color-danger);
 }
 
 /* Images: at most 600px wide on screen, whatever width the block holds

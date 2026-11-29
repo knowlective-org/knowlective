@@ -9,11 +9,15 @@ import { showChoice, showConfirm } from "../dialog";
 import { showNotice } from "../notice";
 import { clipboardTable } from "./grid-paste";
 import { type GridColumn, parseColumns, serializeColumns, shiftColumns } from "./grid-types";
+import { shiftGridFilter } from "./grid-filter";
+import { GridFilterControls, type GridFilterText, gridFilterPlugin, rowHidden, tableFilter } from "./grid-filter-view";
 import {
   type CellSpec,
+  GRID_WHOLE,
   type GridValueText,
   changeColumnType,
   cellControl,
+  columnCount,
   columnRing,
   editOption,
   gridValuesPlugin,
@@ -50,6 +54,7 @@ import {
 //   menu in each cell (inserting and
 //   deleting the cell's row and column), and the columns' widths by dragging
 //   a cell's right edge;
+// - a filter on its header, for everyone who sees it (grid-filter-view.ts);
 // - its structure kept whole: every row has as many cells as the widest one
 //   and every node its own id (after any local change), and Backspace,
 //   Delete and Shift+Tab at a cell's edge don't move blocks out of it.
@@ -92,7 +97,8 @@ type GridText = {
   summaryThisColumn: string;
   summaryColumn: string;
   summaryApply: string;
-} & GridValueText;
+} & GridValueText &
+  GridFilterText;
 
 // The parts of BlockNote's own dictionary the column menu uses (its color and
 // alignment names, as in its toolbar).
@@ -117,14 +123,6 @@ function emptyCell(schema: Schema): PMNode {
     { id: newId() },
     schema.nodes.blockContainer.create({ id: newId() }, schema.nodes.paragraph.create()),
   );
-}
-
-function columnCount(table: PMNode): number {
-  let n = 0;
-  table.forEach((row) => {
-    n = Math.max(n, row.childCount);
-  });
-  return n;
 }
 
 // The positions before each child of `node`, which starts at `pos`.
@@ -189,9 +187,10 @@ function insertColumn(view: EditorView, tablePos: number, at: number) {
   tr.setNodeAttribute(tablePos, "widths", JSON.stringify(widths.map((w) => Math.round(w * 100) / 100)));
   if (table.attrs.summary) tr.setNodeAttribute(tablePos, "summary", shiftSummary(table.attrs.summary, columns, at, 1));
   if (table.attrs.columns) tr.setNodeAttribute(tablePos, "columns", shiftColumns(table.attrs.columns, columns, at, 1));
+  if (table.attrs.filter) tr.setNodeAttribute(tablePos, "filter", shiftGridFilter(table.attrs.filter, columns, at, 1));
   const firstCell = childPositions(tr.doc.nodeAt(tablePos)!.child(0), rows[0])[at];
   tr.setSelection(TextSelection.near(tr.doc.resolve(firstCell + 1)));
-  view.dispatch(tr.scrollIntoView());
+  view.dispatch(tr.setMeta(GRID_WHOLE, true).scrollIntoView());
   view.focus();
 }
 
@@ -221,7 +220,8 @@ function deleteColumn(view: EditorView, tablePos: number, at: number) {
   tr.setNodeAttribute(tablePos, "widths", JSON.stringify(widths));
   if (table.attrs.summary) tr.setNodeAttribute(tablePos, "summary", shiftSummary(table.attrs.summary, columns, at, -1));
   if (table.attrs.columns) tr.setNodeAttribute(tablePos, "columns", shiftColumns(table.attrs.columns, columns, at, -1));
-  view.dispatch(tr);
+  if (table.attrs.filter) tr.setNodeAttribute(tablePos, "filter", shiftGridFilter(table.attrs.filter, columns, at, -1));
+  view.dispatch(tr.setMeta(GRID_WHOLE, true));
 }
 
 // A cell holding `text`: a paragraph per line (an empty cell: one empty paragraph).
@@ -241,6 +241,8 @@ function cellWithText(schema: Schema, id: string, text: string): PMNode {
 // to the table's limits (what's beyond them is left out, and said so). One
 // change, undone at once. False when the caret isn't in a cell, or there's
 // no table data on the clipboard (the paste goes on as usual).
+// Rows hidden by a filter are passed over: what's pasted goes into the rows
+// seen, then into new ones.
 export function pasteIntoGrid(editor: Editor & { prosemirrorView: EditorView | undefined }, data: DataTransfer | null): boolean {
   const view = editor.prosemirrorView;
   if (!view || !data || !editor.isEditable) return false;
@@ -274,9 +276,17 @@ function pasteAtCell(view: EditorView, editor: Editor, cellPos: number, data: Da
   const col0 = $cell.index();
   const columns = columnCount(table);
   const width = Math.max(...pasted.map((r) => r.length));
-  const newRows = Math.min(MAX_GRID_ROWS, Math.max(table.childCount, row0 + pasted.length));
+  // Which row of the table each pasted one goes into.
+  const target = new Map<number, number>();
+  let row = row0;
+  for (let i = 0; i < pasted.length && row < MAX_GRID_ROWS; i++) {
+    while (row > row0 && rowHidden(state, table, row)) row++;
+    if (row < MAX_GRID_ROWS) target.set(row++, i);
+  }
+  const lastRow = Math.max(...target.keys());
+  const newRows = Math.max(table.childCount, lastRow + 1);
   const newColumns = Math.min(MAX_GRID_COLUMNS, Math.max(columns, col0 + width));
-  const cut = row0 + pasted.length > newRows || col0 + width > newColumns;
+  const cut = target.size < pasted.length || col0 + width > newColumns;
 
   const { schema } = state;
   const rules = parseColumns(table.attrs.columns, columns);
@@ -287,7 +297,8 @@ function pasteAtCell(view: EditorView, editor: Editor, cellPos: number, data: Da
     const cells: PMNode[] = [];
     for (let c = 0; c < newColumns; c++) {
       const oldCell = old && c < old.childCount ? old.child(c) : null;
-      const raw = r >= row0 && c >= col0 ? pasted[r - row0]?.[c - col0] : undefined;
+      const from = target.get(r);
+      const raw = from !== undefined && c >= col0 ? pasted[from][c - col0] : undefined;
       // A typed column's body cells: its values (masked ones: not pasted).
       const text = raw === undefined || (r === 0 && table.attrs.headerRow === true) ? raw : pastedValue(rules[c] ?? null, raw);
       if (raw !== undefined && text === null) skipped = true;
@@ -305,12 +316,11 @@ function pasteAtCell(view: EditorView, editor: Editor, cellPos: number, data: Da
   );
   const tr = state.tr.replaceWith(tablePos, tablePos + table.nodeSize, next);
   // The caret at the end of the last cell filled.
-  const lastRow = Math.min(newRows, row0 + pasted.length) - 1;
   const lastCol = Math.min(newColumns, col0 + width) - 1;
   const rowPos = childPositions(next, tablePos)[lastRow];
   const lastPos = childPositions(next.child(lastRow), rowPos)[lastCol];
   tr.setSelection(TextSelection.near(tr.doc.resolve(lastPos + next.child(lastRow).child(lastCol).nodeSize - 1), -1));
-  view.dispatch(tr.scrollIntoView());
+  view.dispatch(tr.setMeta(GRID_WHOLE, true).scrollIntoView());
   if (cut) showNotice(gridText(editor).pasteCut);
   else if (skipped) showNotice(gridText(editor).maskedPasteSkipped);
   return true;
@@ -381,7 +391,7 @@ function gridStructurePlugin(): Plugin {
         return true;
       });
       if (!found || !tr.docChanged) return null;
-      return tr.setMeta(gridKey, true);
+      return tr.setMeta(gridKey, true).setMeta(GRID_WHOLE, true);
     },
   });
 }
@@ -449,7 +459,8 @@ function moveVertically(view: EditorView | undefined, dir: "up" | "down"): boole
   const table = $from.node(tableDepth);
   const rowIndex = $from.index(tableDepth);
   const column = $from.index(rowDepth);
-  const next = rowIndex + (dir === "down" ? 1 : -1);
+  let next = rowIndex + (dir === "down" ? 1 : -1);
+  while (rowHidden(state, table, next)) next += dir === "down" ? 1 : -1;
   let selection;
   if (next < 0 || next >= table.childCount) {
     // Out of the table: the nearest line above or below it; a new empty one
@@ -511,13 +522,16 @@ function tabToCell(view: EditorView | undefined, dir: 1 | -1): boolean {
   const rowIndex = $from.index(cellDepth - 2);
   const column = $from.index(cellDepth - 1);
   let target: { row: number; col: number } | null = null;
+  // The next or previous row shown.
+  let other = rowIndex + dir;
+  while (rowHidden(state, table, other)) other += dir;
   if (dir === 1) {
     if (column + 1 < table.child(rowIndex).childCount) target = { row: rowIndex, col: column + 1 };
-    else if (rowIndex + 1 < table.childCount && table.child(rowIndex + 1).childCount > 0) target = { row: rowIndex + 1, col: 0 };
+    else if (other < table.childCount && table.child(other).childCount > 0) target = { row: other, col: 0 };
   } else if (column > 0) {
     target = { row: rowIndex, col: column - 1 };
-  } else if (rowIndex > 0 && table.child(rowIndex - 1).childCount > 0) {
-    target = { row: rowIndex - 1, col: table.child(rowIndex - 1).childCount - 1 };
+  } else if (other >= 0 && table.child(other).childCount > 0) {
+    target = { row: other, col: table.child(other).childCount - 1 };
   }
   if (!target) return true;
 
@@ -556,7 +570,7 @@ function nestInCell(view: EditorView): boolean {
   return true;
 }
 
-const gridExtension = createExtension({
+const gridExtension = createExtension(({ editor }) => ({
   key: "knowlective-grid-table",
   keyboardShortcuts: {
     Backspace: ({ editor }) => atCellEdge(editor.prosemirrorState, "start"),
@@ -566,8 +580,8 @@ const gridExtension = createExtension({
     ArrowDown: ({ editor }) => moveVertically(editor.prosemirrorView, "down"),
     ArrowUp: ({ editor }) => moveVertically(editor.prosemirrorView, "up"),
   },
-  prosemirrorPlugins: [gridStructurePlugin(), columnPlugin(() => newId()), gridValuesPlugin()],
-});
+  prosemirrorPlugins: [gridStructurePlugin(), gridFilterPlugin(() => gridText(editor)), columnPlugin(() => newId()), gridValuesPlugin()],
+}));
 
 // --- Controls ---------------------------------------------------------------
 
@@ -738,7 +752,8 @@ class GridTableView implements NodeView {
   dom: HTMLElement;
   contentDOM: HTMLElement;
   private scroll: HTMLElement;
-  private header: HTMLElement | null = null;
+  private header: HTMLElement;
+  private filter: GridFilterControls;
   private handle: HTMLElement | null = null;
   // The summary row, under the rows (in the scrolling part, so its columns
   // line up with theirs); not part of the document.
@@ -759,7 +774,10 @@ class GridTableView implements NodeView {
     this.dom.dataset.ui = "GridTable";
     this.text = gridText(editor);
     this.editable = editor.isEditable;
-    if (editor.isEditable) this.dom.append(this.makeHandle(editor), this.makeHeader(this.text));
+    if (editor.isEditable) this.dom.append(this.makeHandle(editor));
+    this.filter = new GridFilterControls(view, () => String(this.node.attrs.id ?? ""), this.text);
+    this.header = this.makeHeader(this.text);
+    this.dom.append(this.header, this.filter.bar);
     this.scroll = document.createElement("div");
     this.scroll.className = "kn-grid-scroll";
     this.contentDOM = document.createElement("div");
@@ -771,7 +789,7 @@ class GridTableView implements NodeView {
     this.summaryRow.dataset.ui = "GridTable.summaryRow";
     this.summaryRow.setAttribute("role", "row");
     this.scroll.append(this.contentDOM, this.summaryRow);
-    this.dom.append(this.scroll);
+    this.dom.append(this.scroll, this.filter.noMatch);
     this.apply(node);
   }
 
@@ -819,19 +837,20 @@ class GridTableView implements NodeView {
     return handle;
   }
 
-  // The header above the table: a ⋯ on its right (as on a child page
-  // table's header) opening the table's menu.
+  // The header above the table, on its right (as a child page table's): its
+  // filter, and for editors a ⋯ opening its menu. Under it, the filter's bar.
   private makeHeader(text: GridText): HTMLElement {
     const header = document.createElement("div");
     header.className = "kn-grid-header";
     header.contentEditable = "false";
+    header.append(this.filter.menu);
+    if (!this.editable) return header;
     const menuButton = button("⋯", "GridTable.menuButton", () => this.openTableMenu(menuButton, text));
     menuButton.className = "kn-grid-menu-button";
     menuButton.title = text.tableMenu;
     menuButton.setAttribute("aria-label", text.tableMenu);
     menuButton.setAttribute("aria-haspopup", "menu");
     header.append(menuButton);
-    this.header = header;
     return header;
   }
 
@@ -903,6 +922,7 @@ class GridTableView implements NodeView {
     this.contentDOM.style.setProperty("--kn-grid-columns", columnsTemplate(widths));
     this.summaryRow.style.setProperty("--kn-grid-columns", columnsTemplate(widths));
     this.drawSummary(node);
+    this.filter.draw();
     // Once ProseMirror has drawn the rows and cells.
     cancelAnimationFrame(this.frame);
     this.frame = requestAnimationFrame(() => this.roles());
@@ -923,8 +943,8 @@ class GridTableView implements NodeView {
   }
 
   // The summary row: each column's value, worked out from the text of the
-  // body's cells (the header row left out). An editor clicks a column's
-  // cell to choose what it shows.
+  // body's cells (the header row and the rows a filter hides left out). An
+  // editor clicks a column's cell to choose what it shows.
   private drawSummary(node: PMNode) {
     const columns = columnCount(node);
     const specs = parseSummary(node.attrs.summary, columns);
@@ -935,8 +955,9 @@ class GridTableView implements NodeView {
       return;
     }
     const rows: string[][] = [];
+    const hidden = tableFilter(this.view.state, String(node.attrs.id ?? ""))?.hidden;
     node.forEach((row, _offset, r) => {
-      if (r === 0 && node.attrs.headerRow === true) return;
+      if ((r === 0 && node.attrs.headerRow === true) || hidden?.has(r)) return;
       const cells: string[] = [];
       row.forEach((cell) => cells.push(cell.textBetween(0, cell.content.size, " ", " ")));
       rows.push(cells);
@@ -1002,12 +1023,12 @@ class GridTableView implements NodeView {
 
   stopEvent(event: Event): boolean {
     const target = event.target as globalThis.Node;
-    return !!this.header?.contains(target) || !!this.handle?.contains(target) || this.summaryRow.contains(target);
+    return this.header.contains(target) || this.filter.contains(target) || !!this.handle?.contains(target) || this.summaryRow.contains(target);
   }
 
   ignoreMutation(mutation: ViewMutationRecord): boolean {
     if (mutation.type === "selection") return false;
-    if (this.header?.contains(mutation.target)) return true;
+    if (this.header.contains(mutation.target) || this.filter.contains(mutation.target)) return true;
     if (this.handle?.contains(mutation.target)) return true;
     if (this.summaryRow.contains(mutation.target)) return true;
     return (
@@ -1017,6 +1038,7 @@ class GridTableView implements NodeView {
   }
 
   destroy() {
+    this.filter.destroy();
     cancelAnimationFrame(this.frame);
   }
 }
@@ -1155,9 +1177,8 @@ class GridCellView implements NodeView {
       if (!place) return;
       const startX = event.clientX;
       let target: number | null = null;
-      const body = this.dom.closest(".kn-grid-body");
       const headCells = () =>
-        Array.from(body?.firstElementChild?.children ?? []).filter((c): c is HTMLElement => c.classList.contains("kn-grid-cell"));
+        Array.from(this.dom.parentElement?.children ?? []).filter((c): c is HTMLElement => c.classList.contains("kn-grid-cell"));
       const mark = (index: number | null) =>
         headCells().forEach((cell, i) => {
           if (i === index && index !== place.col) cell.dataset.colDrop = index < place.col ? "before" : "after";
@@ -1319,8 +1340,8 @@ class GridCellView implements NodeView {
     const place = this.place();
     const body = this.dom.parentElement?.parentElement;
     if (!place || !body?.classList.contains("kn-grid-body")) return;
-    const firstRow = body.firstElementChild;
-    const cells = Array.from(firstRow?.children ?? []).filter((c) => c.classList.contains("kn-grid-cell"));
+    // Its own row's: the first one may be hidden by a filter.
+    const cells = Array.from(this.dom.parentElement?.children ?? []).filter((c) => c.classList.contains("kn-grid-cell"));
     const { col, tablePos } = place;
     if (col >= cells.length - 1) return;
     event.preventDefault();
@@ -1389,7 +1410,7 @@ const GridCellNode = Node.create(GRID_TABLE_NODES.gridCell as NodeConfig).extend
 export const gridTableBlock = createBlockSpecFromTiptapNode(
   { node: GridTableNode, type: "gridTable", content: "none" },
   GRID_TABLE_PROPS,
-  [gridExtension],
+  [gridExtension()],
 );
 export const gridRowBlock = createBlockSpecFromTiptapNode({ node: GridRowNode, type: "gridRow", content: "none" }, {});
 export const gridCellBlock = createBlockSpecFromTiptapNode({ node: GridCellNode, type: "gridCell", content: "none" }, {});

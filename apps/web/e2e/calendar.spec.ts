@@ -77,6 +77,28 @@ test("child pages go on the calendar by their date: added on a day, dragged to a
   await expect(day(page, today).getByTestId("ChildCalendarBlock.card")).toHaveText("日付なしのページ");
   await expect(undated).toHaveCount(0);
 
+  // Filtered: a page added stays though it doesn't match; made the
+  // calendar's filter for everyone, it's kept in the page (without that one).
+  const cards = page.getByTestId("ChildCalendarBlock.card");
+  await page.getByTestId("ChildCalendarBlock.filterMenu").click();
+  await page.locator('[data-ui="FilterPanel.textInput"][data-key="title"]').fill("定例");
+  await expect(cards).toHaveText(["定例会議"]);
+  await page.keyboard.press("Escape");
+  await day(page, today).hover();
+  await day(page, today).getByTestId("ChildCalendarBlock.addButton").click();
+  await page.getByTestId("ChildCalendarBlock.addInput").fill("面談");
+  await page.keyboard.press("Enter");
+  await expect(day(page, today).getByTestId("ChildCalendarBlock.card")).toHaveText("面談");
+  await expect(page.getByTestId("ChildCalendarBlock.calendar")).toHaveAttribute("aria-busy", "false");
+  await expect(cards).toHaveCount(2);
+  await page.getByTestId("ChildCalendarBlock.setDefaultFilterButton").click();
+  await expect(page.getByTestId("ChildCalendarBlock.viewStatus")).toContainText("全員の既定のフィルター");
+  await expect(page.getByTestId("PageView.status")).toHaveCount(0);
+  await page.waitForTimeout(1500);
+  await page.reload();
+  await expect(cards).toHaveText(["定例会議"]);
+  await expect(page.getByTestId("ChildCalendarBlock.viewStatus")).toHaveText("全員の既定のフィルター · 3 件中 1 件");
+
   // The card opens its page.
   await day(page, other).getByTestId("ChildCalendarBlock.cardLink").click();
   await expect(page.getByTestId("TitleField")).toHaveValue("定例会議");
@@ -90,6 +112,9 @@ test("the calendar as a Gantt chart: a week, a month or three months, with bars 
   await insertCalendar(page);
   await page.getByTestId("ChildCalendarBlock.createDateButton").click();
   const now = new Date();
+  // Mid-month: at the end of it, the bar and its handle are at the edge of
+  // the month shown, with no room for two more days.
+  now.setDate(10);
   const today = local(now);
   const after = (n: number) => local(new Date(now.getFullYear(), now.getMonth(), now.getDate() + n));
   await day(page, today).hover();

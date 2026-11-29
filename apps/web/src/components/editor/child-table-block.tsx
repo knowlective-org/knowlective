@@ -10,7 +10,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type CSSProperties,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
@@ -19,14 +18,12 @@ import {
   addColumn,
   deleteColumn,
   loadChildTable,
-  loadTableView,
   renameColumn,
-  saveTableView,
   setCellValue,
   setCellValues,
   setColumnOptions,
 } from "@/app/(app)/pages/[pageId]/child-pages-actions";
-import { EMPTY_VIEW, isEmptyView, matchesFilters, type CellReader, type FilterCondition, type TableView } from "@/lib/table-view";
+import { EMPTY_VIEW } from "@/lib/table-view";
 import { createChildPageInPlace } from "@/app/(app)/actions";
 import { useDisplayTitle } from "@/i18n/use-display-title";
 import {
@@ -41,6 +38,7 @@ import {
   type SelectOption,
 } from "@/lib/page-property-types";
 import { BlockTitle } from "./block-title";
+import { type ColumnView, DATE_MAX, FilterMenu, type Format, Popover, ViewBar, cellReader, useChildFilter } from "./child-filter";
 import { inRange, rangeBounds, useCellRange } from "./cell-range";
 import { clipboardTable } from "./grid-paste";
 import { optionForText, planTablePaste } from "@/lib/child-table-paste";
@@ -56,19 +54,17 @@ import { LinkedSource, LinkedUnsetNote, useLinkedPlaceholder, useLinkedView } fr
 
 // Child page table: one row per child page. Columns (and their values) live
 // in the database, shared by every table on the same page; this block only
-// stores how it's shown: its title, column order, hidden columns and sort.
+// stores how it's shown: its title, column order, hidden columns, sort and
+// filter.
 // On top of that, everyone can filter and sort for themselves; that view is
-// saved to their account (lib/table-view.ts), not to the block.
+// saved to their account (child-filter.tsx), not to the block; an editor can
+// then make it the block's, for everyone.
 //
 // Laid out with divs (CSS display: table), not <table>: BlockNote's table
 // extension treats any <td>/<th> under the mouse as part of a BlockNote
 // table block and throws on ours.
 
 export type Sort = { key: string; dir: "asc" | "desc" } | null;
-
-// The latest date a date field takes: with a 4-digit year, typing 20261116
-// goes on to the month (without a max, Chrome takes up to 6 digits of year).
-const DATE_MAX = "9999-12-31";
 
 export const childTableBlock = createReactBlockSpec(
   BLOCK_CONFIGS.childTable,
@@ -80,9 +76,14 @@ export const childTableBlock = createReactBlockSpec(
         order={parseKeys(block.props.order)}
         hidden={parseKeys(block.props.hidden)}
         sort={parseSort(block.props.sort)}
+        filter={block.props.filter}
         source={block.props.source}
         editable={editor.isEditable}
         onChange={(props) => editor.updateBlock(block, { props })}
+        onFilter={(filter) => {
+          editor.updateBlock(block, { props: { filter } });
+          return (editor.getBlock(block.id)?.props as { filter?: string } | undefined)?.filter === filter;
+        }}
       />
     ),
   },
@@ -112,13 +113,6 @@ function useRun() {
   };
 }
 
-// How cells show and sort in the viewer's language.
-export type Format = {
-  dateTime: (iso: string) => string;
-  displayTitle: (title: string) => string;
-  collator: Intl.Collator;
-};
-
 // Saved order first (known keys only), then any other available keys.
 function resolveOrder(saved: string[], available: string[]): string[] {
   const known = new Set(available);
@@ -126,26 +120,28 @@ function resolveOrder(saved: string[], available: string[]): string[] {
   return [...ordered, ...available.filter((k) => !ordered.includes(k))];
 }
 
-export type ColumnView = { key: string; label: string; custom: PropertyColumn | null };
-
 function ChildTable({
   blockId,
   title,
   order,
   hidden,
   sort: savedSort,
+  filter: savedFilter,
   source,
   editable,
   onChange,
+  onFilter,
 }: {
   blockId: string;
   title: string;
   order: string[];
   hidden: string[];
   sort: Sort;
+  filter: string;
   source: string;
   editable: boolean;
   onChange: (props: { title?: string; order?: string; hidden?: string; sort?: string; source?: string }) => void;
+  onFilter: (filter: string) => boolean;
 }) {
   const router = useRouter();
   const { pageId } = usePageEditor();
@@ -155,11 +151,6 @@ function ChildTable({
   const parentId = sourceId || pageId;
   const { data, reload } = useChildrenData(loadChildTable, sourceId);
   const linkedPlaceholder = useLinkedPlaceholder("childTable", data?.page);
-  // The viewer's own filters and sort, over the table's. Sorting by a header
-  // is always their own; an editor can then make it the table's sort.
-  const { view, setView, personal } = usePersonalView(pageId, blockId);
-  const sort = view.sort === null ? savedSort : parseSort(view.sort);
-  const setSort = (next: Sort) => setView({ ...view, sort: next ? `${next.key}:${next.dir}` : "" });
   const [menu, setMenu] = useState<string | null>(null);
   // Column being dragged by its grip, and where it would land (index into
   // the visible columns, 0 = right after the title).
@@ -189,16 +180,23 @@ function ChildTable({
     return resolveOrder(order, [...byKey.keys()]).map((k) => byKey.get(k)!);
   }, [data, order, t]);
   const visible = allColumns.filter((c) => !hiddenSet.has(c.key));
+  // Any column but masked ones can be filtered; offered are those shown, and
+  // those with a condition (a hidden column's applies too).
+  const filterable = useMemo<ColumnView[]>(
+    () => [{ key: "title", label: t("childTable.title"), custom: null }, ...allColumns.filter((c) => c.custom?.type !== "MASKED")],
+    [allColumns, t],
+  );
+  // The viewer's own filters and sort, over the table's. Sorting by a header
+  // is always their own; an editor can then make it the table's sort.
+  const filter = useChildFilter({ pageId, blockId, shared: savedFilter, onShared: onFilter, columns: filterable, data, format });
+  const { view, setView, filterRows } = filter;
+  const sort = view.sort === null ? savedSort : parseSort(view.sort);
+  const setSort = (next: Sort) => setView({ ...view, sort: next ? `${next.key}:${next.dir}` : "" });
   // A masked column's values, to check a passphrase against (masked-cell.tsx).
   const maskValues = useCallback((columnId: string) => (data?.rows ?? []).map((r) => r.values[columnId] ?? ""), [data]);
 
   const sorted = useMemo(() => (data ? sortRows(data, sort, format) : []), [data, sort, format]);
-  const filterCount = Object.keys(view.filters).length;
-  const rows = useMemo(() => {
-    if (!data || filterCount === 0) return sorted;
-    const known = new Set(["title", ...allColumns.map((c) => c.key)]);
-    return sorted.filter((row) => matchesFilters(view.filters, known, cellReader(row, data, format)));
-  }, [sorted, data, view.filters, filterCount, allColumns, format]);
+  const rows = useMemo(() => filterRows(sorted), [filterRows, sorted]);
 
   // Cells selected like a spreadsheet (cell-range.ts), copied as a table of
   // what they show: an option's or a person's name, a date as YYYY-MM-DD, a
@@ -275,6 +273,7 @@ function ChildTable({
         );
       }
       if (plan.changes.length === 0) return;
+      filter.keep(...plan.changes.map((c) => c.pageId));
       const done = beginSaving();
       void run(
         setCellValues(plan.changes).then((result) => {
@@ -396,19 +395,12 @@ function ChildTable({
             uiName="ChildTableBlock"
           />
           {linkedSource}
-          <Popover
-            open={menu === "filter"}
-            onOpenChange={(o) => setMenu(o ? "filter" : null)}
-            trigger={filterCount > 0 ? t("childTable.filterCount", { count: filterCount }) : t("childTable.filter")}
-            dataUi="ChildTableBlock.filterMenu"
-          >
-            <FilterPanel
-              columns={[{ key: "title", label: t("childTable.title"), custom: null }, ...visible.filter((c) => c.custom?.type !== "MASKED")]}
-              data={data}
-              filters={view.filters}
-              onChange={(filters) => setView({ ...view, filters })}
-            />
-          </Popover>
+          <FilterMenu
+            uiName="ChildTableBlock"
+            filter={filter}
+            columns={filterable.filter((c) => !hiddenSet.has(c.key) || filter.filters[c.key])}
+            data={data}
+          />
           {editable && (
             <Popover
               open={menu === "columns"}
@@ -443,32 +435,31 @@ function ChildTable({
           )}
         </div>
 
-        {!isEmptyView(view) && (
-          <div className={styles.viewBar} role="status" data-ui="ChildTableBlock.viewStatus">
-            <span>
-              {personal ? t("childTable.personalView") : t("childTable.screenView")}
-              {filterCount > 0 && ` · ${t("childTable.shownRows", { shown: rows.length, total: data.rows.length })}`}
-            </span>
-            {editable && view.sort !== null && view.sort !== (savedSort ? `${savedSort.key}:${savedSort.dir}` : "") && (
-              <button
-                type="button"
-                className={styles.toolButton}
-                data-ui="ChildTableBlock.setDefaultSortButton"
-                onClick={() => {
-                  onChange({ sort: view.sort ?? "" });
-                  setView({ ...view, sort: null });
-                }}
-              >
-                {t("childTable.makeDefaultSort")}
-              </button>
-            )}
-            <button type="button" className={styles.toolButton} data-ui="ChildTableBlock.resetViewButton" onClick={() => setView(EMPTY_VIEW)}>
-              {t("childTable.resetView")}
+        <ViewBar
+          uiName="ChildTableBlock"
+          filter={filter}
+          shown={rows.length}
+          total={data.rows.length}
+          editable={editable}
+          sorted={view.sort !== null}
+          onReset={() => setView(EMPTY_VIEW)}
+        >
+          {editable && view.sort !== null && view.sort !== (savedSort ? `${savedSort.key}:${savedSort.dir}` : "") && (
+            <button
+              type="button"
+              className={styles.toolButton}
+              data-ui="ChildTableBlock.setDefaultSortButton"
+              onClick={() => {
+                onChange({ sort: view.sort ?? "" });
+                setView({ ...view, sort: null });
+              }}
+            >
+              {t("childTable.makeDefaultSort")}
             </button>
-          </div>
-        )}
+          )}
+        </ViewBar>
 
-        {filterCount > 0 && rows.length === 0 && data.rows.length > 0 ? (
+        {filter.count > 0 && rows.length === 0 && data.rows.length > 0 ? (
           <p className={styles.muted} data-ui="ChildTableBlock.noMatch">
             {t("childTable.noMatch")}
           </p>
@@ -565,7 +556,10 @@ function ChildTable({
                           value={row.values[c.custom.id] ?? ""}
                           editable={editable && row.canEdit}
                           data={data}
-                          onSave={(value) => after(setCellValue(row.id, c.custom!.id, value))}
+                          onSave={(value) => {
+                            filter.keep(row.id);
+                            return after(setCellValue(row.id, c.custom!.id, value));
+                          }}
                         />
                       ) : (
                         builtinText(row, c.key as BuiltinColumn, data, format)
@@ -586,6 +580,7 @@ function ChildTable({
                       void showAlert(result.error, { title: t("childTable.cannotCreate") });
                       return false;
                     }
+                    filter.keep(result.id);
                     void reload();
                     // The sidebar lists the new page too.
                     router.refresh();
@@ -609,244 +604,6 @@ function Frame({ title, placeholder, header, children }: { title: string; placeh
         {header}
       </div>
       {children}
-    </div>
-  );
-}
-
-// The viewer's own view of this table: loaded from their account, saved back
-// a moment after each change. `personal`: it's kept on the account (false
-// for someone not logged in, whose view lasts while the page is open).
-export function usePersonalView(pageId: string, blockId: string) {
-  const [view, setViewState] = useState<TableView>(EMPTY_VIEW);
-  const [personal, setPersonal] = useState(false);
-  const failed = useTranslations("editor.save")("failed");
-  const pending = useRef<{ timer: ReturnType<typeof setTimeout>; save: () => void; done: () => void } | null>(null);
-  // Changed here before the saved view arrived: keep what was chosen.
-  const touched = useRef(false);
-
-  useEffect(() => {
-    let stale = false;
-    loadTableView(pageId, blockId)
-      .then((saved) => {
-        if (stale) return;
-        setPersonal(saved !== null);
-        if (saved && !touched.current) setViewState(saved);
-      })
-      .catch(() => {});
-    return () => {
-      stale = true;
-    };
-  }, [pageId, blockId]);
-
-  // A change still waiting is saved at once when the table goes away.
-  useEffect(
-    () => () => {
-      if (!pending.current) return;
-      clearTimeout(pending.current.timer);
-      pending.current.save();
-    },
-    [],
-  );
-
-  const setView = (next: TableView) => {
-    touched.current = true;
-    setViewState(next);
-    if (!personal) return;
-    // The change it replaces won't be saved by itself: this one covers it.
-    if (pending.current) {
-      clearTimeout(pending.current.timer);
-      pending.current.done();
-    }
-    const done = beginSaving();
-    const save = () => {
-      pending.current = null;
-      saveTableView(pageId, blockId, isEmptyView(next) ? null : next)
-        .then((result) => {
-          if (result.error) void showAlert(result.error);
-        })
-        .catch(() => void showAlert(failed))
-        .finally(done);
-    };
-    pending.current = { timer: setTimeout(save, 500), save, done };
-  };
-
-  return { view, setView, personal };
-}
-
-// A local date (YYYY-MM-DD) from an ISO time, to compare with the filter's.
-function localDate(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "";
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
-
-// How the filters read a row's cells (lib/table-view.ts).
-export function cellReader(row: ChildTableRow, data: ChildTableData, format: Format): CellReader {
-  const column = (key: string) => data.columns.find((c) => c.id === key);
-  return {
-    text(key) {
-      if (key === "title") return format.displayTitle(row.title);
-      const c = column(key);
-      const value = row.values[key] ?? "";
-      if (!c) return "";
-      if (c.type === "SELECT") return c.options.find((o) => o.id === value)?.name ?? "";
-      if (c.type === "USER") return value ? (data.userNames[value] ?? "") : "";
-      if (c.type === "MASKED") return "";
-      return value;
-    },
-    value(key) {
-      if (key === "createdBy") return row.createdById;
-      if (key === "updatedBy") return row.updatedById ?? "";
-      const c = column(key);
-      const value = row.values[key] ?? "";
-      // An option that has since been removed counts as empty.
-      if (c?.type === "SELECT" && !c.options.some((o) => o.id === value)) return "";
-      return value;
-    },
-    date(key) {
-      if (key === "createdAt" || key === "updatedAt") return localDate(row[key]);
-      return row.values[key] ?? "";
-    },
-  };
-}
-
-type FilterKind = "text" | "values" | "dates";
-
-function filterKindOf(column: ColumnView): FilterKind {
-  if (!column.custom) {
-    if (column.key === "title") return "text";
-    return column.key === "createdAt" || column.key === "updatedAt" ? "dates" : "values";
-  }
-  const type = column.custom.type;
-  return type === "SELECT" || type === "USER" ? "values" : type === "DATE" ? "dates" : "text";
-}
-
-// One row per column (the title and the visible columns): words for text,
-// ticks for options and people, a from–to range for dates.
-export function FilterPanel({
-  columns,
-  data,
-  filters,
-  onChange,
-}: {
-  columns: ColumnView[];
-  data: ChildTableData;
-  filters: TableView["filters"];
-  onChange: (filters: TableView["filters"]) => void;
-}) {
-  const t = useTranslations("editor.childTable");
-  const set = (key: string, condition: FilterCondition | null) => {
-    const next = { ...filters };
-    if (condition) next[key] = condition;
-    else delete next[key];
-    onChange(next);
-  };
-  // Choices for a "values" column: its options, or the people in it (and,
-  // for a user column, everyone who can be chosen).
-  const choicesOf = (column: ColumnView): { id: string; name: string }[] => {
-    if (column.custom?.type === "SELECT") return column.custom.options.map((o) => ({ id: o.id, name: o.name }));
-    const ids = new Set<string>();
-    for (const r of data.rows) {
-      const id = column.key === "createdBy" ? r.createdById : column.key === "updatedBy" ? r.updatedById : r.values[column.key];
-      if (id) ids.add(id);
-    }
-    if (column.custom?.type === "USER") for (const u of data.assignees) ids.add(u.id);
-    // No names (someone not logged in): nothing to choose from.
-    return [...ids].filter((id) => data.userNames[id]).map((id) => ({ id, name: data.userNames[id] }));
-  };
-
-  return (
-    <div className={styles.filterPanel} data-ui="FilterPanel">
-      {columns.map((column) => {
-        const kind = filterKindOf(column);
-        const condition = filters[column.key];
-        if (kind === "text") {
-          const q = condition?.kind === "text" ? condition.q : "";
-          return (
-            <label key={column.key} className={styles.filterRow}>
-              <span className={styles.filterLabel}>{column.label}</span>
-              <input
-                className={styles.input}
-                value={q}
-                maxLength={200}
-                placeholder={t("filterContains")}
-                onChange={(e) => set(column.key, e.target.value.trim() ? { kind: "text", q: e.target.value } : null)}
-                data-ui="FilterPanel.textInput"
-                data-key={column.key}
-              />
-            </label>
-          );
-        }
-        if (kind === "dates") {
-          const range = condition?.kind === "dates" ? condition : { from: "", to: "" };
-          const update = (patch: Partial<{ from: string; to: string }>) => {
-            const next = { ...range, ...patch };
-            set(column.key, next.from || next.to ? { kind: "dates", from: next.from, to: next.to } : null);
-          };
-          return (
-            <div key={column.key} className={styles.filterRow}>
-              <span className={styles.filterLabel}>{column.label}</span>
-              <span className={styles.row}>
-                <input
-                  type="date"
-                  max={DATE_MAX}
-                  className={styles.input}
-                  value={range.from}
-                  aria-label={t("filterFrom", { name: column.label })}
-                  onChange={(e) => update({ from: e.target.value })}
-                  data-ui="FilterPanel.fromInput"
-                  data-key={column.key}
-                />
-                〜
-                <input
-                  type="date"
-                  max={DATE_MAX}
-                  className={styles.input}
-                  value={range.to}
-                  aria-label={t("filterTo", { name: column.label })}
-                  onChange={(e) => update({ to: e.target.value })}
-                  data-ui="FilterPanel.toInput"
-                  data-key={column.key}
-                />
-              </span>
-            </div>
-          );
-        }
-        const choices = choicesOf(column);
-        if (choices.length === 0 && column.custom?.type !== "SELECT") return null;
-        const ids = condition?.kind === "values" ? condition.ids : [];
-        const toggle = (id: string) => {
-          const next = ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id];
-          set(column.key, next.length ? { kind: "values", ids: next } : null);
-        };
-        return (
-          <div key={column.key} className={styles.filterRow}>
-            <span className={styles.filterLabel}>{column.label}</span>
-            <span className={styles.filterChoices}>
-              {[...choices, { id: "", name: t("filterEmpty") }].map((choice) => (
-                <label key={choice.id || "(empty)"} className={styles.check}>
-                  <input
-                    type="checkbox"
-                    checked={ids.includes(choice.id)}
-                    onChange={() => toggle(choice.id)}
-                    data-ui="FilterPanel.choiceCheckbox"
-                    data-key={column.key}
-                    data-id={choice.id}
-                  />
-                  {choice.name}
-                </label>
-              ))}
-            </span>
-          </div>
-        );
-      })}
-      {Object.keys(filters).length > 0 && (
-        <div className={styles.row}>
-          <button type="button" className={styles.toolButton} onClick={() => onChange({})} data-ui="FilterPanel.clearButton">
-            {t("filterClear")}
-          </button>
-        </div>
-      )}
     </div>
   );
 }
@@ -967,75 +724,6 @@ function HeaderCell({
 
 // A button that opens a small panel below it; closes on outside click / Esc.
 // The panel is position: fixed so the table's scroll container can't clip it.
-export function Popover({
-  open,
-  onOpenChange,
-  trigger,
-  label,
-  dataUi,
-  children,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  trigger: ReactNode;
-  label?: string;
-  dataUi: string;
-  children: ReactNode;
-}) {
-  const ref = useRef<HTMLSpanElement>(null);
-  const [position, setPosition] = useState<CSSProperties>({});
-  useEffect(() => {
-    if (!open) return;
-    const place = () => {
-      const rect = ref.current?.getBoundingClientRect();
-      if (!rect) return;
-      // Right-aligned under the button, unless that would run off the left edge.
-      setPosition(
-        rect.right < 280
-          ? { top: rect.bottom + 4, left: rect.left }
-          : { top: rect.bottom + 4, right: window.innerWidth - rect.right },
-      );
-    };
-    place();
-    window.addEventListener("scroll", place, true);
-    window.addEventListener("resize", place);
-    const onDown = (e: MouseEvent) => {
-      if (!ref.current?.contains(e.target as Node)) onOpenChange(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onOpenChange(false);
-    };
-    document.addEventListener("mousedown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onDown);
-      document.removeEventListener("keydown", onKey);
-      window.removeEventListener("scroll", place, true);
-      window.removeEventListener("resize", place);
-    };
-  }, [open, onOpenChange]);
-  return (
-    <span className={styles.popoverAnchor} ref={ref}>
-      <button
-        type="button"
-        className={styles.toolButton}
-        data-ui={dataUi}
-        aria-label={label}
-        title={label}
-        aria-expanded={open}
-        onClick={() => onOpenChange(!open)}
-      >
-        {trigger}
-      </button>
-      {open && (
-        <div className={styles.popover} style={position}>
-          {children}
-        </div>
-      )}
-    </span>
-  );
-}
-
 function AddColumnForm({ onSubmit }: { onSubmit: (name: string, type: PropertyType) => void }) {
   const [name, setName] = useState("");
   const [type, setType] = useState<PropertyType>("TEXT");

@@ -24,8 +24,8 @@ import {
   type SelectOption,
 } from "@/lib/page-property-types";
 import { BlockTitle } from "./block-title";
-import { matchesFilters } from "@/lib/table-view";
-import { type ColumnView, type Format, FilterPanel, Popover, cellReader, parseSort, sortRows, usePersonalView } from "./child-table-block";
+import { type ColumnView, FilterMenu, type Format, ViewBar, useChildFilter } from "./child-filter";
+import { parseSort, sortRows } from "./child-table-block";
 import { SortPicker } from "./child-sort";
 import { useChildrenData, usePageEditor } from "./page-context";
 import { LinkedSource, LinkedUnsetNote, useLinkedPlaceholder, useLinkedView } from "./linked-view";
@@ -40,7 +40,7 @@ import { BLOCK_CONFIGS } from "./block-configs";
 //
 // The order of the cards in a column is the child pages' own order (the one
 // the sidebar shows), or a sort (child-sort.tsx): each viewer's own, over the
-// block's `sort`.
+// block's `sort`. The filter (child-filter.tsx) works the same way.
 //
 // Sub-groups: a second column (select or user) can split the cards into one
 // board per value, one under another, each with the same lanes. A card moves
@@ -61,9 +61,14 @@ export const childBoardBlock = createReactBlockSpec(
         groupBy={block.props.groupBy}
         subGroupBy={block.props.subGroupBy}
         sort={block.props.sort}
+        filter={block.props.filter}
         source={block.props.source}
         editable={editor.isEditable}
         onChange={(props) => editor.updateBlock(block, { props })}
+        onFilter={(filter) => {
+          editor.updateBlock(block, { props: { filter } });
+          return (editor.getBlock(block.id)?.props as { filter?: string } | undefined)?.filter === filter;
+        }}
       />
     ),
   },
@@ -88,18 +93,22 @@ function ChildBoard({
   groupBy,
   subGroupBy,
   sort,
+  filter: savedFilter,
   source,
   editable,
   onChange,
+  onFilter,
 }: {
   blockId: string;
   title: string;
   groupBy: string;
   subGroupBy: string;
   sort: string;
+  filter: string;
   source: string;
   editable: boolean;
   onChange: (props: { title?: string; groupBy?: string; subGroupBy?: string; sort?: string; source?: string }) => void;
+  onFilter: (filter: string) => boolean;
 }) {
   const { pageId } = usePageEditor();
   const router = useRouter();
@@ -116,10 +125,6 @@ function ChildBoard({
   const [creatingColumn, setCreatingColumn] = useState(false);
   const t = useTranslations("editor");
   const run = useRun();
-  // The viewer's own filter (as the child page table's: saved on their
-  // account, keyed by this block).
-  const { view, setView } = usePersonalView(pageId, blockId);
-  const [filterOpen, setFilterOpen] = useState(false);
   const formatter = useFormatter();
   const locale = useLocale();
   const displayTitle = useDisplayTitle();
@@ -140,15 +145,15 @@ function ChildBoard({
     ],
     [data, t],
   );
-  const filterCount = Object.keys(view.filters).length;
-  const rows = useMemo(() => {
-    if (!data) return [];
+  // The filter and sort: the viewer's own (as the child page table's: saved
+  // on their account, keyed by this block), else the block's.
+  const filter = useChildFilter({ pageId, blockId, shared: savedFilter, onShared: onFilter, columns: filterColumns, data, format });
+  const { view, setView, filterRows } = filter;
+  const rows = useMemo(
     // Sorted first: each lane keeps this order.
-    const sorted = sortRows(data, parseSort(view.sort ?? sort), format);
-    if (filterCount === 0) return sorted;
-    const known = new Set(filterColumns.map((c) => c.key));
-    return sorted.filter((row) => matchesFilters(view.filters, known, cellReader(row, data, format)));
-  }, [data, view.filters, view.sort, sort, filterCount, filterColumns, format]);
+    () => (data ? filterRows(sortRows(data, parseSort(view.sort ?? sort), format)) : []),
+    [data, filterRows, view.sort, sort, format],
+  );
 
   // A move is shown at once and saved after: "saving" until the server has it.
   const saving = Object.keys(moved).length > 0;
@@ -171,16 +176,7 @@ function ChildBoard({
       {linked && (
         <LinkedSource blockId={blockId} source={source} page={data?.page} editable={editable} onChoose={(next) => onChange({ source: next })} />
       )}
-      {data && column && (
-        <Popover
-          open={filterOpen}
-          onOpenChange={setFilterOpen}
-          trigger={filterCount > 0 ? t("childTable.filterCount", { count: filterCount }) : t("childTable.filter")}
-          dataUi="ChildBoardBlock.filterMenu"
-        >
-          <FilterPanel columns={filterColumns} data={data} filters={view.filters} onChange={(filters) => setView({ ...view, filters })} />
-        </Popover>
-      )}
+      {data && column && <FilterMenu uiName="ChildBoardBlock" filter={filter} columns={filterColumns} data={data} />}
       {data && column && (
         <SortPicker
           uiName="ChildBoardBlock"
@@ -280,6 +276,7 @@ function ChildBoard({
   // Sets a card's values (column id → value): shown at once, saved after.
   const setValues = async (cardId: string, values: Record<string, string>) => {
     const keys = Object.keys(values).map((c) => `${cardId}:${c}`);
+    filter.keep(cardId);
     setMoved((m) => ({ ...m, ...Object.fromEntries(Object.entries(values).map(([c, v]) => [`${cardId}:${c}`, v])) }));
     for (const [columnId, value] of Object.entries(values)) await run(setCellValue(cardId, columnId, value));
     await reload();
@@ -345,11 +342,14 @@ function ChildBoard({
     />
   );
 
+  const viewBar = <ViewBar uiName="ChildBoardBlock" filter={filter} shown={rows.length} total={data.rows.length} editable={editable} />;
+
   if (!subColumn) {
     return (
       <div className={styles.block} contentEditable={false} data-ui="ChildBoardBlock">
         {header}
-        {filterCount > 0 && rows.length === 0 && data.rows.length > 0 && (
+        {viewBar}
+        {filter.count > 0 && rows.length === 0 && data.rows.length > 0 && (
           <p className={styles.muted} data-ui="ChildBoardBlock.noMatchStatus">
             {t("childTable.noMatch")}
           </p>
@@ -371,6 +371,7 @@ function ChildBoard({
   return (
     <div className={styles.block} contentEditable={false} data-ui="ChildBoardBlock">
       {header}
+      {viewBar}
       {shownGroups.map((group) => {
         const rows = rowsIn(group.value);
         return (
