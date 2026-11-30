@@ -8,6 +8,8 @@ Add each change under "Unreleased" as it's made. `pnpm release <version>` turns 
 
 ## [Unreleased]
 
+## [0.8.2] - 2026-11-30
+
 ### Changed
 
 - Extended tables: filters. "Filter" above the table, looking and working as a child page table's (also for people who can only view the page), takes a condition per column by its type: words, a range of numbers or dates, options, people, checked or not (masked columns can't be filtered). It's one's own, kept encrypted on one's account (for someone not logged in, while the page is open), and follows its columns when they move. Those who can edit the page can make theirs everyone's default; it's shown to all who have no filter of their own, who can also go back to it. The summary row is of the rows shown. While a table is filtered, a row changed or added stays shown on that screen until the filter changes; ↑, ↓, Tab, pasted tables, and copying, emptying or styling a column pass over the hidden rows; and a change over a selection that includes hidden rows is refused. A filter isn't access control: every row is still in the page, its search, exports and API.
