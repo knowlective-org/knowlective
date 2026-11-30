@@ -3,6 +3,7 @@ import { type BlockLock, lockedBlockIds } from "./block-locks";
 import { BODY_FIELD } from "./body-edit";
 import { CHECKED, type GridColumn, normalizeCheckbox, normalizeDate, normalizeNumber, parseColumns, selectedOptions, serializeColumns, shiftColumns } from "../components/editor/grid-types";
 import { MAX_GRID_COLUMNS, MAX_GRID_ROWS, gridWidths } from "../components/editor/grid-table-config";
+import { shiftGridFilter } from "../components/editor/grid-filter";
 import { shiftSummary } from "../components/editor/grid-summary";
 import { parseVideoUrl } from "../components/editor/video-url";
 import { safeHttpUrl } from "./safe-url";
@@ -503,6 +504,7 @@ function planCreateGrid(doc: Y.Doc, edit: Extract<GridEdit, { kind: "createGrid"
   table.setAttribute("widths", "");
   table.setAttribute("summary", "");
   table.setAttribute("columns", columns);
+  table.setAttribute("filter", "");
 
   if (edit.blockId === null) {
     return () => {
@@ -577,6 +579,8 @@ function planGridColumn(found: Found, edit: Extract<GridEdit, { kind: "gridColum
     table.setAttribute("widths", JSON.stringify(widths.map((w) => Math.round(w * 100) / 100)));
     const summary = table.getAttribute("summary");
     if (summary) table.setAttribute("summary", shiftSummary(summary, width, at, 1));
+    const filter = table.getAttribute("filter");
+    if (filter) table.setAttribute("filter", shiftGridFilter(filter, width, at, 1));
     const rules = parseColumns(shiftColumns(table.getAttribute("columns"), width, at, 1), width + 1);
     rules[at] = rule;
     table.setAttribute("columns", serializeColumns(rules));
@@ -611,6 +615,8 @@ function planGridDelete(found: Found, edit: Extract<GridEdit, { kind: "gridDelet
     table.setAttribute("widths", JSON.stringify(widths));
     const summary = table.getAttribute("summary");
     if (summary) table.setAttribute("summary", shiftSummary(summary, width, at, -1));
+    const filter = table.getAttribute("filter");
+    if (filter) table.setAttribute("filter", shiftGridFilter(filter, width, at, -1));
     const columns = table.getAttribute("columns");
     if (columns) table.setAttribute("columns", shiftColumns(columns, width, at, -1));
   };

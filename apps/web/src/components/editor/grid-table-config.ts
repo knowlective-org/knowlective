@@ -3,7 +3,7 @@
 // Three node types, like BlockNote's columns (columnList / column):
 //
 //   gridTable (props: header row, header column, column widths, summary row,
-//              the columns' input rules)
+//              the columns' input rules, everyone's filter)
 //     gridRow
 //       gridCell → the blocks in the cell
 //
@@ -29,6 +29,9 @@ export const GRID_TABLE_PROPS = {
   summary: { default: "" },
   // JSON, one entry per column: its input rule (grid-types.ts); "" = all text.
   columns: { default: "" },
+  // Everyone's filter: JSON, one condition per column (grid-filter.ts);
+  // "" = all rows shown.
+  filter: { default: "" },
 } as const;
 
 export const MAX_GRID_COLUMNS = 20;
@@ -82,6 +85,11 @@ export const GRID_TABLE_NODES = {
         default: "",
         parseHTML: (el: HTMLElement) => el.getAttribute("data-columns") ?? "",
         renderHTML: (attrs: Attributes) => (attrs.columns ? { "data-columns": attrs.columns } : {}),
+      },
+      filter: {
+        default: "",
+        parseHTML: (el: HTMLElement) => el.getAttribute("data-filter") ?? "",
+        renderHTML: (attrs: Attributes) => (attrs.filter ? { "data-filter": attrs.filter } : {}),
       },
     }),
     parseHTML: () => byNodeType("gridTable"),

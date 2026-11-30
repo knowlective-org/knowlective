@@ -149,6 +149,48 @@ describe("rebuildDoc", () => {
   });
 });
 
+describe("extended tables' filters", () => {
+  const filter = JSON.stringify([
+    { kind: "people", ids: ["", "carol", "dave"] },
+    { kind: "options", names: ["carol"] },
+  ]);
+  const page = () => {
+    const doc = new Y.Doc();
+    const table = new Y.XmlElement("gridTable");
+    table.setAttribute("filter", filter);
+    doc.getXmlFragment("blocknote").insert(0, [table]);
+    return doc;
+  };
+
+  test("the people they name are found, and mapped or removed (not options of the same name)", () => {
+    assert.deepEqual(peopleIn(page()), ["carol", "dave"]);
+    const people = new Map([
+      ["carol", "carol-here"],
+      ["dave", null],
+    ]);
+    const [table] = blocks(rebuildDoc(page(), { ids: new Map(), people }));
+    assert.deepEqual(JSON.parse(table.getAttribute("filter")!), [
+      { kind: "people", ids: ["", "carol-here"] },
+      { kind: "options", names: ["carol"] },
+    ]);
+    // A copy on the same site keeps them.
+    assert.equal(blocks(rebuildDoc(page(), NO_REMAP))[0].getAttribute("filter"), filter);
+  });
+
+  test("child page views' filters: their columns' ids too", () => {
+    const doc = new Y.Doc();
+    const board = new Y.XmlElement("childBoard");
+    board.setAttribute("filter", JSON.stringify({ [COLUMN]: { kind: "people", ids: ["alice", "bob"] }, title: { kind: "text", q: "alice" } }));
+    doc.getXmlFragment("blocknote").insert(0, [block("b", board)]);
+    assert.deepEqual(peopleIn(doc), ["alice", "bob"]);
+    const copy = blocks(rebuildDoc(doc, remap))[0].toArray()[0] as Y.XmlElement;
+    assert.deepEqual(JSON.parse(copy.getAttribute("filter")!), {
+      [NEW_COLUMN]: { kind: "people", ids: ["alice-here"] },
+      title: { kind: "text", q: "alice" },
+    });
+  });
+});
+
 describe("idReplacer", () => {
   test("replaces whole ids only", () => {
     const replace = idReplacer(new Map([["cabc12345678", "cnew"]]));

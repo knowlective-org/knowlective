@@ -34,6 +34,9 @@ export const BLOCK_CONFIGS = {
       hidden: { default: JSON.stringify(["createdAt", "createdBy"]) },
       // "<key>:asc" / "<key>:desc", or "" for creation order.
       sort: { default: "" },
+      // The filter for everyone (lib/table-view.ts: JSON, a condition per
+      // column key), or "" for none. Each viewer can have their own instead.
+      filter: { default: "" },
       // A linked view's page (lib/linked-views.ts): "" shows this page's own
       // child pages, LINKED_UNSET one not chosen yet, a page id that page's.
       source: { default: "" },
@@ -55,6 +58,9 @@ export const BLOCK_CONFIGS = {
       // table's `sort`, or "" for the pages' own order. Each viewer can pick
       // their own over it.
       sort: { default: "" },
+      // The filter for everyone (lib/table-view.ts: JSON, a condition per
+      // column key), or "" for none. Each viewer can have their own instead.
+      filter: { default: "" },
       // A linked view's page (lib/linked-views.ts): "" shows this page's own
       // child pages, LINKED_UNSET one not chosen yet, a page id that page's.
       source: { default: "" },
@@ -77,6 +83,9 @@ export const BLOCK_CONFIGS = {
       // The Gantt chart's end dates: a date column's id, "none", or empty for
       // the first date column other than the one for the start.
       endBy: { default: "" },
+      // The filter for everyone (lib/table-view.ts: JSON, a condition per
+      // column key), or "" for none. Each viewer can have their own instead.
+      filter: { default: "" },
       // A linked view's page (lib/linked-views.ts): "" shows this page's own
       // child pages, LINKED_UNSET one not chosen yet, a page id that page's.
       source: { default: "" },

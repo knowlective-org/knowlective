@@ -9,13 +9,12 @@ import { createChildPageInPlace } from "@/app/(app)/actions";
 import { showAlert } from "@/components/dialog";
 import { useDisplayTitle } from "@/i18n/use-display-title";
 import { useReportSaving } from "@/lib/saving-status";
-import { matchesFilters } from "@/lib/table-view";
 import { BUILTIN_COLUMNS, type ChildTableData, type ChildTableRow } from "@/lib/page-property-types";
 import { BlockTitle } from "./block-title";
 import { PageLink } from "./page-link";
 import { useChildrenData, usePageEditor } from "./page-context";
 import { LinkedSource, LinkedUnsetNote, useLinkedPlaceholder, useLinkedView } from "./linked-view";
-import { type ColumnView, type Format, FilterPanel, Popover, cellReader, usePersonalView } from "./child-table-block";
+import { type ColumnView, FilterMenu, type Format, ViewBar, useChildFilter } from "./child-filter";
 import { type Month, addMonths, localDay, monthOf, monthWeeks, todayKey } from "./calendar";
 import { CalendarAddInput } from "./calendar-add-input";
 import { ChildGantt, type GanttSpan } from "./child-gantt";
@@ -27,9 +26,10 @@ import styles from "./child-calendar-block.module.css";
 // the day in a date column — the same pages, columns and values as the child
 // page table and board, shown another way. Dragging a card to another day
 // sets that page's date (onto "no date": clears it); "+" on a day adds a
-// child page there. The block only stores its title and which column holds
-// the dates; the month shown is each viewer's own (not saved), as is the
-// filter (saved on their account, as the table's).
+// child page there. The block only stores its title, which column holds the
+// dates and the filter for everyone; the month shown is each viewer's own
+// (not saved), as a filter of their own can be (saved on their account:
+// child-filter.tsx).
 //
 // The dates can also come from when pages were created or last changed
 // (read only: nothing to set by dragging).
@@ -49,9 +49,14 @@ export const childCalendarBlock = createReactBlockSpec(BLOCK_CONFIGS.childCalend
       endBy={block.props.endBy}
       layout={block.props.layout === "gantt" ? "gantt" : "calendar"}
       ganttRange={isGanttRange(block.props.ganttRange) ? block.props.ganttRange : "month"}
+      filter={block.props.filter}
       source={block.props.source}
       editable={editor.isEditable}
       onChange={(props) => editor.updateBlock(block, { props })}
+      onFilter={(filter) => {
+        editor.updateBlock(block, { props: { filter } });
+        return (editor.getBlock(block.id)?.props as { filter?: string } | undefined)?.filter === filter;
+      }}
     />
   ),
 });
@@ -63,9 +68,11 @@ function ChildCalendar({
   endBy,
   layout,
   ganttRange,
+  filter: savedFilter,
   source,
   editable,
   onChange,
+  onFilter,
 }: {
   blockId: string;
   title: string;
@@ -73,9 +80,11 @@ function ChildCalendar({
   endBy: string;
   layout: "calendar" | "gantt";
   ganttRange: GanttRange;
+  filter: string;
   source: string;
   editable: boolean;
   onChange: (props: { title?: string; dateBy?: string; endBy?: string; layout?: "calendar" | "gantt"; ganttRange?: GanttRange; source?: string }) => void;
+  onFilter: (filter: string) => boolean;
 }) {
   const { pageId } = usePageEditor();
   const router = useRouter();
@@ -96,8 +105,6 @@ function ChildCalendar({
   // The same for end dates (Gantt chart).
   const [movedEnd, setMovedEnd] = useState<Record<string, string>>({});
   const [creating, setCreating] = useState(false);
-  const { view, setView } = usePersonalView(pageId, blockId);
-  const [filterOpen, setFilterOpen] = useState(false);
   const saving = Object.keys(moved).length + Object.keys(movedEnd).length > 0;
   useReportSaving(saving);
 
@@ -129,13 +136,9 @@ function ChildCalendar({
     ],
     [data, t],
   );
-  const filterCount = Object.keys(view.filters).length;
-  const rows = useMemo(() => {
-    if (!data) return [];
-    if (filterCount === 0) return data.rows;
-    const known = new Set(filterColumns.map((c) => c.key));
-    return data.rows.filter((row) => matchesFilters(view.filters, known, cellReader(row, data, format)));
-  }, [data, view.filters, filterCount, filterColumns, format]);
+  const filter = useChildFilter({ pageId, blockId, shared: savedFilter, onShared: onFilter, columns: filterColumns, data, format });
+  const { filterRows } = filter;
+  const rows = useMemo(() => (data ? filterRows(data.rows) : []), [data, filterRows]);
 
   const dateOf = (row: ChildTableRow): string => {
     if (builtin) return localDay(row[builtin]);
@@ -157,6 +160,7 @@ function ChildCalendar({
     // ignored on the chart, not erased).
     const endChanged = !!endColumn && !!end && endOf(row) !== end;
     if (!startChanged && !endChanged) return;
+    filter.keep(row.id);
     if (startChanged) setMoved((m) => ({ ...m, [row.id]: start }));
     if (endChanged) setMovedEnd((m) => ({ ...m, [row.id]: end }));
     const write = async (columnId: string, value: string) => {
@@ -181,6 +185,7 @@ function ChildCalendar({
 
   const setDate = async (row: ChildTableRow, date: string) => {
     if (!column || !row.canEdit || dateOf(row) === date) return;
+    filter.keep(row.id);
     setMoved((m) => ({ ...m, [row.id]: date }));
     const result = await setCellValue(row.id, column.id, date).catch(() => ({ error: failed }));
     if (result.error) await showAlert(result.error);
@@ -194,6 +199,7 @@ function ChildCalendar({
       await showAlert(result.error);
       return;
     }
+    filter.keep(result.id);
     setMoved((m) => ({ ...m, [result.id]: date }));
     const set = await setCellValue(result.id, column.id, date).catch(() => ({ error: failed }));
     if (set.error) await showAlert(set.error);
@@ -220,16 +226,7 @@ function ChildCalendar({
       {linked && (
         <LinkedSource blockId={blockId} source={source} page={data?.page} editable={editable} onChoose={(next) => onChange({ source: next })} />
       )}
-      {data && (column || builtin) && (
-        <Popover
-          open={filterOpen}
-          onOpenChange={setFilterOpen}
-          trigger={filterCount > 0 ? t("childTable.filterCount", { count: filterCount }) : t("childTable.filter")}
-          dataUi="ChildCalendarBlock.filterMenu"
-        >
-          <FilterPanel columns={filterColumns} data={data} filters={view.filters} onChange={(filters) => setView({ ...view, filters })} />
-        </Popover>
-      )}
+      {data && (column || builtin) && <FilterMenu uiName="ChildCalendarBlock" filter={filter} columns={filterColumns} data={data} />}
       {editable && data && (column || builtin) && (
         <div className={styles.segments} role="group" aria-label={t("childCalendar.layout")}>
           {(["calendar", "gantt"] as const).map((value) => (
@@ -367,8 +364,9 @@ function ChildCalendar({
   return (
     <div className={styles.block} contentEditable={false} data-ui="ChildCalendarBlock">
       {header}
+      <ViewBar uiName="ChildCalendarBlock" filter={filter} shown={rows.length} total={data.rows.length} editable={editable} />
       {layout === "calendar" && <MonthNav month={month} onMonth={setMonth} />}
-      {filterCount > 0 && rows.length === 0 && data.rows.length > 0 && (
+      {filter.count > 0 && rows.length === 0 && data.rows.length > 0 && (
         <p className={styles.muted} data-ui="ChildCalendarBlock.noMatchStatus">
           {t("childTable.noMatch")}
         </p>

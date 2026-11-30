@@ -6,6 +6,7 @@ import { SecretKeyring, parseSealed, secretTextSupported } from "@/lib/secret-te
 import { showAlert, showConfirm, showPassphrase, showPrompt } from "../dialog";
 import { showNotice } from "../notice";
 import { pagePeople } from "./page-people";
+import { parseGridFilter, renameFilterOption, serializeGridFilter } from "./grid-filter";
 import {
   CHECKED,
   GRID_OPTION_COLORS,
@@ -64,6 +65,7 @@ export type GridValueText = {
   maskedUnsupported: string;
   maskedNeedUnlock: string;
   maskedPasteSkipped: string;
+  pasteNotValue: string;
 };
 
 export type MenuItem = { label: string; ui: string; run: () => void; disabled?: boolean };
@@ -73,9 +75,13 @@ const newId = (): string => UniqueID.options.generateID();
 const fill = (template: string, values: Record<string, string | number>) =>
   template.replace(/\{(\w+)\}/g, (_, k: string) => String(values[k] ?? ""));
 
+// On a change meant for the whole table (or column), the rows hidden by a
+// filter included: grid-filter-view.ts lets it through.
+export const GRID_WHOLE = "knowlective-grid-whole";
+
 // --- Where things are ----------------------------------------------------------
 
-function columnCount(table: PMNode): number {
+export function columnCount(table: PMNode): number {
   let n = 0;
   table.forEach((row) => {
     n = Math.max(n, row.childCount);
@@ -100,7 +106,7 @@ function cellsOf(table: PMNode, tablePos: number): { pos: number; node: PMNode; 
 
 const isBody = (table: PMNode, row: number) => !(row === 0 && table.attrs.headerRow === true);
 
-function findTable(state: EditorState, id: string): { node: PMNode; pos: number } | null {
+export function findTable(state: Pick<EditorState, "doc">, id: string): { node: PMNode; pos: number } | null {
   let found: { node: PMNode; pos: number } | null = null;
   state.doc.descendants((node, pos) => {
     if (found) return false;
@@ -165,7 +171,7 @@ function onlyText(cell: PMNode): boolean {
 }
 
 // The person a user cell names, "" for none, null when it holds anything else.
-function cellUser(cell: PMNode): string | null {
+export function cellUser(cell: PMNode): string | null {
   let user = "";
   let other = false;
   cell.descendants((node) => {
@@ -342,7 +348,7 @@ export function gridValuesPlugin(): Plugin {
 
 // --- A typed cell's control -------------------------------------------------------
 
-function pageIdHere(): string | null {
+export function pageIdHere(): string | null {
   return /\/pages\/([^/?#]+)/.exec(window.location.pathname)?.[1] ?? null;
 }
 
@@ -627,7 +633,8 @@ export async function editOption(view: EditorView, tableId: string, col: number,
   if (!table2) return;
   const list = parseColumns(table2.attrs.columns, columnCount(table2));
   list[col] = next;
-  view.dispatch(tr.setNodeAttribute(latest.pos, "columns", serializeColumns(list)));
+  if (table2.attrs.filter) tr.setNodeAttribute(latest.pos, "filter", renameFilterOption(table2.attrs.filter, columnCount(table2), col, name, to));
+  view.dispatch(tr.setNodeAttribute(latest.pos, "columns", serializeColumns(list)).setMeta(GRID_WHOLE, true));
 }
 
 // The column made of another type (`target`; null: text): its cells'
@@ -713,7 +720,14 @@ export async function changeColumnType(view: EditorView, tableId: string, col: n
   if (!table) return;
   const list = parseColumns(table.attrs.columns, columnCount(table));
   list[col] = column;
-  view.dispatch(tr.setNodeAttribute(latest.pos, "columns", serializeColumns(list)));
+  if (table.attrs.filter && current?.type !== target?.type) {
+    // Everyone's condition on it was for the old type (and a masked column's
+    // values mustn't be left in it as they were).
+    const filter = parseGridFilter(table.attrs.filter, columnCount(table));
+    filter[col] = null;
+    tr.setNodeAttribute(latest.pos, "filter", serializeGridFilter(filter));
+  }
+  view.dispatch(tr.setNodeAttribute(latest.pos, "columns", serializeColumns(list)).setMeta(GRID_WHOLE, true));
   if (current?.type === "masked" && target?.type !== "masked") lockColumn(view, tableId, col);
 }
 
@@ -738,4 +752,21 @@ export function pastedValue(column: GridColumn | null, text: string): string | n
     default:
       return text;
   }
+}
+
+// One value pasted into a typed cell (the caret in it, or its control
+// focused: grid-table-block.ts): written when it is one of the column's
+// values (a select column's: options named by it, a line or a comma between
+// them), else nothing changes and that's said. Users and masked values
+// aren't pasted (they're chosen, or sealed one by one).
+export function pasteCellValue(view: EditorView, cellPos: number, column: GridColumn, raw: string, text: GridValueText) {
+  const pasted = raw.replace(/\r\n?/g, "\n").trim();
+  if (!pasted) return;
+  if (column.type === "masked") return void showNotice(text.maskedPasteSkipped);
+  const value = column.type === "user" ? null : pastedValue(column, pasted);
+  if (value === null || (value === "" && column.type !== "checkbox") || !isValidText(value, column)) {
+    const shown = pasted.length > 40 ? `${pasted.slice(0, 40)}…` : pasted;
+    return void showNotice(fill(text.pasteNotValue, { text: shown.replace(/\s+/g, " ") }));
+  }
+  writeCell(view, cellPos, value);
 }

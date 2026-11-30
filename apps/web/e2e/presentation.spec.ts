@@ -236,17 +236,18 @@ test.describe("Presentation", () => {
     await addSticky(page, word);
     await expect(page.getByTestId("PageView.status")).toHaveCount(0);
 
+    // Searched again until the title is there too: the presentation (its
+    // title) and its slides are separate documents, saved at their own times.
+    const result = page.getByTestId("SearchPage.result");
     await expect
       .poll(
         async () => {
           await page.goto(`search?q=${encodeURIComponent(word)}&mode=keyword`);
-          return page.getByTestId("SearchPage.result").count();
+          return [await result.count(), await result.filter({ hasText: title }).count()];
         },
         { timeout: 30_000 },
       )
-      .toBe(1);
-    const result = page.getByTestId("SearchPage.result");
-    await expect(result).toContainText(title);
+      .toEqual([1, 1]);
     await result.getByRole("link", { name: title }).click();
     await page.waitForURL((url) => url.pathname.endsWith(`/pages/${id}`) && !!url.searchParams.get("slide"));
     await expect(page.getByTestId("PresentationEditor.slideRow")).toHaveCount(2);

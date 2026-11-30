@@ -311,6 +311,121 @@ test.describe("Access matrix", () => {
     expect(await shortcuts()).toBe(2);
   });
 
+  test("setting child page table cells, called directly, only works for who can edit the child page", async ({ page, browser, baseURL }) => {
+    test.setTimeout(150_000);
+    // A child page table on the page, with a child page and a text column.
+    // On a page of its own (made as the page is: the same groups' access).
+    const { id: tablePageId } = await createPage(page, "E2E 権限の一覧の子ページテーブル");
+    await editorBody(page).click();
+    await page.keyboard.type("/table");
+    await page.getByRole("option", { name: /子ページテーブル/ }).click();
+    await page.getByTestId("ChildTableBlock.newPageButton").click();
+    await page.getByTestId("ChildTableBlock.newPageInput").fill("一覧の値");
+    await page.keyboard.press("Enter");
+    const row = page.getByTestId("ChildTableBlock.row").filter({ hasText: "一覧の値" });
+    await expect(row).toHaveCount(1);
+    await page.keyboard.press("Escape");
+    await page.getByTestId("ChildTableBlock.addColumn").click();
+    await page.getByTestId("AddColumnForm.nameInput").fill("メモ");
+    await page.getByTestId("AddColumnForm.typeSelect").selectOption("TEXT");
+    await page.getByTestId("AddColumnForm.submitButton").click();
+    const childId = (await row.getAttribute("data-id"))!;
+
+    const cell = row.locator('[data-ui="ChildTableBlock.cell"][data-c="1"]');
+    await expect(cell.locator("input")).toBeVisible();
+    const columnId = await withPrisma(async (prisma) => (await prisma.pagePropertyDef.findFirstOrThrow({ where: { pageId: tablePageId }, select: { id: true } })).id);
+    // The action's id, from the request a paste into the cell makes.
+    let action = "";
+    page.on("request", (request) => {
+      const id = request.headers()["next-action"];
+      if (id && (request.postData() ?? "").includes(columnId)) action = id;
+    });
+    await cell.evaluate((el) => {
+      const data = new DataTransfer();
+      data.setData("text/plain", "管理者の値");
+      el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
+    });
+    await expect(cell.locator("input")).toHaveValue("管理者の値");
+    expect(action).not.toBe("");
+    const values = () => withPrisma((prisma) => prisma.pagePropertyValue.count({ where: { pageId: childId, defId: columnId } }));
+    const clear = () => withPrisma((prisma) => prisma.pagePropertyValue.deleteMany({ where: { pageId: childId, defId: columnId } }));
+
+    const origin = new URL(baseURL!).origin;
+    const call = async (request: APIRequestContext) => {
+      await request.post(`pages/${tablePageId}`, {
+        headers: { Origin: origin, "Next-Action": action, Accept: "text/x-component", "Content-Type": "text/plain;charset=UTF-8" },
+        data: JSON.stringify([[{ pageId: childId, columnId, value: "直接の値" }]]),
+        maxRedirects: 0,
+      });
+    };
+    await clear();
+    for (const account of ACCOUNTS) {
+      if (account === "admin" || account === "editor") continue;
+      const context = await contextFor(browser, account);
+      await call(context.request);
+      expect(await values(), account).toBe(0);
+      await context.close();
+    }
+    // …and the very same request works for the admin.
+    await call(page.request);
+    expect(await values()).toBe(1);
+    await openPage(page, tablePageId);
+    await trashOpenPage(page);
+  });
+
+  test("an extended table's own filter, called directly: kept for who can open the page, and only theirs", async ({ page, browser, baseURL }) => {
+    test.setTimeout(150_000);
+    const { id: tablePageId } = await createPage(page, "E2E 権限の一覧の拡張テーブル");
+    // The actions' ids, from the requests the table's filter makes.
+    const actions = new Map<string, string>();
+    page.on("request", (request) => {
+      const id = request.headers()["next-action"];
+      const body = request.postData() ?? "";
+      if (!id || !body.startsWith(`["${tablePageId}",`)) return;
+      if (body.includes('"filters"')) actions.set("save", id);
+      else if (tableId && body === JSON.stringify([tablePageId, tableId])) actions.set("load", id);
+    });
+    let tableId = "";
+    await editorBody(page).click();
+    await page.keyboard.type("/拡張テーブル");
+    await page.getByRole("option", { name: /拡張テーブル/ }).click();
+    tableId = (await page.getByTestId("GridTable").getAttribute("data-id"))!;
+    await page.getByTestId("GridTable.filterMenu").click();
+    await page.getByTestId("GridTable.filterTextInput").first().fill("管理者の条件");
+    await expect.poll(() => actions.has("save")).toBe(true);
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("PageView.status")).toHaveCount(0);
+    await page.reload();
+    await expect.poll(() => actions.has("load")).toBe(true);
+    await expect(page.getByTestId("GridTable.filterMenu")).toHaveText("フィルター（1）");
+
+    const origin = new URL(baseURL!).origin;
+    const call = async (request: APIRequestContext, action: string, args: unknown[]) => {
+      const response = await request.post(`pages/${tablePageId}`, {
+        headers: { Origin: origin, "Next-Action": action, Accept: "text/x-component", "Content-Type": "text/plain;charset=UTF-8" },
+        data: JSON.stringify(args),
+        maxRedirects: 0,
+      });
+      return response.text();
+    };
+    const kept = () => withPrisma((prisma) => prisma.tableViewPref.count({ where: { pageId: tablePageId, blockId: tableId } }));
+    const view = { filters: [{ cells: ["c1"], condition: { kind: "text", q: "直接の条件" } }] };
+    let expected = 1;
+    for (const account of ACCOUNTS.filter((a) => a !== "admin")) {
+      const context = await contextFor(browser, account);
+      expect(await call(context.request, actions.get("load")!, [tablePageId, tableId]), `${account} load`).not.toContain("管理者の条件");
+      await call(context.request, actions.get("save")!, [tablePageId, tableId, view]);
+      if (account === "viewer" || account === "editor") expected++;
+      expect(await kept(), `${account} save`).toBe(expected);
+      await context.close();
+    }
+    // The admin's own is still theirs, and something that isn't a filter is refused.
+    expect(await call(page.request, actions.get("load")!, [tablePageId, tableId])).toContain("管理者の条件");
+    await call(page.request, actions.get("save")!, [tablePageId, tableId, { filters: [{ cells: ["c1"], condition: { kind: "regex", q: ".*" } }] }]);
+    expect(await call(page.request, actions.get("load")!, [tablePageId, tableId])).toContain("管理者の条件");
+    await trashOpenPage(page);
+  });
+
   test("review threads' actions, called directly: the list for who can open the page, resolving for who can edit it", async ({ page, browser, baseURL }) => {
     // A thread on the page's first block, by the admin; the actions' ids from
     // the requests their screen makes.
@@ -318,13 +433,16 @@ test.describe("Access matrix", () => {
     const first = editorBody(page).locator(".bn-block-outer").first();
     const blockId = (await first.getAttribute("data-id"))!;
     const actions = new Map<string, string>();
-    page.on("response", async (response) => {
-      const request = response.request();
+    // Several actions take the page alone: the list is found among them
+    // below, by what they return. (Not from the responses the page gets:
+    // the browser often no longer has their bodies, as seen on CI.)
+    const candidates = new Set<string>();
+    page.on("request", (request) => {
       const id = request.headers()["next-action"];
       if (!id) return;
       const body = request.postData() ?? "";
       if (body === JSON.stringify([pageId, blockId, true])) actions.set("resolve", id);
-      else if (body === JSON.stringify([pageId]) && (await response.text().catch(() => "")).includes(`"blockId":"${blockId}"`)) actions.set("list", id);
+      else if (body === JSON.stringify([pageId])) candidates.add(id);
     });
     await first.locator(".bn-block-content").first().hover();
     await page.locator(".bn-side-menu [draggable=true]").click();
@@ -335,10 +453,6 @@ test.describe("Access matrix", () => {
     await page.getByTestId("ReviewPane.resolveButton").click();
     await expect(page.locator('[data-ui="ReviewMarkers.button"]')).toHaveCount(0);
     await expect.poll(() => actions.has("resolve")).toBe(true);
-    // Opened again: its list now has the thread (the list's id is taken from that).
-    await page.reload();
-    await expect(editorBody(page)).toBeVisible();
-    await expect.poll(() => [...actions.keys()].sort()).toEqual(["list", "resolve"]);
     const resolved = () =>
       withPrisma(async (prisma) => !!(await prisma.reviewThread.findUnique({ where: { pageId_blockId: { pageId, blockId } } }))?.resolvedAt);
     await withPrisma((prisma) => prisma.reviewThread.update({ where: { pageId_blockId: { pageId, blockId } }, data: { resolvedAt: null } }));
@@ -352,6 +466,10 @@ test.describe("Access matrix", () => {
       });
       return response.text();
     };
+    for (const id of candidates) {
+      if ((await call(page.request, id, [pageId])).includes(`"blockId":"${blockId}"`)) actions.set("list", id);
+    }
+    expect([...actions.keys()].sort()).toEqual(["list", "resolve"]);
     for (const account of ACCOUNTS) {
       const context = await contextFor(browser, account);
       const list = await call(context.request, actions.get("list")!, [pageId]);

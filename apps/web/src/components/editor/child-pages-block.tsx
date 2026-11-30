@@ -10,7 +10,7 @@ import { sortChildPages } from "@/lib/child-sort";
 import type { ChildPageItem } from "@/lib/page-property-types";
 import { BlockTitle } from "./block-title";
 import { SortPicker } from "./child-sort";
-import { usePersonalView } from "./child-table-block";
+import { usePersonalView } from "./child-filter";
 import { useChildrenData, usePageEditor } from "./page-context";
 import styles from "./child-blocks.module.css";
 import { BLOCK_CONFIGS } from "./block-configs";

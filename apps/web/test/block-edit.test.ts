@@ -156,9 +156,12 @@ describe("changing one block", () => {
     assert.deepEqual(ids(empty), ["t"]);
   });
 
-  test("an extended table's rows and columns added and deleted; rules, widths and summary follow", () => {
+  test("an extended table's rows and columns added and deleted; rules, widths, summary and filter follow", () => {
     const doc = gridDoc([{ type: "number" }, null]);
     (group(doc).get(0) as Y.XmlElement).setAttribute("summary", JSON.stringify([{ fn: "sum" }, null]));
+    const big = { kind: "numbers", min: "5", max: "" };
+    const word = { kind: "text", q: "上" };
+    (group(doc).get(0) as Y.XmlElement).setAttribute("filter", JSON.stringify([big, word]));
     const table = () => group(doc).get(0) as Y.XmlElement;
     const rows = (values: string[][]) => values.map((r) => r.map((text) => ({ text })));
     // Not above the header row; values by the columns' types.
@@ -178,12 +181,14 @@ describe("changing one block", () => {
     const columns = JSON.parse(table().getAttribute("columns") as string);
     assert.deepEqual(columns.map((c: { type: string } | null) => c?.type ?? null), ["select", "number", null]);
     assert.deepEqual(JSON.parse(table().getAttribute("summary") as string), [null, { fn: "sum" }, null]);
+    assert.deepEqual(JSON.parse(table().getAttribute("filter") as string), [null, big, word]);
     assert.equal(JSON.parse(table().getAttribute("widths") as string).length, 3);
 
     // Deleted: a column (its rule and summary go too), rows; a table keeps one of each.
     assert.equal(applyBlockEdit(doc, { kind: "gridDelete", blockId: "t", axis: "column", at: 1, count: 1 }), null);
     assert.deepEqual(JSON.parse(table().getAttribute("columns") as string).map((c: { type: string } | null) => c?.type ?? null), ["select", null]);
     assert.deepEqual(JSON.parse(table().getAttribute("summary") as string), [null, null]);
+    assert.deepEqual(JSON.parse(table().getAttribute("filter") as string), [null, word]);
     assert.equal(checkBlockEdit(doc, { kind: "gridDelete", blockId: "t", axis: "row", at: 2, count: 5 })?.code, "out_of_range");
     assert.equal(checkBlockEdit(doc, { kind: "gridDelete", blockId: "t", axis: "row", at: 0, count: 4 })?.code, "keeps_one");
     assert.equal(applyBlockEdit(doc, { kind: "gridDelete", blockId: "t", axis: "row", at: 1, count: 2 }), null);
