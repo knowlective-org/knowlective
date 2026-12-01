@@ -8,6 +8,8 @@ Add each change under "Unreleased" as it's made. `pnpm release <version>` turns 
 
 ## [Unreleased]
 
+## [0.8.4] - 2026-12-01
+
 ### Added
 
 - Pages can be pinned to the top of one's own sidebar: with the pin shown when a page's row in the sidebar is pointed at, or "Pin" beside "Follow" on the page. They stay in their place in the tree too, and are reordered by dragging (or Alt+↑↓). Only pages one can open are listed.
