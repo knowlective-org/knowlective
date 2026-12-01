@@ -8,6 +8,8 @@ Add each change under "Unreleased" as it's made. `pnpm release <version>` turns 
 
 ## [Unreleased]
 
+## [0.8.3] - 2026-12-01
+
 ### Changed
 
 - Adding a Markdown or PDF file: the dialog says how "Expand into the page" (adds to what's there) and "Replace this page" (takes its place, title included) differ.
