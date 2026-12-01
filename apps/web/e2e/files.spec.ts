@@ -139,6 +139,9 @@ test.describe("Files", () => {
 
     const markdown = "# 新しいタイトル\n\n置き換えた本文\n\n# 二つ目の見出し\n";
     await pasteFile(page, { name: "置き換え.md", type: "text/markdown", base64: base64(markdown) });
+    // The dialog says how expanding and replacing differ.
+    await expect(page.getByTestId("AppDialog")).toContainText("ページに展開：今のタイトルと本文は残したまま");
+    await expect(page.getByTestId("AppDialog")).toContainText("このページを置き換える：今のタイトルと本文を消して");
     await page.locator('[data-ui="AppDialog.choiceButton"][data-id="replace"]').click();
     await page.getByTestId("AppDialog.confirmButton").click();
 

@@ -8,6 +8,14 @@ Add each change under "Unreleased" as it's made. `pnpm release <version>` turns 
 
 ## [Unreleased]
 
+### Changed
+
+- Adding a Markdown or PDF file: the dialog says how "Expand into the page" (adds to what's there) and "Replace this page" (takes its place, title included) differ.
+
+### Fixed
+
+- Document pages: the headings listed on the right of a wide screen are shown as soon as the page is opened, to people who can only view it and to people who aren't logged in too. They only appeared once the page was changed.
+
 ## [0.8.2] - 2026-11-30
 
 ### Changed

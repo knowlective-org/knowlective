@@ -1,8 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useState, type ReactNode } from "react";
-import { useEditorChange } from "@blocknote/react";
+import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { BlockNoteEditor } from "@blocknote/core";
 import { useReview } from "./review-pane";
 import { type TocHeading, tocHeadings } from "./toc";
@@ -14,8 +13,7 @@ import styles from "./page-toc.module.css";
 // they are, like the toc block (toc-block.tsx). Not shown while a review
 // thread is open (its pane takes the right side) or when there's no heading.
 export function PageTocLayout({ editor, children }: { editor: BlockNoteEditor; children: ReactNode }) {
-  const [headings, setHeadings] = useState<TocHeading[]>(() => tocHeadings(editor.document));
-  useEditorChange(() => setHeadings(tocHeadings(editor.document)), editor);
+  const headings = useHeadings(editor);
   const review = useReview();
   const shown = headings.length > 0 && !review?.activeId;
 
@@ -25,6 +23,33 @@ export function PageTocLayout({ editor, children }: { editor: BlockNoteEditor; c
       {shown && <PageToc editor={editor} headings={headings} />}
     </div>
   );
+}
+
+// The editor's headings, following its changes. The body only gets into the
+// editor when BlockNoteView (a child) mounts it: after the first render, and
+// before an effect here could listen (useEditorChange would miss it, and a
+// page nobody changes would show no headings). useSyncExternalStore reads
+// the headings again once it listens.
+function useHeadings(editor: BlockNoteEditor): TocHeading[] {
+  const store = useMemo(() => headingStore(editor), [editor]);
+  return useSyncExternalStore(store.subscribe, store.read);
+}
+
+function headingStore(editor: BlockNoteEditor) {
+  // Kept until the document changes (reading has to return the same array).
+  let doc: unknown = null;
+  let headings: TocHeading[] = [];
+  return {
+    subscribe: (changed: () => void) => editor.onChange(() => changed()),
+    read: () => {
+      const current = editor.prosemirrorState.doc;
+      if (current !== doc) {
+        doc = current;
+        headings = tocHeadings(editor.document);
+      }
+      return headings;
+    },
+  };
 }
 
 function PageToc({ editor, headings }: { editor: BlockNoteEditor; headings: TocHeading[] }) {

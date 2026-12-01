@@ -432,7 +432,9 @@ async function attachOrEmbedPdf(
   uploads: boolean,
 ) {
   const choice = await showChoice(
-    text(uploads ? "editor.pdfChoice" : "editor.pdfChoiceNoUpload", { name: file.name }) + text("editor.pdfExpandNote"),
+    text(uploads ? "editor.pdfChoice" : "editor.pdfChoiceNoUpload", { name: file.name }) +
+      text("editor.replaceChoiceNote") +
+      text("editor.pdfExpandNote"),
     // The last is the suggested one: page by page, as before (expanding when
     // nothing can be uploaded).
     [
@@ -509,7 +511,13 @@ async function expandOrUpload(provider: HocuspocusProvider, pageId: string, file
   }
   const choice = await showChoice(
     text("editor.expandChoice", { name: file.name }) +
-      (kind === "docx" ? text("editor.expandDocxNote") : kind === "csv" ? text("editor.expandCsvNote") : ""),
+      (kind === "markdown"
+        ? text("editor.replaceChoiceNote")
+        : kind === "docx"
+          ? text("editor.expandDocxNote")
+          : kind === "csv"
+            ? text("editor.expandCsvNote")
+            : ""),
     [
       ...(policy.enabled ? [{ value: "attach" as const, label: text("editor.attach") }] : []),
       // Markdown only: its leading heading can be the title.

@@ -28,7 +28,7 @@ export default {
     },
     pdfChoice: "Attach \"{name}\" as a file, embed it to be read page by page, or expand its text into this page?",
     pdfChoiceNoUpload: "Expand the text of \"{name}\" into this page? (Adding files is turned off on this site.)",
-    pdfExpandNote: "\n\nExpanding takes the text only, with larger text as headings. Images, tables and columns aren't kept.",
+    pdfExpandNote: "\n\nExpanding and replacing take the text only, with larger text as headings. Images, tables and columns aren't kept.",
     expandPdfFailed: "The text of this PDF couldn't be read.",
     expandPdfNoText: "This PDF has no text to read (it may be scanned images).",
     expandPdfPassword: "Password-protected PDFs can't be expanded.",
@@ -49,6 +49,8 @@ export default {
     expandCsvTruncated: "Only the first {rows, number} rows and {columns, number} columns were taken in.",
     expand: "Expand into the page",
     replacePage: "Replace this page",
+    replaceChoiceNote:
+      "\n\n• Expand into the page: adds the file's content to the body. The current title and body stay.\n• Replace this page: removes the current title and body, and puts the file's content in their place (the current content is kept in the page's history).",
     replace: "Replace",
     replaceConfirmTitle: "Replace this page?",
     replaceConfirm:
