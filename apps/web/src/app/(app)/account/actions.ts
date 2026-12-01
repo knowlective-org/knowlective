@@ -12,6 +12,7 @@ import {
   isPasswordResetRateLimited,
 } from "@/lib/auth/password-reset";
 import { requireUser } from "@/lib/auth/session";
+import { parseFontScale } from "@/lib/font-scale";
 import { sendMail } from "@/lib/mail";
 import { MAX_SIDEBAR_CHILD_LIMIT } from "@/lib/sidebar-child-limit";
 import { passwordResetMail } from "@/lib/mail-templates";
@@ -63,6 +64,19 @@ export async function saveLocale(_prev: LocaleState, formData: FormData): Promis
   await prisma.user.update({ where: { id: user.id }, data: { locale: raw === "" ? null : raw } });
   revalidatePath("/", "layout");
   return { saved: true };
+}
+
+// `saved`: the size saved.
+export type FontScaleState = { error?: string; saved?: number };
+
+// The user's own text size (User.fontScale), in percent.
+export async function saveFontScale(_prev: FontScaleState, formData: FormData): Promise<FontScaleState> {
+  const user = await requireUser("/account");
+  const scale = parseFontScale(formData.get("scale"));
+  if (scale === null) return { error: (await getTranslations())("common.errors.invalidInput") };
+  await prisma.user.update({ where: { id: user.id }, data: { fontScale: scale } });
+  revalidatePath("/", "layout");
+  return { saved: scale };
 }
 
 export type SidebarState = { error?: string; saved?: boolean };

@@ -27,7 +27,7 @@
   min-width: 120px;
   padding: 2px;
   font: inherit;
-  font-size: 16px;
+  font-size: calc(16px * var(--font-scale));
   color: inherit;
   background: transparent;
   border: 0;
@@ -40,7 +40,7 @@
   align-items: center;
   max-width: 100%;
   padding: 2px 2px 2px 8px;
-  font-size: 14px;
+  font-size: calc(14px * var(--font-scale));
   line-height: 1.4;
   background: var(--color-primary-light);
   border-radius: 999px;
@@ -101,18 +101,18 @@
 }
 
 .optionEmail {
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
   color: var(--color-muted);
 }
 
 .empty {
   padding: 6px 8px;
-  font-size: 14px;
+  font-size: calc(14px * var(--font-scale));
   color: var(--color-muted);
 }
 
 .disabledMark {
   margin-left: 6px;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   color: var(--color-muted);
 }

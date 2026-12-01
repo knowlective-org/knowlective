@@ -1,0 +1,44 @@
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
+/* The same width whatever the size of the text, which changes while it's dragged. */
+.slider {
+  width: 220px;
+  max-width: 100%;
+}
+
+.percent {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.controls .number {
+  width: 5em;
+  margin-top: 0;
+}
+
+/* Sizes as used on a page: a heading, the text, and small print. */
+.sample {
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+
+.sampleHeading {
+  font-size: calc(26px * var(--font-scale));
+  font-weight: 700;
+}
+
+.sampleSmall {
+  font-size: calc(12px * var(--font-scale));
+  color: var(--color-muted);
+}

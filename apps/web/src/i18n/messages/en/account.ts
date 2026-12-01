@@ -29,6 +29,16 @@ export default {
       tooOften: "Too many changes. Please wait a moment.",
       failed: "The picture couldn't be saved.",
     },
+    fontSize: {
+      heading: "Text size",
+      slider: "Text size (slider)",
+      percent: "Text size (%)",
+      reset: "Back to 100%",
+      sampleHeading: "A heading",
+      sampleText: "This is how text looks. The whole screen takes the size as you change it.",
+      sampleSmall: "And this is how small print, such as notes, looks.",
+      note: "From {min, number}% to {max, number}% (100% is the usual size). Until you save it, it's only tried out on this screen. Text in whiteboards and slides, printing and exported PDFs keep their size.",
+    },
     sidebar: {
       heading: "Sidebar",
       fold: "Fold pages with many child pages",

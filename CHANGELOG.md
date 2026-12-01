@@ -8,6 +8,11 @@ Add each change under "Unreleased" as it's made. `pnpm release <version>` turns 
 
 ## [Unreleased]
 
+### Added
+
+- Pages can be pinned to the top of one's own sidebar: with the pin shown when a page's row in the sidebar is pointed at, or "Pin" beside "Follow" on the page. They stay in their place in the tree too, and are reordered by dragging (or Alt+↑↓). Only pages one can open are listed.
+- Account → "Text size": the size of the app's text, from 70% to 200% (100% is the usual size), tried out on the whole screen as it's chosen and kept on one's account when saved. Text in whiteboards and slides, printing and exported PDFs keep their size.
+
 ## [0.8.3] - 2026-12-01
 
 ### Changed

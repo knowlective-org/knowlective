@@ -63,6 +63,7 @@ export function DocTree({
   rootBadge,
   rootIcon,
   childLimit = null,
+  pins,
   personal = false,
 }: {
   nodes: DocTreeNode[];
@@ -77,6 +78,10 @@ export function DocTree({
   // plus the one on the way to the open page, and a row saying how many others
   // there are, which lists them all in place. Null: always all.
   childLimit?: number | null;
+  // The pages pinned at the top of the sidebar, and pinning or unpinning one
+  // (a shortcut's row does it for the page it opens). Not for someone not
+  // logged in.
+  pins?: { ids: Set<string>; busy: boolean; set: (pageId: string, pin: boolean) => void };
   // Set when the knowledge roots can be reordered (Sidebar): the root page's
   // row is then dragged to move the whole root among the others — not to
   // move the page, which a root page can't be — and Alt+↑/↓ on its link does
@@ -90,6 +95,7 @@ export function DocTree({
   personal?: boolean;
 }) {
   const t = useTranslations("docTree");
+  const tp = useTranslations("pins");
   const displayTitle = useDisplayTitle();
   const confirmAndMovePage = useConfirmAndMovePage();
   const { byId, childrenOf } = useMemo(() => {
@@ -310,6 +316,8 @@ export function DocTree({
     const href = shortcut ? (shortcut.targetId ? `/pages/${shortcut.targetId}` : null) : `/pages/${node.id}`;
     const label =
       shortcut && !shortcut.targetId ? t("shortcutUnavailable") : `${node.icon ? `${node.icon} ` : ""}${displayTitle(title)}`;
+    const pinId = shortcut ? shortcut.targetId : node.id;
+    const isPinned = pinId !== null && !!pins?.ids.has(pinId);
     const dropZone = drop?.id === node.id ? drop.zone : null;
     const rowClass = [
       isCurrent ? styles.rowCurrent : styles.row,
@@ -425,6 +433,21 @@ export function DocTree({
             <span className={styles.lock} title={t("locked")} aria-label={t("locked")} data-ui="DocTree.lockStatus" data-id={node.id}>
               🔒
             </span>
+          )}
+          {pins && pinId && (
+            <button
+              type="button"
+              className={styles.pin}
+              data-ui="DocTree.pinButton"
+              data-id={node.id}
+              aria-pressed={isPinned}
+              aria-label={isPinned ? tp("unpin") : tp("pin")}
+              title={isPinned ? tp("unpin") : tp("pin")}
+              disabled={pins.busy}
+              onClick={() => pins.set(pinId, !isPinned)}
+            >
+              <Icon name={isPinned ? "pinFilled" : "pin"} size={14} />
+            </button>
           )}
           {node.canAddChild && <AddPageMenu parentId={node.id} disabled={creating} onAdd={(kind) => addChild(node.id, kind)} />}
         </div>

@@ -214,7 +214,7 @@ function DesktopNotifications() {
 
   return (
     <div className={styles.form} style={{ marginTop: 32 }} data-ui="DesktopNotifications" data-state={state}>
-      <h3 className={styles.sectionTitle} style={{ fontSize: 15 }}>
+      <h3 className={styles.sectionTitle} style={{ fontSize: "calc(15px * var(--font-scale))" }}>
         {t("desktop")}
       </h3>
       <p className={styles.note}>{t("desktopNote")}</p>

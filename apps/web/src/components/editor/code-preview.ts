@@ -112,7 +112,9 @@ function showInFrame(
 // Formatted text in the page's colors and font.
 function documentStyle(container: HTMLElement): string {
   const computed = getComputedStyle(container);
-  return `html { color-scheme: light; } body { margin: 0; padding: 4px 2px; font: 15px/1.6 ${computed.fontFamily}; color: ${computed.color}; overflow-wrap: anywhere; }
+  // (The frame has its own document: the user's text size doesn't reach it.)
+  const scale = Number(computed.getPropertyValue("--font-scale")) || 1;
+  return `html { color-scheme: light; } body { margin: 0; padding: 4px 2px; font: ${15 * scale}px/1.6 ${computed.fontFamily}; color: ${computed.color}; overflow-wrap: anywhere; }
 img { max-width: 100%; } pre { overflow: auto; } table { border-collapse: collapse; } td, th { border: 1px solid #ccc; padding: 4px 8px; }
 a { color: inherit; }`;
 }

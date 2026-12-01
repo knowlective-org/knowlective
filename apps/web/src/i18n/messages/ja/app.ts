@@ -44,6 +44,16 @@ const ja: MessageShape<typeof en> = {
     logout: "ログアウト",
     saveFailed: "保存に失敗しました。",
   },
+  pins: {
+    heading: "ピン止め",
+    pin: "ピン止め",
+    pinned: "ピン止め中",
+    pinHint: "左のメニューの上に表示します（自分だけ）",
+    unpin: "ピン止めを外す",
+    reorderHint: "ドラッグして並び替え（Alt+↑↓ でも）",
+    failed: "ピン止めを変更できませんでした。もう一度お試しください。",
+    tooMany: "ピン止めできるのは {max, number} ページまでです。",
+  },
   docTree: {
     label: "ドキュメントツリー",
     reorderHint: "ドラッグしてナレッジルートを並び替え（Alt+↑↓ でも）",

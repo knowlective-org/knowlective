@@ -49,7 +49,7 @@
 
 .excerpt {
   overflow: hidden;
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
   color: var(--color-muted);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -67,12 +67,12 @@
 
 .message {
   margin: 0;
-  font-size: 14px;
+  font-size: calc(14px * var(--font-scale));
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
 
 .time {
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   color: var(--color-muted);
 }

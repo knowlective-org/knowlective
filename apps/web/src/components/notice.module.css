@@ -5,7 +5,7 @@
   z-index: 1000;
   max-width: min(560px, calc(100vw - 32px));
   padding: 10px 16px;
-  font-size: 14px;
+  font-size: calc(14px * var(--font-scale));
   color: var(--color-on-primary);
   background: var(--color-primary);
   border-radius: 8px;

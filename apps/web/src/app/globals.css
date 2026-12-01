@@ -46,10 +46,17 @@
   --color-wb-mark-blue: #b5d8ff;
   --color-wb-mark-pink: #ffc2ea;
   --color-wb-mark-orange: #ffcb8a;
+
+  /* The signed-in user's text size (User.fontScale, lib/font-scale.ts; the
+     root layout sets it on <html>). Every font size in px is multiplied by
+     it (unit test: test/font-scale.test.ts). */
+  --font-scale: 1;
 }
 
 html {
   height: 100%;
+  /* For sizes in rem (BlockNote's menus, the usage screen). */
+  font-size: calc(100% * var(--font-scale));
   /* Light only: keep native controls (inputs, scrollbars) light too. */
   color-scheme: light;
   /* Checkboxes, radios and range inputs in the theme color. */
@@ -68,7 +75,7 @@ body {
   min-height: 100%;
   display: flex;
   flex-direction: column;
-  font-size: 14px;
+  font-size: calc(14px * var(--font-scale));
   color: var(--color-primary);
   background: var(--color-background);
   font-family: Arial, Helvetica, sans-serif;
@@ -80,6 +87,11 @@ body {
   box-sizing: border-box;
   padding: 0;
   margin: 0;
+}
+
+/* The browsers' own size for controls that aren't given one. */
+:where(button, input, select, textarea) {
+  font-size: calc(13.3333px * var(--font-scale));
 }
 
 a {
@@ -128,7 +140,7 @@ a {
   right: 0;
   transform: translateX(calc(100% + 6px));
   padding: 0 6px;
-  font-size: 11px;
+  font-size: calc(11px * var(--font-scale));
   line-height: 1.6;
   white-space: nowrap;
   color: var(--color-muted);
@@ -324,7 +336,7 @@ a {
   justify-content: flex-end;
   gap: 6px;
   margin-bottom: 4px;
-  font-size: 14px;
+  font-size: calc(14px * var(--font-scale));
 }
 
 .bn-root .kn-grid-table > [hidden] {
@@ -340,7 +352,7 @@ a {
   width: 22px;
   height: 24px;
   padding: 0;
-  font-size: 16px;
+  font-size: calc(16px * var(--font-scale));
   line-height: 24px;
   color: var(--color-muted);
   background: transparent;
@@ -370,7 +382,7 @@ a {
 .bn-root .kn-grid-cell-menu-button {
   padding: 1px 8px;
   font: inherit;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   color: var(--color-muted);
   background: transparent;
   border: 1px solid var(--color-border);
@@ -391,7 +403,7 @@ a {
   right: 6px;
   z-index: 2;
   padding: 0 6px;
-  font-size: 11px;
+  font-size: calc(11px * var(--font-scale));
   line-height: 1.3;
   background: var(--color-surface);
   opacity: 0;
@@ -415,7 +427,7 @@ a {
   z-index: 2;
   padding: 0 8px;
   font: inherit;
-  font-size: 11px;
+  font-size: calc(11px * var(--font-scale));
   line-height: 1.3;
   color: var(--color-muted);
   background: var(--color-surface);
@@ -534,7 +546,7 @@ a {
 
 .bn-root .kn-grid-summary-fn {
   overflow: hidden;
-  font-size: 11px;
+  font-size: calc(11px * var(--font-scale));
   color: var(--color-muted);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -551,7 +563,7 @@ a {
   gap: 8px;
   width: 280px;
   padding: 10px;
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
 }
 
 .kn-grid-summary-menu label {
@@ -603,7 +615,7 @@ a {
 .kn-grid-menu > button {
   padding: 6px 10px;
   font: inherit;
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
   text-align: left;
   color: inherit;
   background: transparent;
@@ -665,7 +677,7 @@ a {
 /* Editor text size follows the site default (BlockNote's own is 16px);
    headings are em-based, so they scale with it. */
 .bn-root .bn-default-styles {
-  font-size: 14px;
+  font-size: calc(14px * var(--font-scale));
 }
 
 .bn-root .bn-editor strong,
@@ -676,13 +688,13 @@ a {
 /* H2 is the largest body heading (the page title is the H1, 42px). H2 is
    the default level, and BlockNote leaves data-level off for the default. */
 .bn-root [data-content-type="heading"]:is([data-level="2"], :not([data-level])) {
-  --level: 38px;
+  --level: calc(38px * var(--font-scale));
 }
 
 /* Phones: the title drops to 30px; keep H2 below it. */
 @media (max-width: 640px) {
   .bn-root [data-content-type="heading"]:is([data-level="2"], :not([data-level])) {
-    --level: 26px;
+    --level: calc(26px * var(--font-scale));
   }
 }
 
@@ -703,6 +715,47 @@ a {
   z-index: 35 !important;
 }
 
+/* BlockNote's other sizes in px (its menus, toolbars and labels) with the
+   user's text size. "html" makes these win over BlockNote's own rules,
+   whichever comes first. */
+html .bn-toggle-add-block-button {
+  font-size: calc(16px * var(--font-scale));
+}
+
+html .bn-mantine .bn-mt-input-large .mantine-TextInput-input,
+html .bn-mt-suggestion-menu-item-title,
+html .bn-mantine .bn-grid-suggestion-menu-empty-item,
+html .bn-mantine .bn-grid-suggestion-menu-loader {
+  font-size: calc(14px * var(--font-scale));
+}
+
+html .bn-mt-suggestion-menu-item-title {
+  line-height: calc(20px * var(--font-scale));
+}
+
+html .bn-suggestion-menu-item-small .bn-mt-suggestion-menu-item-title,
+html .bn-form-popover .mantine-TextInput-input,
+html .bn-form-popover .mantine-FileInput-input {
+  font-size: calc(12px * var(--font-scale));
+}
+
+html .bn-mt-suggestion-menu-item-subtitle {
+  font-size: calc(10px * var(--font-scale));
+  line-height: calc(16px * var(--font-scale));
+}
+
+html .bn-mantine .bn-grid-suggestion-menu-item {
+  font-size: calc(20px * var(--font-scale));
+}
+
+html .bn-toolbar .mantine-Menu-item,
+html .bn-side-menu .mantine-Menu-item,
+html .bn-table-handle-menu .mantine-Menu-item {
+  height: auto;
+  min-height: 30px;
+  font-size: calc(12px * var(--font-scale));
+}
+
 /* Printing (Ctrl+P, and the page menu's PDF export). The app's own parts
    hide themselves in their CSS modules (app-shell, page-view, the editor's
    blocks); this is the page as a whole and BlockNote. */
@@ -716,6 +769,9 @@ a {
      (important: the theme's <style> comes after this file). */
   :root {
     --color-background: #ffffff !important;
+    /* And the same size of text for everyone (important: over <html>'s
+       style). */
+    --font-scale: 1 !important;
   }
 
   html,
@@ -802,7 +858,7 @@ a {
   top: 6px;
   left: 14px;
   padding: 2px 22px 2px 8px;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   line-height: 1.3;
   color: rgb(210 210 210);
   background: rgb(255 255 255 / 0.12)
@@ -842,7 +898,7 @@ a {
 .bn-root .knowlective-code-tools > button {
   padding: 2px 8px;
   font: inherit;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   line-height: 1.3;
   color: rgb(210 210 210);
   background: rgb(255 255 255 / 0.12);
@@ -903,7 +959,7 @@ a {
   left: 10px;
   padding: 1px 8px;
   font-family: system-ui, sans-serif;
-  font-size: 11px;
+  font-size: calc(11px * var(--font-scale));
   font-weight: 600;
   line-height: 18px;
   letter-spacing: 0.02em;
@@ -958,7 +1014,7 @@ a {
 .bn-root .knowlective-code-preview-error {
   margin: 0;
   color: var(--color-danger);
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
   white-space: pre-wrap;
 }
 /* File paths in a page's text: a click copies them (components/editor/file-paths.ts). */

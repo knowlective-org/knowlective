@@ -26,6 +26,8 @@
 /* Phone width: AppShell's menu button sits at the top left, over this bar. */
 @media (max-width: 599.98px) {
   .toolbar {
+    /* (Onto more lines when larger text doesn't fit.) */
+    flex-wrap: wrap;
     margin-top: -56px;
     padding-left: 60px;
     padding-right: 12px;
@@ -35,14 +37,14 @@
 /* "Saving…": shown while an edit is on its way to the server. */
 .saving {
   flex: none;
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
   color: var(--color-muted);
 }
 
 .share {
   padding: 4px 12px;
   font: inherit;
-  font-size: 14px;
+  font-size: calc(14px * var(--font-scale));
   color: inherit;
   background: transparent;
   border: 1px solid var(--color-border-strong);
@@ -60,13 +62,26 @@
   border-color: var(--color-primary);
 }
 
+.pin {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+
+/* Phone width: the icon only (its name is in aria-label). */
+@media (max-width: 599.98px) {
+  .pinLabel {
+    display: none;
+  }
+}
+
 .share:disabled {
   opacity: 0.6;
   cursor: default;
 }
 
 .readOnly {
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
   color: var(--color-muted);
 }
 
@@ -78,7 +93,7 @@
   width: 32px;
   height: 30px;
   font: inherit;
-  font-size: 18px;
+  font-size: calc(18px * var(--font-scale));
   line-height: 1;
   color: var(--color-muted);
   background: transparent;
@@ -111,7 +126,7 @@
   gap: 4px 12px;
   margin: 0;
   padding: 8px 10px 10px;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   border-bottom: 1px solid var(--color-border);
 }
 
@@ -153,7 +168,7 @@
   width: 100%;
   padding: 6px 10px;
   font: inherit;
-  font-size: 14px;
+  font-size: calc(14px * var(--font-scale));
   color: var(--color-primary);
   text-align: left;
   background: transparent;
@@ -181,7 +196,7 @@
 }
 
 .menuNote {
-  font-size: 11px;
+  font-size: calc(11px * var(--font-scale));
   color: color-mix(in srgb, var(--color-muted) 60%, transparent);
 }
 
@@ -194,7 +209,7 @@
 
 /* Locked page: the mark next to the menu, and the notice above the title. */
 .locked {
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
   font-weight: 600;
   color: var(--color-primary);
 }
@@ -202,7 +217,7 @@
 .lockBanner {
   margin: 0 54px 16px;
   padding: 8px 12px;
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
   line-height: 1.6;
   color: var(--color-primary);
   background: var(--color-primary-light);

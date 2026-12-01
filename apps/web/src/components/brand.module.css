@@ -13,7 +13,7 @@
 }
 
 .poweredBy {
-  font-size: 11px;
+  font-size: calc(11px * var(--font-scale));
   color: var(--color-muted);
 }
 
@@ -22,7 +22,7 @@
 .name {
   font-family: var(--font-brand), serif;
   font-weight: 600;
-  font-size: 18px;
+  font-size: calc(18px * var(--font-scale));
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
@@ -34,7 +34,7 @@
 }
 
 .suffix {
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
   font-weight: 600;
   color: var(--color-muted);
 }

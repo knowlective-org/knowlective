@@ -201,7 +201,7 @@ export function ApiKeySection({
             if (method === "code" && codeSentTo) void issueWithCode();
           }}
         >
-          <h3 className={styles.sectionTitle} style={{ fontSize: 15 }}>
+          <h3 className={styles.sectionTitle} style={{ fontSize: "calc(15px * var(--font-scale))" }}>
             {t("issueHeading")}
           </h3>
           <label>

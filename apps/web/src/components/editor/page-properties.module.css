@@ -6,7 +6,7 @@
   gap: 2px 12px;
   margin: 0 0 16px;
   padding: 0 54px 12px;
-  font-size: 14px;
+  font-size: calc(14px * var(--font-scale));
   border-bottom: 1px solid var(--color-border);
 }
 

@@ -9,7 +9,7 @@
 
 .label {
   margin-right: 4px;
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
   color: var(--color-muted);
 }
 

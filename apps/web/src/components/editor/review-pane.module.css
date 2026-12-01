@@ -27,7 +27,7 @@
   gap: 3px;
   align-items: center;
   padding: 2px 6px;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   color: var(--color-primary);
   pointer-events: auto;
   cursor: pointer;
@@ -89,7 +89,7 @@
 .resolveButton {
   padding: 2px 10px;
   font: inherit;
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
   color: var(--color-primary);
   cursor: pointer;
   background: none;
@@ -99,7 +99,7 @@
 
 .closeButton {
   padding: 0 6px;
-  font-size: 20px;
+  font-size: calc(20px * var(--font-scale));
   line-height: 1;
   color: var(--color-muted);
   cursor: pointer;
@@ -111,7 +111,7 @@
   margin: 0;
   padding: 4px 10px;
   overflow: hidden;
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
   color: var(--color-muted);
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -120,7 +120,7 @@
 
 .resolved {
   margin: 0;
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
   font-weight: 600;
   color: var(--color-muted);
 }

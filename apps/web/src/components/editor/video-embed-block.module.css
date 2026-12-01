@@ -4,7 +4,7 @@
   width: 100%;
   max-width: 640px;
   padding: 4px 0;
-  font-size: 14px;
+  font-size: calc(14px * var(--font-scale));
 }
 
 /* 16:9, whatever the width. */
@@ -33,21 +33,21 @@
 }
 
 .link {
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   color: var(--color-muted);
 }
 
 .muted {
   margin: 0;
   padding: 2px 0;
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
   color: var(--color-muted);
 }
 
 .toolButton {
   padding: 2px 8px;
   font: inherit;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   color: var(--color-muted);
   background: transparent;
   border: 1px solid transparent;

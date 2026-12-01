@@ -45,6 +45,16 @@ export default {
     logout: "Log out",
     saveFailed: "Couldn't save.",
   },
+  pins: {
+    heading: "Pinned",
+    pin: "Pin",
+    pinned: "Pinned",
+    pinHint: "List it at the top of the sidebar (only yours)",
+    unpin: "Unpin",
+    reorderHint: "Drag to reorder (or Alt+↑↓)",
+    failed: "Pinning couldn't be changed. Try again.",
+    tooMany: "Up to {max, number} pages can be pinned.",
+  },
   docTree: {
     label: "Document tree",
     reorderHint: "Drag to reorder knowledge roots (or Alt+↑↓)",

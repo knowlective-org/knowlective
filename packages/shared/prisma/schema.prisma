@@ -65,6 +65,11 @@ model User {
   // In the sidebar, a page with more child pages than this lists only this
   // many (the most recently changed) and a row to show the rest. Null = all.
   sidebarChildLimit Int?
+  // Pages listed at the top of their sidebar (Page ids, first first; no
+  // foreign key). Those they can't open aren't shown.
+  pinnedPageIds String[] @default([])
+  // Their text size, in percent (apps/web/src/lib/font-scale.ts).
+  fontScale    Int       @default(100)
   // A picture of the person (apps/web/src/lib/avatar.ts): a square PNG, JPEG
   // or WebP, encrypted with the data key (AAD: the user's id). None: a
   // mosaic with their initial (avatarColor, avatarSeed).

@@ -6,18 +6,16 @@ import Link from "next/link";
 import { withBasePath } from "@/lib/base-path";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { logout, saveRootOrder } from "@/app/(app)/actions";
 import { showAlert } from "./dialog";
 import { DocTree, type DocTreeNode } from "./doc-tree";
+import { PinnedPages } from "./pinned-pages";
+import { usePagePin } from "./use-page-pin";
 import { AccountIcon, AdminIcon, BellIcon, LoginIcon, LogoutIcon, TrashIcon } from "./sidebar-icons";
 import type { Brand as BrandSettings } from "@/lib/brand";
 import { Brand } from "./brand";
 import styles from "./sidebar.module.css";
-
-// Height of a tree row: a drop in the top half of a root's own row puts the
-// dragged root before it.
-const ROOT_ROW_HEIGHT = 32;
 
 const rank = (order: string[], id: string) => {
   const i = order.indexOf(id);
@@ -35,8 +33,8 @@ export type SidebarTree = {
   entryIds: string[];
 };
 
-// App-wide navigation: every knowledge root the user can see (as its root
-// page), then subtrees shared without their parent, then account links.
+// App-wide navigation: the pages the user pinned, every knowledge root they
+// can see (as its root page), then subtrees shared without their parent, then account links.
 // Only the tree containing the open page starts expanded.
 export function Sidebar({
   trees,
@@ -53,6 +51,7 @@ export function Sidebar({
   brand,
   unreadNotifications = 0,
   childLimit = null,
+  pinned = [],
 }: {
   trees: SidebarTree[];
   currentPageId: string | null;
@@ -72,11 +71,22 @@ export function Sidebar({
   brand: BrandSettings;
   // User.sidebarChildLimit (DocTree).
   childLimit?: number | null;
+  // The pages pinned (User.pinnedPageIds) that the user can open, in order.
+  pinned?: string[];
 }) {
   const pathname = usePathname();
   const router = useRouter();
   const tr = useTranslations("sidebar");
   const tn = useTranslations("notifications");
+  const tp = useTranslations("pins");
+  const { pending: pinning, setPin } = usePagePin();
+  const pinnedIds = useMemo(() => new Set(pinned), [pinned]);
+  const pinnedPages = useMemo(() => {
+    const byId = new Map(trees.flatMap((t) => t.pages.map((p) => [p.id, p] as const)));
+    return pinned.flatMap((id) => byId.get(id) ?? []);
+  }, [trees, pinned]);
+  // Pins are the signed-in user's own.
+  const pins = guest ? undefined : { ids: pinnedIds, busy: pinning, set: setPin };
   const listed = trees.filter((t) => t.rootPageId && t.entryIds.includes(t.rootPageId));
   // Knowledge root order: this user's own (User.rootOrder), changed by
   // dragging a root's row. Shown at once, then saved; the next data from the
@@ -144,6 +154,18 @@ export function Sidebar({
             {tr("newRoot")}
           </Link>
         )}
+        {pinnedPages.length > 0 && (
+          <div className={styles.pinned}>
+            <div className={styles.sectionLabel}>{tp("heading")}</div>
+            <PinnedPages
+              pages={pinnedPages}
+              currentPageId={currentPageId}
+              currentTitle={currentTitle}
+              busy={pinning}
+              onUnpin={(id) => setPin(id, false)}
+            />
+          </div>
+        )}
         {rootTrees.length === 0 && shared.length === 0 && (
           <p className={styles.empty}>{tr("nothingVisible")}</p>
         )}
@@ -166,8 +188,9 @@ export function Sidebar({
               if (!draggedRoot) return;
               e.preventDefault();
               e.dataTransfer.dropEffect = "move";
-              const box = e.currentTarget.getBoundingClientRect();
-              const after = e.clientY > box.top + Math.min(box.height, ROOT_ROW_HEIGHT) / 2;
+              // (Its own row is the tree's first; its height goes with the text size.)
+              const box = (e.currentTarget.querySelector('[data-ui="DocTree.row"]') ?? e.currentTarget).getBoundingClientRect();
+              const after = e.clientY > box.top + box.height / 2;
               if (rootDrop?.id !== t.rootId || rootDrop.after !== after) setRootDrop({ id: t.rootId, after });
             }}
             onDrop={(e) => {
@@ -184,6 +207,7 @@ export function Sidebar({
               currentTitle={currentTitle}
               maxDepth={maxDepth}
               childLimit={childLimit}
+              pins={pins}
               rootBadge={t.personal ? tr("personal") : undefined}
               personal={t.personal}
               rootIcon={t.favicon ?? undefined}
@@ -213,6 +237,7 @@ export function Sidebar({
                 currentTitle={currentTitle}
                 maxDepth={maxDepth}
                 childLimit={childLimit}
+                pins={pins}
               />
             ))}
           </>

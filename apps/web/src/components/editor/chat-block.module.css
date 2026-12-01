@@ -4,7 +4,7 @@
   width: 100%;
   margin: 4px 0;
   padding: 10px 12px;
-  font-size: 14px;
+  font-size: calc(14px * var(--font-scale));
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: 8px;
@@ -12,7 +12,7 @@
 
 /* In a review thread (review-pane.tsx): the pane is the frame. */
 .embedded {
-  font-size: 14px;
+  font-size: calc(14px * var(--font-scale));
 }
 
 .header {
@@ -24,7 +24,7 @@
 }
 
 .header .linkButton {
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
 }
 
 /* Folded: the title alone. */
@@ -38,7 +38,7 @@
   gap: 6px;
   align-items: center;
   min-width: 0;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
 }
 
 .titleRow input {
@@ -54,7 +54,7 @@
   height: 20px;
   padding: 0;
   font: inherit;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   color: var(--color-muted);
   background: none;
   border: none;
@@ -68,7 +68,7 @@
 
 .muted {
   margin: 0 0 8px;
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
   color: var(--color-muted);
 }
 
@@ -92,7 +92,7 @@
 
 .locked {
   margin: 0 0 8px;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   color: var(--color-muted);
 }
 
@@ -118,7 +118,7 @@
   margin-bottom: 2px;
   padding: 2px 8px;
   font: inherit;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   color: var(--color-muted);
   text-align: start;
   background: none;
@@ -170,12 +170,12 @@
   gap: 6px;
   align-items: baseline;
   margin-bottom: 2px;
-  font-size: 11px;
+  font-size: calc(11px * var(--font-scale));
   color: var(--color-muted);
 }
 
 .author {
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   font-weight: 600;
 }
 
@@ -249,13 +249,13 @@
   justify-content: space-between;
   min-width: 0;
   padding: 2px 8px;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   color: var(--color-muted);
   border-inline-start: 3px solid var(--color-primary);
 }
 
 .replying .linkButton {
-  font-size: 16px;
+  font-size: calc(16px * var(--font-scale));
   line-height: 1;
 }
 
@@ -306,14 +306,14 @@
   gap: 8px;
   align-items: center;
   padding: 4px 10px;
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
   cursor: pointer;
 }
 
 /* What "everyone" means, after it in the "@" menu. */
 .mentionHint {
   margin-left: 8px;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   color: var(--color-muted);
 }
 
@@ -327,7 +327,7 @@
   min-width: 0;
   padding: 6px 10px;
   font: inherit;
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
   line-height: 1.5;
   color: inherit;
   background: var(--color-background);
@@ -345,7 +345,7 @@
 .sendButton {
   padding: 6px 14px;
   font: inherit;
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
   color: var(--color-on-primary);
   background: var(--color-primary);
   border: 1px solid var(--color-primary);
@@ -375,10 +375,10 @@
   display: inline-flex;
   gap: 3px;
   align-items: center;
-  height: 22px;
+  min-height: 22px;
   padding: 0 7px;
   font: inherit;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   color: inherit;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
@@ -405,10 +405,10 @@ button.reaction:hover {
 
 /* Shown when the message is pointed at (always on touch screens). */
 .addReaction {
-  height: 22px;
+  min-height: 22px;
   padding: 0 6px;
   font: inherit;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   color: var(--color-muted);
   background: none;
   border: 1px dashed var(--color-border-strong);
@@ -452,7 +452,7 @@ button.reaction:hover {
   width: 30px;
   height: 30px;
   padding: 0;
-  font-size: 18px;
+  font-size: calc(18px * var(--font-scale));
   line-height: 1;
   background: none;
   border: none;
@@ -520,7 +520,7 @@ button.reaction:hover {
 
 .fileSize {
   flex: none;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   color: var(--color-muted);
 }
 
@@ -537,7 +537,7 @@ button.reaction:hover {
   align-items: center;
   max-width: 100%;
   padding: 2px 4px 2px 6px;
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
   border: 1px solid var(--color-border);
   border-radius: 6px;
 }
@@ -583,7 +583,7 @@ button.reaction:hover {
 .pollButton {
   padding: 6px 10px;
   font: inherit;
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
   white-space: nowrap;
   color: var(--color-primary);
   background: transparent;
@@ -623,7 +623,7 @@ button.reaction:hover {
   padding: 6px 10px;
   overflow: hidden;
   font: inherit;
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
   text-align: left;
   color: inherit;
   background: transparent;
@@ -687,7 +687,7 @@ button.pollOption:disabled {
   gap: 8px;
   align-items: baseline;
   justify-content: space-between;
-  font-size: 11px;
+  font-size: calc(11px * var(--font-scale));
   color: var(--color-muted);
 }
 
@@ -702,7 +702,7 @@ button.pollOption:disabled {
 }
 
 .pollFormTitle {
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
   font-weight: 600;
 }
 
@@ -711,7 +711,7 @@ button.pollOption:disabled {
   min-width: 0;
   padding: 6px 8px;
   font: inherit;
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
   color: inherit;
   background: var(--color-background);
   border: 1px solid var(--color-border-strong);
@@ -727,19 +727,19 @@ button.pollOption:disabled {
 
 .pollAdd {
   align-self: flex-start;
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
 }
 
 .pollCheck {
   display: flex;
   gap: 6px;
   align-items: center;
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
 }
 
 .pollNote {
   margin: 0;
-  font-size: 11px;
+  font-size: calc(11px * var(--font-scale));
   color: var(--color-muted);
 }
 
@@ -748,7 +748,7 @@ button.pollOption:disabled {
   gap: 12px;
   align-items: center;
   justify-content: flex-end;
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
 }
 
 /* Formatting in messages (lib/chat-markdown.ts). The bubble keeps its
@@ -826,7 +826,7 @@ button.pollOption:disabled {
   align-items: center;
   justify-content: center;
   width: 28px;
-  height: 26px;
+  min-height: 26px;
   padding: 0;
   color: inherit;
   background: transparent;
@@ -869,7 +869,7 @@ button.pollOption:disabled {
   gap: 4px;
   padding: 3px 8px;
   font: inherit;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   color: var(--color-on-primary);
   background: var(--color-primary);
   border: 0;
