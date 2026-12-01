@@ -76,9 +76,13 @@ test.describe("Public pages", () => {
       // Edits show at the next load (the open document, before it's stored).
       await page.goto(`pages/${id}`);
       await typeInBody(page, "あとから追記");
+      await page.keyboard.press("Enter");
+      await page.keyboard.type("## 公開の見出し");
       await expect(page.getByTestId("PageView.status")).toHaveCount(0);
       await guest.reload();
       await expect(document).toContainText("あとから追記");
+      // Its headings are listed on the right for them too.
+      await expect(guest.getByTestId("PageToc.headingLink")).toHaveText(["公開の見出し"]);
       expect(sockets.filter((url) => url.includes("/collab"))).toEqual([]);
       await expect(guest.getByTestId("PageMenu.button")).toHaveCount(0);
       await expect(guest.getByTestId("Sidebar.loginLink")).toBeVisible();

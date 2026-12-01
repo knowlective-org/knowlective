@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { authFile } from "./accounts";
-import { createPage, editorBody, trashOpenPage, typeInBody } from "./helpers";
+import { createPage, editorBody, openPage, trashOpenPage, typeInBody } from "./helpers";
 
 // The table of contents block: the page's headings, following them as they
 // change, each scrolling to its heading.
@@ -81,5 +81,31 @@ test("a document page shows its headings on the right on a wide screen, not when
   await page.setViewportSize({ width: 900, height: 900 });
   await expect(toc).toBeHidden();
   await page.setViewportSize({ width: 1400, height: 900 });
+  await trashOpenPage(page);
+});
+
+test("a page that already has headings shows them when opened, to those who can only view it too", async ({ page, browser }) => {
+  await page.setViewportSize({ width: 1400, height: 900 });
+  const { id } = await createPage(page, "E2E 開いたときの目次");
+  await typeInBody(page, "## 最初");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("本文");
+  await expect(page.getByTestId("PageView.status")).toHaveCount(0);
+
+  // Opened again, with nothing typed since.
+  await page.reload();
+  await expect(editorBody(page)).toContainText("本文");
+  await expect(page.getByTestId("PageToc.headingLink")).toHaveText(["最初"]);
+  await expect(page.getByTestId("PageToc")).toBeVisible();
+
+  const viewerContext = await browser.newContext({ storageState: authFile("viewer"), viewport: { width: 1400, height: 900 } });
+  try {
+    const viewer = await viewerContext.newPage();
+    await openPage(viewer, id);
+    await expect(editorBody(viewer)).toContainText("本文");
+    await expect(viewer.getByTestId("PageToc.headingLink")).toHaveText(["最初"]);
+  } finally {
+    await viewerContext.close();
+  }
   await trashOpenPage(page);
 });

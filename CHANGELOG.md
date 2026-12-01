@@ -8,15 +8,22 @@ Add each change under "Unreleased" as it's made. `pnpm release <version>` turns 
 
 ## [Unreleased]
 
-### Added
+### Changed
+
+- Adding a Markdown or PDF file: the dialog says how "Expand into the page" (adds to what's there) and "Replace this page" (takes its place, title included) differ.
+
+### Fixed
+
+- Document pages: the headings listed on the right of a wide screen are shown as soon as the page is opened, to people who can only view it and to people who aren't logged in too. They only appeared once the page was changed.
+
+## [0.8.2] - 2026-11-30
+
+### Changed
 
 - Extended tables: filters. "Filter" above the table, looking and working as a child page table's (also for people who can only view the page), takes a condition per column by its type: words, a range of numbers or dates, options, people, checked or not (masked columns can't be filtered). It's one's own, kept encrypted on one's account (for someone not logged in, while the page is open), and follows its columns when they move. Those who can edit the page can make theirs everyone's default; it's shown to all who have no filter of their own, who can also go back to it. The summary row is of the rows shown. While a table is filtered, a row changed or added stays shown on that screen until the filter changes; ↑, ↓, Tab, pasted tables, and copying, emptying or styling a column pass over the hidden rows; and a change over a selection that includes hidden rows is refused. A filter isn't access control: every row is still in the page, its search, exports and API.
 - Child page tables, boards and calendars: those who can edit the page can make their filter everyone's default, as with the sort. It's shown to all who have no filter of their own; clearing it is kept as one's own choice (every page shown), and one can go back to the default. Boards and calendars now say, as tables do, whose filter it is and how many pages it shows. Options that have been deleted no longer count in a filter (it could hide every page), and a filter on a hidden column is in the panel.
 - Extended tables and child page tables: text pasted into an options cell (its option button or select focused, or the caret in an extended table's typed cell) chooses the options it names, when they're the column's (several, a line or a comma between them, in a multiple-options column). Text that isn't one of the column's values changes nothing, and that's said. In an extended table, the same goes for a number, date or checkbox column's cell; before, plain text pasted with the caret in a typed cell went into its hidden blocks.
 - Child page tables: a table pasted into them (from a spreadsheet, or tab-separated text) fills the cells from the one pasted into (or the selected cells' top left) rightward and downward; one value pasted with cells selected fills each of them. Each cell takes its value where it's one of its column's: an option or a person named by it, a date ("2026/12/1" too), text. What isn't, the title and built-in columns, masked columns, rows that can't be changed and what goes beyond the table's rows (pasting doesn't add child pages) are left out, and that's said.
-
-### Changed
-
 - Child page tables, boards and calendars: while filtered, a page changed or added there stays shown on that screen until the filter changes, even when it doesn't match any more (it went away at once).
 - The Docker image installs Debian's security updates when it's built, instead of waiting for the Node.js image to include them.
 

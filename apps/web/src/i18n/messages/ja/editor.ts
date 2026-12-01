@@ -29,7 +29,7 @@ const ja: MessageShape<typeof en> = {
     pdfChoice:
       "「{name}」をファイルとして添付しますか？ ページをめくって読める表示で埋め込みますか？ それとも、文字をこのページに展開しますか？",
     pdfChoiceNoUpload: "「{name}」の文字を、このページに展開しますか？（このサイトでは、ファイルの追加が無効になっています）",
-    pdfExpandNote: "\n\n展開では文字だけを取り出し、大きい文字を見出しにします。画像・表・段組みは再現されません。",
+    pdfExpandNote: "\n\n展開と置き換えでは文字だけを取り出し、大きい文字を見出しにします。画像・表・段組みは再現されません。",
     expandPdfFailed: "この PDF から文字を読み取れませんでした。",
     expandPdfNoText: "この PDF には読み取れる文字がありません（スキャンした画像の PDF など）。",
     expandPdfPassword: "パスワードで保護された PDF は展開できません。",
@@ -50,6 +50,8 @@ const ja: MessageShape<typeof en> = {
     expandCsvTruncated: "最初の {rows, number} 行・{columns, number} 列だけを取り込みました。",
     expand: "ページに展開",
     replacePage: "このページを置き換える",
+    replaceChoiceNote:
+      "\n\n・ページに展開：今のタイトルと本文は残したまま、ファイルの内容を本文に追加します。\n・このページを置き換える：今のタイトルと本文を消して、ファイルの内容に入れ替えます（今の内容はページの履歴に残ります）。",
     replace: "置き換える",
     replaceConfirmTitle: "ページを置き換えますか？",
     replaceConfirm:
