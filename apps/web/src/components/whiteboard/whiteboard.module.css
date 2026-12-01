@@ -57,6 +57,10 @@
   top: 0;
   left: 0;
   transform-origin: 0 0;
+  /* Not with the user's text size (User.fontScale): a board's text fits its
+     items, the same for everyone. */
+  --font-scale: 1;
+  font-size: calc(14px * var(--font-scale));
 }
 
 .lines {
@@ -128,7 +132,7 @@
 
 .box[data-type="sticky"] {
   padding: 8px 10px;
-  font-size: 14px;
+  font-size: calc(14px * var(--font-scale));
   line-height: 1.4;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), 0 4px 10px rgba(0, 0, 0, 0.08);
 }
@@ -140,7 +144,7 @@
 
 .box:is([data-type="rect"], [data-type="ellipse"]) {
   padding: 8px 12px;
-  font-size: 14px;
+  font-size: calc(14px * var(--font-scale));
 }
 
 .box[data-type="rect"] {
@@ -153,7 +157,7 @@
 
 /* A diamond or a hexagon: its outline drawn behind the text, the box itself bare. */
 .box:is([data-type="diamond"], [data-type="hexagon"]) {
-  font-size: 14px;
+  font-size: calc(14px * var(--font-scale));
   background: transparent;
 }
 
@@ -191,7 +195,7 @@
 }
 
 .fontWeightSelect {
-  height: 28px;
+  min-height: 28px;
   padding: 0 4px;
   border: 1px solid var(--color-border-strong);
   border-radius: 4px;
@@ -207,7 +211,7 @@
 
 .box[data-type="text"] {
   padding: 2px 4px;
-  font-size: 16px;
+  font-size: calc(16px * var(--font-scale));
   line-height: 1.35;
   background: transparent;
 }
@@ -261,7 +265,7 @@
   align-items: center;
   padding: 2px 6px;
   font: inherit;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   color: var(--color-primary);
   cursor: pointer;
   background: var(--color-surface);
@@ -419,7 +423,7 @@
   min-width: 40px;
   max-width: 220px;
   padding: 2px 8px;
-  font-size: 14px;
+  font-size: calc(14px * var(--font-scale));
   color: var(--color-wb-ink);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -432,7 +436,7 @@
 .endLabel {
   composes: label;
   padding: 0 2px;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   color: var(--color-muted);
   background: transparent;
 }
@@ -537,7 +541,7 @@
   gap: 4px;
   align-items: center;
   padding: 1px 6px 1px 2px;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   white-space: nowrap;
   color: var(--cursor-ink);
   background: var(--cursor-color);
@@ -550,7 +554,7 @@
   left: 50%;
   margin: 0;
   max-width: 80%;
-  font-size: 14px;
+  font-size: calc(14px * var(--font-scale));
   text-align: center;
   color: var(--color-muted);
   transform: translate(-50%, -50%);
@@ -599,7 +603,7 @@
   width: 36px;
   height: 36px;
   font: inherit;
-  font-size: 18px;
+  font-size: calc(18px * var(--font-scale));
   line-height: 1;
   color: var(--color-primary);
   background: transparent;
@@ -626,7 +630,7 @@
   height: 32px;
   padding: 0 8px;
   font: inherit;
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
   color: var(--color-primary);
   background: transparent;
   border: 0;
@@ -717,7 +721,7 @@
   height: 32px;
   padding: 0 4px;
   font: inherit;
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
   text-align: center;
   font-variant-numeric: tabular-nums;
   color: var(--color-primary);
@@ -856,11 +860,11 @@
 }
 
 .templateName {
-  font-size: 14px;
+  font-size: calc(14px * var(--font-scale));
 }
 
 .templateNote {
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   color: var(--color-muted);
 }
 
@@ -879,7 +883,7 @@
 }
 
 .imageMissing {
-  font-size: 32px;
+  font-size: calc(32px * var(--font-scale));
   opacity: 0.4;
 }
 
@@ -974,7 +978,7 @@
   padding: 4px 14px;
   border-radius: 6px;
   color: var(--color-wb-ink);
-  font-size: 32px;
+  font-size: calc(32px * var(--font-scale));
   line-height: 1.2;
 }
 
@@ -985,7 +989,7 @@
 }
 
 .fontSizeSelect {
-  height: 28px;
+  min-height: 28px;
   padding: 0 4px;
   border: 1px solid var(--color-border-strong);
   border-radius: 4px;
@@ -1013,7 +1017,7 @@
   gap: 8px;
   padding: 6px 10px;
   font: inherit;
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
   text-align: left;
   color: inherit;
   background: transparent;
@@ -1045,7 +1049,7 @@
 .menuShortcut {
   margin-left: auto;
   padding-left: 16px;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   color: var(--color-muted);
 }
 

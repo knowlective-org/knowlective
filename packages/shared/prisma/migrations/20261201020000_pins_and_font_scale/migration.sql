@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE "User" ADD COLUMN     "fontScale" INTEGER NOT NULL DEFAULT 100,
+ADD COLUMN     "pinnedPageIds" TEXT[] DEFAULT ARRAY[]::TEXT[];

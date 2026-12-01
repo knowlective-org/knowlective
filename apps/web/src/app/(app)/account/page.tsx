@@ -17,6 +17,7 @@ import { AppShell } from "@/components/app-shell";
 import { Sidebar } from "@/components/sidebar";
 import styles from "@/styles/ui.module.css";
 import { LocaleForm } from "./locale-form";
+import { FontSizeForm } from "./font-size-form";
 import { SidebarForm } from "./sidebar-form";
 import { AvatarSection } from "./avatar-section";
 import { avatarLook } from "@/lib/avatar-check";
@@ -40,11 +41,11 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function AccountPage() {
   await connection();
   const user = await requireUser("/account");
-  const [sidebar, reset, t, { siteRole, oidcSubject, locale, notificationPrefs, sidebarChildLimit, avatarUpdatedAt, avatarColor, avatarSeed }, passkeys, passkeyRequired, session] = await Promise.all([
+  const [sidebar, reset, t, { siteRole, oidcSubject, locale, notificationPrefs, sidebarChildLimit, fontScale, avatarUpdatedAt, avatarColor, avatarSeed }, passkeys, passkeyRequired, session] = await Promise.all([
     loadSidebar(user),
     ownPasswordResetAvailability(user.id),
     getTranslations(),
-    prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { siteRole: true, oidcSubject: true, locale: true, notificationPrefs: true, sidebarChildLimit: true, avatarUpdatedAt: true, avatarColor: true, avatarSeed: true } }),
+    prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { siteRole: true, oidcSubject: true, locale: true, notificationPrefs: true, sidebarChildLimit: true, fontScale: true, avatarUpdatedAt: true, avatarColor: true, avatarSeed: true } }),
     listPasskeys(user.id),
     passkeyRequiredSetting(),
     getSessionUser(),
@@ -93,6 +94,11 @@ export default async function AccountPage() {
         <section className={styles.section} data-ui="AccountPage.languageSection">
           <h2 className={styles.sectionTitle}>{t("account.language.heading")}</h2>
           <LocaleForm current={isLocale(locale) ? locale : null} />
+        </section>
+
+        <section className={styles.section} data-ui="AccountPage.fontSizeSection">
+          <h2 className={styles.sectionTitle}>{t("account.fontSize.heading")}</h2>
+          <FontSizeForm scale={fontScale} />
         </section>
 
         <section className={styles.section} data-ui="AccountPage.sidebarSection">

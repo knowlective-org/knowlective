@@ -9,7 +9,7 @@
   min-height: 30px;
   padding-right: 8px;
   border-radius: 6px;
-  font-size: 14px;
+  font-size: calc(14px * var(--font-scale));
 }
 
 .row:hover {
@@ -74,7 +74,7 @@
 
 .shortcutMark {
   flex: none;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   color: var(--color-muted);
 }
 
@@ -87,7 +87,7 @@
   padding-bottom: 4px;
   padding-right: 8px;
   font: inherit;
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
   color: var(--color-muted);
   text-align: left;
   background: transparent;
@@ -107,7 +107,7 @@
   width: 22px;
   height: 22px;
   font: inherit;
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
   line-height: 1;
   color: var(--color-muted);
   background: transparent;
@@ -144,6 +144,53 @@
   cursor: progress;
 }
 
+/* Pins a page to the top of the sidebar. No width until its row is pointed
+   at (or it has the focus), so titles keep the room. Not on a touch screen:
+   the page itself has the button too. */
+.pin {
+  composes: add;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.pin:focus-visible {
+  width: 22px;
+}
+
+.pin[aria-pressed="true"] {
+  color: var(--color-primary);
+}
+
+@media (hover: hover) {
+  .row:hover .pin {
+    width: 22px;
+  }
+}
+
+@media (hover: none) {
+  .pin {
+    display: none;
+  }
+}
+
+/* A pinned page, at the top of the sidebar (pinned-pages.tsx). */
+.pinnedRow {
+  padding-left: 4px;
+}
+
+.pinMark {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  align-items: center;
+  width: 22px;
+  color: var(--color-muted);
+}
+
 /* The "＋" menu (as ui.module.css's .menu), above the phone-width drawer
    (z-index 50, app-shell). */
 .addMenu {
@@ -164,7 +211,7 @@
   width: 100%;
   padding: 8px 12px;
   font: inherit;
-  font-size: 14px;
+  font-size: calc(14px * var(--font-scale));
   text-align: left;
   color: inherit;
   background: transparent;
@@ -209,7 +256,7 @@
 /* Mark of a locked page, after its title. */
 .lock {
   flex: none;
-  font-size: 11px;
+  font-size: calc(11px * var(--font-scale));
   line-height: 1;
   opacity: 0.7;
 }
@@ -225,8 +272,8 @@
 .badge {
   flex: none;
   padding: 0 5px;
-  font-size: 10px;
-  line-height: 16px;
+  font-size: calc(10px * var(--font-scale));
+  line-height: calc(16px * var(--font-scale));
   color: var(--color-muted);
   border: 1px solid var(--color-border-strong);
   border-radius: 8px;

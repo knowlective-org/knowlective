@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { BASE_PATH } from "@/lib/base-path";
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { type LoginMethod, normalizeEmail, type User } from "shared";
@@ -180,18 +181,18 @@ export async function getSessionUser(): Promise<{ user: CurrentUser; passkeyExem
   return state && { user: state.user, passkeyExempt: state.passkeyExempt };
 }
 
-// The display language the signed-in user chose, if any. Only for picking
-// the language: it skips getCurrentUser()'s checks (an expired or disabled
-// session is turned away by those anyway).
-export async function sessionUserLocale(): Promise<string | null> {
+// The display language (null: not chosen) and text size the signed-in user
+// chose. Only for how screens look: it skips getCurrentUser()'s checks (an
+// expired or disabled session is turned away by those anyway).
+export const sessionUserDisplay = cache(async (): Promise<{ locale: string | null; fontScale: number } | null> => {
   const token = (await cookies()).get(COOKIE_NAME)?.value;
   if (!token) return null;
   const session = await prisma.userSession.findUnique({
     where: { tokenHash: hashToken(token) },
-    select: { user: { select: { locale: true } } },
+    select: { user: { select: { locale: true, fontScale: true } } },
   });
-  return session?.user.locale ?? null;
-}
+  return session?.user ?? null;
+});
 
 // Gate for every page and Server Action that needs a logged-in user.
 // `nextPath` is where to come back to after logging in.

@@ -21,6 +21,7 @@ import {
 } from "./editor-loader";
 import { PageMenu, ShareButton } from "./page-menu";
 import { FollowButton } from "./follow-button";
+import { PinButton } from "./pin-button";
 import { RootFavicon } from "@/components/root-favicon";
 import styles from "./page-view.module.css";
 
@@ -38,6 +39,8 @@ export type SidebarInfo = {
   unreadNotifications: number;
   // User.sidebarChildLimit; null for someone not logged in.
   childLimit: number | null;
+  // The pages pinned (User.pinnedPageIds) that the user can open, in order.
+  pinned: string[];
   // The user's id and picture (lib/avatar.ts), by their name; none for someone not logged in.
   userId?: string;
   userAvatar?: AvatarLook | null;
@@ -136,6 +139,10 @@ export function PageView({
             )
           )}
           {user && <FollowButton pageId={pageId} initial={following} />}
+          {/* Not for a page that isn't in the sidebar (an auditor's view of someone else's personal root). */}
+          {user && sidebar.trees.some((tree) => tree.pages.some((p) => p.id === pageId)) && (
+            <PinButton pageId={pageId} pinned={sidebar.pinned.includes(pageId)} />
+          )}
           <ShareButton url={shareUrl} />
           {user && (
           <PageMenu

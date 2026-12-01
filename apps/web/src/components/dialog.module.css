@@ -25,7 +25,7 @@
 }
 
 .title {
-  font-size: 18px;
+  font-size: calc(18px * var(--font-scale));
 }
 
 /* The passphrase field(s). */
@@ -53,13 +53,13 @@
 .codeLabel {
   display: grid;
   gap: 6px;
-  font-size: 14px;
+  font-size: calc(14px * var(--font-scale));
 }
 
 .code {
   margin-left: 6px;
   font-family: var(--font-geist-mono), monospace;
-  font-size: 18px;
+  font-size: calc(18px * var(--font-scale));
   letter-spacing: 0.15em;
   user-select: all;
 }

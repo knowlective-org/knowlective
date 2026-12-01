@@ -23,7 +23,7 @@
 }
 
 .title {
-  font-size: 24px;
+  font-size: calc(24px * var(--font-scale));
   margin-bottom: 16px;
 }
 
@@ -45,7 +45,7 @@
 }
 
 .sectionTitle {
-  font-size: 18px;
+  font-size: calc(18px * var(--font-scale));
   margin-bottom: 12px;
 }
 
@@ -60,7 +60,7 @@
   padding: 8px 10px;
   margin-top: 4px;
   font: inherit;
-  font-size: 16px;
+  font-size: calc(16px * var(--font-scale));
   color: inherit;
   background: transparent;
   border: 1px solid var(--color-border-strong);
@@ -111,7 +111,7 @@
   gap: 2px;
   align-items: center;
   padding: 2px 2px 2px 8px;
-  font-size: 14px;
+  font-size: calc(14px * var(--font-scale));
   line-height: 1.4;
   background: var(--color-primary-light);
   border-radius: 4px;
@@ -141,7 +141,7 @@
   min-width: 120px;
   padding: 2px 0;
   font: inherit;
-  font-size: 16px;
+  font-size: calc(16px * var(--font-scale));
   color: inherit;
   background: transparent;
   border: 0;
@@ -216,7 +216,7 @@
 }
 
 .note {
-  font-size: 14px;
+  font-size: calc(14px * var(--font-scale));
   opacity: 0.75;
   line-height: 1.6;
 }
@@ -246,7 +246,7 @@
 .table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: calc(14px * var(--font-scale));
 }
 
 .table th,
@@ -274,7 +274,7 @@
   width: 32px;
   height: 32px;
   font: inherit;
-  font-size: 18px;
+  font-size: calc(18px * var(--font-scale));
   line-height: 1;
   color: inherit;
   background: transparent;
@@ -305,7 +305,7 @@
   width: 100%;
   padding: 8px 12px;
   font: inherit;
-  font-size: 14px;
+  font-size: calc(14px * var(--font-scale));
   text-align: left;
   color: inherit;
   background: transparent;
@@ -329,7 +329,7 @@
   display: inline-block;
   margin-left: 6px;
   padding: 1px 8px;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   border: 1px solid currentColor;
   border-radius: 999px;
   opacity: 0.8;
@@ -353,7 +353,7 @@
 .adminPane .sectionTitle {
   padding: 8px 12px;
   margin-bottom: 16px;
-  font-size: 16px;
+  font-size: calc(16px * var(--font-scale));
   background: var(--color-primary-light);
   border-left: 4px solid var(--color-primary);
   border-radius: 0;
@@ -403,7 +403,7 @@
 .readOnlyNote {
   margin: 0 0 20px;
   padding: 8px 12px;
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
   color: var(--color-muted);
   background: var(--color-hover);
   border-radius: 6px;

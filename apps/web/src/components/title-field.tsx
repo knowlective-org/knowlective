@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import type * as Y from "yjs";
 import { useDisplayTitle } from "@/i18n/use-display-title";
 import { MAX_TITLE_LENGTH } from "@/lib/page-title";
+import { useFontScale } from "@/lib/use-font-scale";
 import styles from "./collaborative-editor.module.css";
 
 // A plain textarea bound to a Y.Text: local edits are applied as a minimal
@@ -62,13 +63,17 @@ export function TitleField({
   useEffect(() => {
     onChange?.(value);
     document.title = `${displayTitle(value)} | knowlective`;
-    // Grow with the text instead of scrolling inside the field.
+  }, [value, onChange]);
+
+  // Grow with the text instead of scrolling inside the field.
+  const fontScale = useFontScale();
+  useEffect(() => {
     const el = ref.current;
     if (el) {
       el.style.height = "auto";
       el.style.height = `${el.scrollHeight}px`;
     }
-  }, [value, onChange]);
+  }, [value, fontScale]);
 
   return (
     <>

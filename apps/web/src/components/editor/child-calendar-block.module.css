@@ -3,7 +3,7 @@
 .block {
   width: 100%;
   padding: 8px 0;
-  font-size: 14px;
+  font-size: calc(14px * var(--font-scale));
 }
 
 .header {
@@ -17,13 +17,13 @@
 .primaryButton {
   composes: primaryButton from "./child-blocks.module.css";
   padding: 6px 12px;
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
 }
 
 .muted {
   margin: 0;
   padding: 2px 0;
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
   color: var(--color-muted);
 }
 
@@ -48,10 +48,10 @@
 
 .navButton,
 .todayButton {
-  height: 28px;
+  min-height: 28px;
   padding: 0 8px;
   font: inherit;
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
   color: inherit;
   background: transparent;
   border: 1px solid var(--color-border);
@@ -62,7 +62,7 @@
 .navButton {
   width: 28px;
   padding: 0;
-  font-size: 18px;
+  font-size: calc(18px * var(--font-scale));
   line-height: 1;
 }
 
@@ -93,7 +93,7 @@
 
 .weekday {
   padding: 4px 6px;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   color: var(--color-muted);
   text-align: center;
   background: var(--color-hover);
@@ -140,8 +140,8 @@
   align-items: center;
   justify-content: center;
   min-width: 22px;
-  height: 22px;
-  font-size: 12px;
+  min-height: 22px;
+  font-size: calc(12px * var(--font-scale));
   font-variant-numeric: tabular-nums;
   border-radius: 11px;
 }
@@ -162,7 +162,7 @@
   height: 22px;
   padding: 0;
   font: inherit;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   color: var(--color-muted);
   background: transparent;
   border: 0;
@@ -191,7 +191,7 @@
 .cardDragging {
   min-width: 0;
   padding: 2px 6px;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-left: 3px solid var(--color-primary);
@@ -224,7 +224,7 @@
   min-width: 0;
   padding: 2px 4px;
   font: inherit;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   border: 1px solid var(--color-border-strong);
   border-radius: 4px;
 }
@@ -245,7 +245,7 @@
 
 .undatedHeader {
   margin-bottom: 6px;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   font-weight: 600;
   color: var(--color-muted);
 }
@@ -269,9 +269,9 @@
 }
 
 .dateInput {
-  height: 24px;
+  min-height: 24px;
   font: inherit;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   border: 1px solid var(--color-border);
   border-radius: 4px;
 }
@@ -286,7 +286,7 @@
   .card,
   .cardDragging {
     padding: 1px 3px;
-    font-size: 11px;
+    font-size: calc(11px * var(--font-scale));
   }
 }
 
@@ -312,10 +312,10 @@
 }
 
 .segment {
-  height: 26px;
+  min-height: 26px;
   padding: 0 8px;
   font: inherit;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   color: inherit;
   background: transparent;
   border: 0;
@@ -368,7 +368,7 @@
   min-width: 0;
   padding: 4px 8px;
   overflow: hidden;
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
   white-space: nowrap;
   background: var(--color-surface);
   border-right: 1px solid var(--color-border);
@@ -384,7 +384,7 @@
   grid-row: 1;
   padding: 2px 4px;
   overflow: hidden;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   font-weight: 600;
   white-space: nowrap;
   border-left: 1px solid var(--color-border);
@@ -393,7 +393,7 @@
 /* A year's months: only their number fits over three years. */
 .ganttMonth[data-long] {
   padding: 2px 2px;
-  font-size: 11px;
+  font-size: calc(11px * var(--font-scale));
   font-weight: 400;
   color: var(--color-muted);
 }
@@ -407,7 +407,7 @@
   min-width: 0;
   padding: 2px 0;
   overflow: visible;
-  font-size: 11px;
+  font-size: calc(11px * var(--font-scale));
   color: var(--color-muted);
   text-align: center;
   white-space: nowrap;
@@ -479,7 +479,7 @@
   display: flex;
   align-items: center;
   min-width: 4px;
-  height: 22px;
+  min-height: 22px;
   color: var(--color-on-primary);
   background: var(--color-primary);
   border-radius: 4px;
@@ -518,7 +518,7 @@
   /* Percentages of the bar: a day can be narrower than fixed padding. */
   padding: 0 min(8px, 20%);
   overflow: hidden;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -565,7 +565,7 @@
   z-index: 1;
   padding: 16px;
   margin-left: var(--gantt-title);
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
   color: var(--color-muted);
   text-align: center;
 }

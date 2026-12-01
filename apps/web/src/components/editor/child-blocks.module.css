@@ -3,7 +3,7 @@
 .block {
   width: 100%;
   padding: 8px 0;
-  font-size: 14px;
+  font-size: calc(14px * var(--font-scale));
   user-select: text;
 }
 
@@ -17,7 +17,7 @@
 
 .label {
   margin-right: auto;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   font-weight: 600;
   color: var(--color-muted);
 }
@@ -25,7 +25,7 @@
 .muted {
   margin: 0;
   padding: 2px 0;
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
   color: var(--color-muted);
 }
 
@@ -37,7 +37,7 @@
   align-items: center;
   margin: 0 0 6px;
   padding: 4px 8px;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   color: var(--color-muted);
   background: var(--color-primary-light);
   border-radius: 4px;
@@ -60,7 +60,7 @@
 }
 
 .filterLabel {
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   font-weight: 600;
   color: var(--color-muted);
 }
@@ -112,7 +112,7 @@
   min-width: 0;
   max-width: 100%;
   padding: 1px 6px;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   color: var(--color-muted);
   text-decoration: none;
   border: 1px solid var(--color-border);
@@ -132,7 +132,7 @@
 /* Last-updated time after a page link (plain text, not part of the link). */
 .pageMeta {
   margin-left: 8px;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   color: var(--color-muted);
   white-space: nowrap;
 }
@@ -147,7 +147,7 @@
 .dangerButton {
   padding: 2px 8px;
   font: inherit;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   color: var(--color-muted);
   background: transparent;
   border: 1px solid transparent;
@@ -217,7 +217,7 @@
   min-width: 0;
   padding: 4px 6px;
   font: inherit;
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
   border: 1px solid var(--color-border-strong);
   border-radius: 4px;
 }
@@ -226,7 +226,7 @@
   display: flex;
   gap: 6px;
   align-items: center;
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
   white-space: nowrap;
 }
 
@@ -269,7 +269,7 @@
 
 .headCell {
   composes: cell;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   font-weight: 600;
   color: var(--color-muted);
   white-space: nowrap;
@@ -307,7 +307,7 @@
 .grip {
   flex: none;
   padding: 0 2px;
-  font-size: 11px;
+  font-size: calc(11px * var(--font-scale));
   letter-spacing: -2px;
   color: var(--color-muted);
   cursor: grab;
@@ -345,7 +345,7 @@
 
 .metaCell {
   composes: cell;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   color: var(--color-muted);
   white-space: nowrap;
 }
@@ -356,7 +356,7 @@
   margin-left: 4px;
   padding: 0 4px;
   font: inherit;
-  font-size: 11px;
+  font-size: calc(11px * var(--font-scale));
   font-weight: 400;
   color: var(--color-primary);
   white-space: nowrap;
@@ -395,7 +395,7 @@
   min-width: 100px;
   padding: 2px 4px;
   font: inherit;
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
   background: transparent;
   border: 1px solid transparent;
   border-radius: 4px;
@@ -414,7 +414,7 @@
 .longText {
   display: block;
   min-width: 260px;
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -428,14 +428,14 @@
 .chip {
   display: inline-block;
   padding: 1px 8px;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   border-radius: 10px;
 }
 
 /* Block title (block-title.tsx) and the table's "new page" row. */
 .blockTitle {
   margin-right: auto;
-  font-size: 15px;
+  font-size: calc(15px * var(--font-scale));
   font-weight: 700;
 }
 
@@ -449,7 +449,7 @@
   margin-right: auto;
   padding: 2px 4px;
   font: inherit;
-  font-size: 15px;
+  font-size: calc(15px * var(--font-scale));
   font-weight: 700;
   color: inherit;
   background: transparent;
@@ -458,7 +458,7 @@
 }
 
 .blockTitleInput::placeholder {
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   font-weight: 600;
   color: var(--color-muted);
 }
@@ -480,7 +480,7 @@
   width: 100%;
   padding: 6px 8px;
   font: inherit;
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
   color: var(--color-muted);
   text-align: left;
   background: transparent;
@@ -498,7 +498,7 @@
   width: 100%;
   padding: 6px 8px;
   font: inherit;
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
   color: inherit;
   background: var(--color-surface);
   border: 0;

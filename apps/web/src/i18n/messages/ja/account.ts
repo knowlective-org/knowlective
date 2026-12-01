@@ -29,6 +29,16 @@ const ja: MessageShape<typeof en> = {
       tooOften: "変更が多すぎます。少し待ってからやり直してください。",
       failed: "画像を保存できませんでした。",
     },
+    fontSize: {
+      heading: "文字の大きさ",
+      slider: "文字の大きさ（スライダー）",
+      percent: "文字の大きさ（%）",
+      reset: "100% に戻す",
+      sampleHeading: "見出しの例",
+      sampleText: "本文の例です。文字の大きさを変えると、この画面全体がその大きさになります。",
+      sampleSmall: "注釈などの小さい文字の例です。",
+      note: "{min, number}〜{max, number}% で指定できます（100% が標準）。「保存」を押すまでは、この画面で確かめるだけです。ホワイトボードとスライドの中の文字、印刷、書き出した PDF の大きさは変わりません。",
+    },
     sidebar: {
       heading: "左のメニュー",
       fold: "子ページが多いページを省略する",

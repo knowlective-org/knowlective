@@ -50,6 +50,7 @@ import styles from "./child-blocks.module.css";
 import { showAlert, showConfirm } from "@/components/dialog";
 import { BLOCK_CONFIGS } from "./block-configs";
 import { beginSaving } from "@/lib/saving-status";
+import { useFontScale } from "@/lib/use-font-scale";
 import { LinkedSource, LinkedUnsetNote, useLinkedPlaceholder, useLinkedView } from "./linked-view";
 
 // Child page table: one row per child page. Columns (and their values) live
@@ -1066,9 +1067,10 @@ function LongTextCell({ value, onSave }: { value: string; onSave: (value: string
   const cancelled = useRef(false);
   const ref = useRef<HTMLTextAreaElement>(null);
   const shown = editing ? draft : value;
+  const fontScale = useFontScale();
   useLayoutEffect(() => {
     if (ref.current) fitLongText(ref.current);
-  }, [shown]);
+  }, [shown, fontScale]);
   return (
     <textarea
       ref={ref}

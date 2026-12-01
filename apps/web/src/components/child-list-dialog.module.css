@@ -15,7 +15,7 @@
   display: block;
   padding: 6px 8px;
   overflow: hidden;
-  font-size: 14px;
+  font-size: calc(14px * var(--font-scale));
   color: inherit;
   text-decoration: none;
   text-overflow: ellipsis;
@@ -34,6 +34,6 @@
 }
 
 .mark {
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   color: var(--color-muted);
 }

@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Newsreader, Noto_Sans_JP } from "next/font/google";
 import { connection } from "next/server";
@@ -5,7 +6,9 @@ import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 import { DialogHost } from "@/components/dialog";
 import { withBasePath } from "@/lib/base-path";
+import { sessionUserDisplay } from "@/lib/auth/session";
 import { getBrand } from "@/lib/brand";
+import { DEFAULT_FONT_SCALE, parseFontScale } from "@/lib/font-scale";
 import { siteFaviconHref } from "@/lib/site-favicon";
 import { getPublicUrl } from "@/lib/site-url";
 import { getTheme } from "@/lib/theme";
@@ -70,11 +73,13 @@ export async function generateViewport(): Promise<Viewport> {
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   // The theme comes from the database, so nothing is prerendered at build time.
   await connection();
-  const [theme, locale] = await Promise.all([getTheme(), getLocale()]);
+  const [theme, locale, display] = await Promise.all([getTheme(), getLocale(), sessionUserDisplay()]);
+  // The signed-in user's text size (lib/font-scale.ts).
+  const fontScale = { "--font-scale": (parseFontScale(display?.fontScale) ?? DEFAULT_FONT_SCALE) / 100 } as CSSProperties;
   return (
     // (suppressHydrationWarning: the sidebar script below may set data-sidebar
     // on <html> before React hydrates it.)
-    <html lang={locale} className={`${geistSans.variable} ${geistMono.variable} ${newsreader.variable} ${slideFont.variable}`} data-ui="RootLayout" suppressHydrationWarning>
+    <html lang={locale} className={`${geistSans.variable} ${geistMono.variable} ${newsreader.variable} ${slideFont.variable}`} style={fontScale} data-ui="RootLayout" suppressHydrationWarning>
       <head>
         {/* Overrides the defaults in globals.css. Values are validated #rrggbb only. */}
         <style id="knowlective-theme" dangerouslySetInnerHTML={{ __html: themeCss(theme) }} />

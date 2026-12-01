@@ -3,7 +3,7 @@
 .block {
   width: 100%;
   padding: 8px 0;
-  font-size: 14px;
+  font-size: calc(14px * var(--font-scale));
 }
 
 .diagram {
@@ -19,7 +19,7 @@
 .muted {
   margin: 0;
   padding: 2px 0;
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
   color: var(--color-muted);
 }
 
@@ -27,7 +27,7 @@
   margin: 4px 0 0;
   padding: 8px 10px;
   font-family: var(--font-geist-mono), monospace;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   color: var(--color-danger);
   white-space: pre-wrap;
   background: var(--color-danger-light);
@@ -42,7 +42,7 @@
 .toolButton {
   padding: 2px 8px;
   font: inherit;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   color: var(--color-muted);
   background: transparent;
   border: 1px solid transparent;
@@ -60,7 +60,7 @@
   margin-top: 4px;
   padding: 8px 10px;
   font-family: var(--font-geist-mono), monospace;
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
   line-height: 1.5;
   color: inherit;
   background: var(--color-surface);

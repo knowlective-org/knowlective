@@ -9,7 +9,7 @@
 
 .title {
   margin-bottom: 4px;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   font-weight: 600;
   color: var(--color-muted);
 }
@@ -30,7 +30,7 @@
 
 .empty {
   margin: 0;
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
   color: var(--color-muted);
 }
 

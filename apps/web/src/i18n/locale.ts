@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 import { cache } from "react";
 import { prisma } from "@/lib/db";
-import { sessionUserLocale } from "@/lib/auth/session";
+import { sessionUserDisplay } from "@/lib/auth/session";
 import { type AppLocale, FALLBACK_LOCALE, isLocale, negotiateLocale } from "./locales";
 
 // Which language a request is shown in: the signed-in user's choice (account
@@ -16,7 +16,7 @@ export async function siteDefaultLocale(): Promise<AppLocale> {
 }
 
 export const requestLocale = cache(async (): Promise<AppLocale> => {
-  const chosen = await sessionUserLocale();
+  const chosen = (await sessionUserDisplay())?.locale;
   if (isLocale(chosen)) return chosen;
   return negotiateLocale((await headers()).get("accept-language")) ?? (await siteDefaultLocale());
 });

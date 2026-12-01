@@ -12,14 +12,14 @@
 
 .count {
   margin-bottom: 8px;
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
   color: var(--color-muted);
 }
 
 /* Which search was used, and the link to the other. */
 .mode {
   margin-bottom: 8px;
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
   color: var(--color-muted);
 }
 
@@ -36,7 +36,7 @@
 .badge {
   margin-left: 8px;
   padding: 1px 6px;
-  font-size: 11px;
+  font-size: calc(11px * var(--font-scale));
   font-weight: normal;
   color: var(--color-muted);
   vertical-align: 2px;
@@ -50,12 +50,12 @@
 }
 
 .path {
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   color: var(--color-muted);
 }
 
 .title {
-  font-size: 16px;
+  font-size: calc(16px * var(--font-scale));
   font-weight: 600;
   text-decoration: underline;
   text-decoration-color: color-mix(in srgb, var(--color-primary) 30%, transparent);
@@ -64,7 +64,7 @@
 
 .snippet {
   margin-top: 4px;
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
@@ -78,6 +78,6 @@
 
 .meta {
   margin-top: 4px;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   color: var(--color-muted);
 }

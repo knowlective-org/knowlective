@@ -9,7 +9,7 @@
   font-family: "Inter", "SF Pro Display", -apple-system, BlinkMacSystemFont, "Open Sans",
     "Segoe UI", "Roboto", "Oxygen", "Ubuntu", "Cantarell", "Fira Sans", "Droid Sans",
     "Helvetica Neue", sans-serif;
-  font-size: 42px;
+  font-size: calc(42px * var(--font-scale));
   font-weight: 700;
   line-height: 1.2;
   color: inherit;
@@ -27,7 +27,7 @@
 @media (max-width: 640px) {
   .title {
     padding: 0 16px;
-    font-size: 30px;
+    font-size: calc(30px * var(--font-scale));
   }
 }
 
@@ -45,7 +45,7 @@
 .loading {
   margin: 0;
   padding: 0 54px;
-  font-size: 14px;
+  font-size: calc(14px * var(--font-scale));
   color: var(--color-muted);
 }
 
@@ -53,7 +53,7 @@
   margin: 12px 54px 0;
   padding: 6px 14px;
   font: inherit;
-  font-size: 14px;
+  font-size: calc(14px * var(--font-scale));
   color: var(--color-on-primary);
   background: var(--color-primary);
   border: none;
@@ -92,7 +92,7 @@
     font-family: "Inter", "SF Pro Display", -apple-system, BlinkMacSystemFont, "Open Sans",
       "Segoe UI", "Roboto", "Oxygen", "Ubuntu", "Cantarell", "Fira Sans", "Droid Sans",
       "Helvetica Neue", sans-serif;
-    font-size: 30px;
+    font-size: calc(30px * var(--font-scale));
     font-weight: 700;
     line-height: 1.2;
     overflow-wrap: anywhere;
@@ -112,7 +112,7 @@
   z-index: 1000;
   margin: 0;
   padding: 10px 16px;
-  font-size: 14px;
+  font-size: calc(14px * var(--font-scale));
   color: var(--color-on-primary);
   background: var(--color-primary);
   border-radius: 6px;

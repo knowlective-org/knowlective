@@ -14,7 +14,7 @@ import { avatarLook } from "@/lib/avatar-check";
 export async function loadSidebar(user: CurrentUser): Promise<SidebarInfo> {
   const [visible, prefs, brand, unread, publicIds] = await Promise.all([
     getVisibleTrees(prisma, user.id),
-    prisma.user.findUnique({ where: { id: user.id }, select: { rootOrder: true, sidebarChildLimit: true, avatarUpdatedAt: true, avatarColor: true, avatarSeed: true } }),
+    prisma.user.findUnique({ where: { id: user.id }, select: { rootOrder: true, sidebarChildLimit: true, pinnedPageIds: true, avatarUpdatedAt: true, avatarColor: true, avatarSeed: true } }),
     getBrand(),
     unreadNotificationPages(user.id),
     publicPageIds(),
@@ -37,6 +37,8 @@ export async function loadSidebar(user: CurrentUser): Promise<SidebarInfo> {
     brand,
     unreadNotifications,
     childLimit: prefs?.sidebarChildLimit ?? null,
+    // Only those the user can open now (the sidebar shows their titles).
+    pinned: (prefs?.pinnedPageIds ?? []).filter((id) => visibleIds.has(id)),
   };
 }
 
@@ -55,6 +57,7 @@ export async function loadPublicSidebar(): Promise<SidebarInfo> {
     brand,
     unreadNotifications: 0,
     childLimit: null,
+    pinned: [],
   };
 }
 
