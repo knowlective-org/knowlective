@@ -8,6 +8,10 @@ Add each change under "Unreleased" as it's made. `pnpm release <version>` turns 
 
 ## [Unreleased]
 
+### Changed
+
+- The slash menu: in Japanese, "表" (and "hyou") finds the child page table too.
+
 ## [0.8.4] - 2026-12-01
 
 ### Added
