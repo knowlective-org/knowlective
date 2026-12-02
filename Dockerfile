@@ -7,7 +7,11 @@
 FROM docker.io/library/node:24-bookworm-slim AS base
 # openssl: Prisma's schema engine (used by `prisma migrate deploy`).
 # upgrade: Debian's security fixes, before the Node image is rebuilt with them.
-RUN apt-get update \
+# A stalled mirror gave up on after 30 seconds and tried again (5 times),
+# rather than hanging the build (it once stalled in CI until the job's limit).
+RUN printf 'Acquire::Retries "5";\nAcquire::http::Timeout "30";\nAcquire::https::Timeout "30";\n' \
+    > /etc/apt/apt.conf.d/80-retries \
+  && apt-get update \
   && apt-get upgrade -y \
   && apt-get install -y --no-install-recommends openssl ca-certificates \
   && rm -rf /var/lib/apt/lists/*
