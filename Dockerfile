@@ -7,7 +7,11 @@
 FROM docker.io/library/node:24-bookworm-slim AS base
 # openssl: Prisma's schema engine (used by `prisma migrate deploy`).
 # upgrade: Debian's security fixes, before the Node image is rebuilt with them.
-RUN apt-get update \
+# A stalled mirror gave up on after 30 seconds and tried again (5 times),
+# rather than hanging the build (it once stalled in CI until the job's limit).
+RUN printf 'Acquire::Retries "5";\nAcquire::http::Timeout "30";\nAcquire::https::Timeout "30";\n' \
+    > /etc/apt/apt.conf.d/80-retries \
+  && apt-get update \
   && apt-get upgrade -y \
   && apt-get install -y --no-install-recommends openssl ca-certificates \
   && rm -rf /var/lib/apt/lists/*
@@ -54,8 +58,15 @@ COPY packages/shared/package.json packages/shared/
 COPY patches patches
 # The store and cache are only needed while installing (node_modules
 # hard-links to the store).
+# pnpm's bundled node-gyp (and the tar it alone uses) only builds native
+# modules during an install; nothing installs after this, and recovery commands
+# only run scripts. Removed so the image doesn't carry it (tar 7.x: HIGH
+# CVE-2026-140252, fixed only in tar 8, whose stream API node-gyp can't use).
 RUN pnpm install --frozen-lockfile --prod \
-  && rm -rf "$(pnpm store path)" /root/.cache/pnpm
+  && rm -rf "$(pnpm store path)" /root/.cache/pnpm \
+  && rm -rf /usr/local/lib/node_modules/pnpm/dist/node_modules/node-gyp \
+    /usr/local/lib/node_modules/pnpm/dist/node_modules/tar \
+    /usr/local/lib/node_modules/pnpm/dist/node-gyp-bin
 # The embedding model of semantic search (~130MB), built in so that the
 # server never downloads anything. Early, so the layer stays cached.
 COPY apps/web/server/semantic-model.ts apps/web/server/download-model.ts apps/web/server/

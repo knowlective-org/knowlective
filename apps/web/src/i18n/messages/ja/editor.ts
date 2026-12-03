@@ -88,7 +88,7 @@ const ja: MessageShape<typeof en> = {
       mermaid: "Mermaid 図",
       mermaidSub: "Mermaid の記法からフローチャートなどの図を描く",
       childPagesAliases: "子ページ,一覧,kopeji",
-      childTableAliases: "子ページ,テーブル,kopeji",
+      childTableAliases: "子ページ,テーブル,表,kopeji,hyou",
       childBoardAliases: "カンバン,かんばん,ボード,子ページ",
       childCalendarAliases: "カレンダー,かれんだー,予定,スケジュール,日付,子ページ",
       linkedTableAliases: "リンク,りんく,テーブル,表,ビュー,別ページ",

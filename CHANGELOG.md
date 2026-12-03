@@ -8,6 +8,21 @@ Add each change under "Unreleased" as it's made. `pnpm release <version>` turns 
 
 ## [Unreleased]
 
+### Changed
+
+- The slash menu: in Japanese, "表" (and "hyou") finds the child page table too.
+- Export as PDF: smaller text (10.5pt body, headings scaled to match).
+
+### Fixed
+
+- Export as PDF: a table could run off the page (columns set wider than the page in the editor), and a long URL or word without spaces could spill out of its cell.
+- A knowledge root's favicon: the site's icon could come back in the tab after the page was refreshed (for one, right after setting the favicon).
+- Admin → a group's members: typing in the search box right after adding people (or after leaving it for a moment) could show no suggestions.
+
+### Security
+
+- The Docker image no longer carries the node-gyp (and the `tar` package it uses) bundled in pnpm, which only builds native modules while installing packages, done before the image is finished. That `tar` (7.x) has a denial of service in extracting archives (CVE-2026-140252), fixed only in `tar` 8, which node-gyp can't use yet. Recovery commands (`pnpm admin:recover` and the like) work as before.
+
 ## [0.8.4] - 2026-12-01
 
 ### Added
