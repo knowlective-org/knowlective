@@ -26,6 +26,9 @@ export function AddMemberForm({ groupId }: { groupId: string }) {
   const [status, setStatus] = useState<{ error?: string; added?: number }>({});
   const [pending, startTransition] = useTransition();
   const input = useRef<HTMLInputElement>(null);
+  // The list's closing after a blur, called off when the box gets the focus
+  // back first (else it would close the list just opened again).
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const listId = useId();
 
   // Search after a short pause; answers to older queries are dropped.
@@ -123,9 +126,15 @@ export function AddMemberForm({ groupId }: { groupId: string }) {
                 setActive(0);
                 setOpen(true);
               }}
-              onFocus={() => setOpen(true)}
+              onFocus={() => {
+                clearTimeout(closeTimer.current);
+                setOpen(true);
+              }}
               // Later than a click on a suggestion (which picks first).
-              onBlur={() => setTimeout(() => setOpen(false), 150)}
+              onBlur={() => {
+                clearTimeout(closeTimer.current);
+                closeTimer.current = setTimeout(() => setOpen(false), 150);
+              }}
               onKeyDown={(e) => {
                 if (e.nativeEvent.isComposing) return;
                 if (e.key === "ArrowDown" && candidates.length > 0) {

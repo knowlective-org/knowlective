@@ -15,6 +15,7 @@ Add each change under "Unreleased" as it's made. `pnpm release <version>` turns 
 ### Fixed
 
 - A knowledge root's favicon: the site's icon could come back in the tab after the page was refreshed (for one, right after setting the favicon).
+- Admin → a group's members: typing in the search box right after adding people (or after leaving it for a moment) could show no suggestions.
 
 ### Security
 
