@@ -11,9 +11,11 @@ Add each change under "Unreleased" as it's made. `pnpm release <version>` turns 
 ### Changed
 
 - The slash menu: in Japanese, "表" (and "hyou") finds the child page table too.
+- Export as PDF: smaller text (10.5pt body, headings scaled to match).
 
 ### Fixed
 
+- Export as PDF: a table could run off the page (columns set wider than the page in the editor), and a long URL or word without spaces could spill out of its cell.
 - A knowledge root's favicon: the site's icon could come back in the tab after the page was refreshed (for one, right after setting the favicon).
 - Admin → a group's members: typing in the search box right after adding people (or after leaving it for a moment) could show no suggestions.
 
