@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { bypassesProxy, parseBypassEntry, parseBypassList } from "../src/lib/proxy-bypass";
+import { bypassesProxy, parseBypassEntry, parseBypassList, proxyFromEnv } from "../src/lib/proxy-bypass";
 
 // The hosts reached without the outbound proxy (lib/proxy-bypass.ts).
 //   pnpm --filter web test:unit
@@ -43,5 +43,39 @@ describe("proxy bypass list", () => {
       assert.equal(bypassesProxy(host, []), true, host);
     }
     assert.equal(bypassesProxy("example.com", []), false);
+  });
+});
+
+describe("proxy from the environment variables", () => {
+  test("HTTPS_PROXY first, then HTTP_PROXY, in either case", () => {
+    assert.equal(proxyFromEnv({ HTTPS_PROXY: "http://a.example:8080", HTTP_PROXY: "http://b.example:8080" })?.url, "http://a.example:8080/");
+    assert.equal(proxyFromEnv({ http_proxy: "http://b.example:3128" })?.url, "http://b.example:3128/");
+    assert.equal(proxyFromEnv({ HTTPS_PROXY: "", HTTP_PROXY: "http://b.example:3128" })?.url, "http://b.example:3128/");
+    // Credentials stay in the URL (the agent sends them to the proxy).
+    assert.equal(proxyFromEnv({ HTTPS_PROXY: "http://u:p%40ss@a.example:8080" })?.url, "http://u:p%40ss@a.example:8080/");
+  });
+
+  test("none, or not an http(s) URL: no proxy", () => {
+    for (const value of [undefined, "", "  ", "proxy.example:8080", "socks5://a.example:1080", "file:///x"]) {
+      assert.equal(proxyFromEnv({ HTTPS_PROXY: value }), null, String(value));
+    }
+  });
+
+  test("NO_PROXY: hosts, domains and ranges; ports dropped, others skipped, * for none", () => {
+    const proxy = proxyFromEnv({
+      HTTP_PROXY: "http://a.example:8080",
+      NO_PROXY: "localhost,127.0.0.1, .intra.example,*.corp.example, mail.example:25,[2001:db8::1]:443, 10.0.0.0/8,http://bad, postgres",
+    });
+    assert.deepEqual(proxy?.bypass, [
+      "localhost",
+      "127.0.0.1/32",
+      ".intra.example",
+      ".corp.example",
+      "mail.example",
+      "2001:db8::1/128",
+      "10.0.0.0/8",
+      "postgres",
+    ]);
+    assert.equal(proxyFromEnv({ HTTP_PROXY: "http://a.example:8080", no_proxy: "*" }), null);
   });
 });

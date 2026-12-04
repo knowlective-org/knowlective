@@ -24,7 +24,19 @@ name: knowlective-prod
 
 services:
   app:
-    build: .
+    build:
+      context: .
+      # The proxy for the build's downloads (Debian packages, pnpm, the
+      # embedding model): from HTTP_PROXY / HTTPS_PROXY / NO_PROXY in
+      # .env.production (install.sh). Docker leaves these out of the image
+      # and its history. Both cases: apt reads only the lowercase ones.
+      args:
+        HTTP_PROXY: ${HTTP_PROXY:-}
+        HTTPS_PROXY: ${HTTPS_PROXY:-}
+        NO_PROXY: ${NO_PROXY:-}
+        http_proxy: ${HTTP_PROXY:-}
+        https_proxy: ${HTTPS_PROXY:-}
+        no_proxy: ${NO_PROXY:-}
     image: knowlective:latest
     restart: unless-stopped
     # No depends_on: every other service is optional (profiles), and
@@ -54,6 +66,13 @@ services:
       KNOWLECTIVE_BASE_PATH: ${KNOWLECTIVE_BASE_PATH:-}
       KNOWLECTIVE_SOURCE_URL: ${KNOWLECTIVE_SOURCE_URL:-}
       TZ: ${TZ:-Asia/Tokyo}
+      # The proxy for the app's own connections to the outside (link
+      # previews, single sign-on, mail, push, S3), unless the admin console
+      # sets one (lib/outbound-proxy.ts). Only the app reads it: Node's
+      # fetch ignores these variables.
+      HTTP_PROXY: ${HTTP_PROXY:-}
+      HTTPS_PROXY: ${HTTPS_PROXY:-}
+      NO_PROXY: ${NO_PROXY:-}
     ports:
       # 127.0.0.1 unless KNOWLECTIVE_BIND says otherwise (another address only
       # when the reverse proxy is on another machine: see .env.production.example).

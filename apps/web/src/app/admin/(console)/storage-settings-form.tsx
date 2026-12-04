@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useActionState, useState } from "react";
 import { submitKeepingValues } from "@/lib/form-submit";
 import type { StorageSettingsView } from "@/lib/storage";
+import { STORAGE_AUTH_METHODS, type StorageAuthMethod, usesKeys } from "@/lib/storage-auth";
 import { StatusRow } from "@/components/status-row";
 import styles from "@/styles/ui.module.css";
 import {
@@ -27,6 +28,10 @@ export function StorageSettingsForm({
   const [test, testAction, testing] = useActionState(testStorageConnection, {} as StorageTestState);
   const custom = current?.source === "custom" ? current : null;
   const [pathStyle, setPathStyle] = useState(custom?.forcePathStyle ?? true);
+  const [authMethod, setAuthMethod] = useState<StorageAuthMethod>(custom?.authMethod ?? "KEYS");
+  const keys = usesKeys(authMethod);
+  // A new secret is needed unless one is stored.
+  const keepsSecret = custom?.hasSecret === true;
 
   return (
     <div data-ui="StorageSettingsForm" className={styles.form}>
@@ -78,30 +83,53 @@ export function StorageSettingsForm({
           />
         </label>
         <label>
-          {ta("storage.accessKey")}
-          <input
-            type="text"
-            data-ui="StorageSettingsForm.accessKeyIdInput"
-            name="accessKeyId"
-            required
-            defaultValue={custom?.accessKeyId}
-            autoComplete="off"
-            spellCheck={false}
+          {ta("storage.authMethod")}
+          <select
+            data-ui="StorageSettingsForm.authMethodSelect"
+            name="authMethod"
+            value={authMethod}
+            onChange={(e) => setAuthMethod(e.target.value as StorageAuthMethod)}
             className={styles.field}
-          />
+          >
+            {STORAGE_AUTH_METHODS.map((method) => (
+              <option key={method} value={method}>
+                {ta(`storage.authMethods.${method}`)}
+              </option>
+            ))}
+          </select>
+          <span data-ui="StorageSettingsForm.authMethodNote" className={styles.note}>
+            {ta(`storage.authMethodNotes.${authMethod}`)}
+          </span>
         </label>
-        <label>
-          {ta("storage.secretKey")}
-          <input
-            type="password"
-            data-ui="StorageSettingsForm.secretAccessKeyInput"
-            name="secretAccessKey"
-            required={!custom}
-            autoComplete="new-password"
-            placeholder={custom ? ta("common.inputHint") : ""}
-            className={styles.field}
-          />
-        </label>
+        {keys && (
+          <>
+            <label>
+              {ta("storage.accessKey")}
+              <input
+                type="text"
+                data-ui="StorageSettingsForm.accessKeyIdInput"
+                name="accessKeyId"
+                required
+                defaultValue={custom?.accessKeyId}
+                autoComplete="off"
+                spellCheck={false}
+                className={styles.field}
+              />
+            </label>
+            <label>
+              {ta("storage.secretKey")}
+              <input
+                type="password"
+                data-ui="StorageSettingsForm.secretAccessKeyInput"
+                name="secretAccessKey"
+                required={!keepsSecret}
+                autoComplete="new-password"
+                placeholder={keepsSecret ? ta("common.inputHint") : ""}
+                className={styles.field}
+              />
+            </label>
+          </>
+        )}
         <label style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <input
             type="checkbox"

@@ -40,6 +40,13 @@ export function OutboundProxyForm({ current }: { current: OutboundProxySettingsV
           data-ui="OutboundProxyForm.urlInput"
         />
         <span className={styles.note}>{ta("urlNote")}</span>
+        {current.env && (
+          <span className={styles.note} data-ui="OutboundProxyForm.envStatus">
+            {url.trim() === ""
+              ? ta("envInUse", { url: current.env.url, bypass: current.env.bypass.join(", ") || "-" })
+              : ta("envOverridden", { url: current.env.url })}
+          </span>
+        )}
       </label>
 
       {url.trim() !== "" && (

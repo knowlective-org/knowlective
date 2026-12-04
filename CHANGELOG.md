@@ -11,6 +11,10 @@ Add each change under "Unreleased" as it's made. `pnpm release <version>` turns 
 ### Added
 
 - Extended tables: cells can be selected like a spreadsheet's (as in the child page table), by dragging from one cell into another or Shift+clicking a cell. Ctrl/⌘+C copies them, Delete empties them, Esc lets them go, and a paste goes into them: one value into every cell, as each column takes it (an options column only one of its options; the cells that can't take it are left as they are, and their number said), table data from the first cell. A column selected with its button takes a paste the same way.
+- `install.sh`: a proxy to the outside, entered once. It goes into `HTTP_PROXY` / `HTTPS_PROXY` / `NO_PROXY` in `.env.production` and is used for the image build's downloads and the app's own connections; with Docker, it can also be set on the daemon (a systemd drop-in, with a restart) so that images can be pulled. Podman uses it for pulls directly.
+- `install.sh`: semantic search with a PostgreSQL of your own with pgvector (`VECTOR_DATABASE_URL`), not only the bundled vector database. The connection test checks that pgvector is there.
+- File storage on AWS S3 without an access key: Admin → Files → File storage can sign in with an IAM role's temporary credentials, through the AWS SDK's default chain (environment variables, EKS IRSA / Pod Identity, the config files, the ECS task role, the EC2 instance profile), the EC2 instance profile only, or the ECS task role only. Access keys still work, for any S3-compatible storage. `install.sh` offers AWS S3 with the EC2 instance profile: it checks the instance's role, and once the app runs, that its container reaches the instance metadata (the PUT response hop limit has to be 2 or more).
+- The app's own connections to the outside use the proxy in the standard environment variables (`HTTPS_PROXY` / `HTTP_PROXY`, with `NO_PROXY`) when none is set in the admin console; the admin console shows it.
 
 ### Changed
 

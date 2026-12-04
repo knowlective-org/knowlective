@@ -295,6 +295,9 @@ const ja: MessageShape<typeof en> = {
         "サーバーが外部へ直接つなげない環境で使う HTTP プロキシです。空欄なら直接つなぎます。プロキシを使うと、最終的にどこへつなぐかはプロキシ側の設定で決まります。",
       user: "プロキシのユーザー名（任意）",
       password: "プロキシのパスワード",
+      envInUse:
+        "空欄の間は、サーバーの環境変数（HTTPS_PROXY / HTTP_PROXY）のプロキシ {url} を使います（通さない宛先は NO_PROXY：{bypass}）。install.sh で設定したものです。",
+      envOverridden: "ここで設定したプロキシが、環境変数のプロキシ {url} より優先されます。",
       passwordKeep: "変更しない場合は空欄",
       passwordNote: "暗号化して保存され、画面には表示されません。",
       bypass: "プロキシを通さない宛先（任意）",
@@ -407,6 +410,21 @@ const ja: MessageShape<typeof en> = {
       endpoint: "エンドポイント URL",
       bucket: "バケット名",
       region: "リージョン（任意。空欄なら自動）",
+      authMethod: "認証の方法",
+      authMethods: {
+        KEYS: "アクセスキーとシークレット",
+        DEFAULT: "AWS SDK の既定の方法（IAM ロールなど）",
+        INSTANCE: "EC2 のインスタンスプロファイル（IAM ロール）",
+        CONTAINER: "ECS のタスクロール（IAM ロール）",
+      },
+      authMethodNotes: {
+        KEYS: "S3 互換のどのサービスでも使えます。シークレットは暗号化して保存されます。AWS では、IAM ロール（下の3つ）のほうが推奨です。",
+        DEFAULT:
+          "キーを保存せず、このサーバーの環境から一時的な認証情報を受け取ります。環境変数（AWS_ACCESS_KEY_ID など）・EKS の IRSA や Pod Identity・設定ファイル・ECS のタスクロール・EC2 のインスタンスプロファイルの順に探します。AWS の S3 だけで使えます。",
+        INSTANCE:
+          "EC2 に付けた IAM ロールの一時的な認証情報を使います（インスタンスのメタデータ、IMDSv2）。Docker の中から使うので、インスタンスのメタデータの「PUT 応答のホップ制限」を 2 以上にしてください（既定の 1 では、コンテナから届きません）。",
+        CONTAINER: "ECS のタスク定義に付けたタスクロールの一時的な認証情報を使います。",
+      },
       accessKey: "アクセスキー ID",
       secretKey: "シークレットアクセスキー",
       pathStyle: "パス形式でアクセスする（MinIO・SeaweedFS などはオン、AWS はオフ）",

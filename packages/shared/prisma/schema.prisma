@@ -1150,15 +1150,28 @@ model GroupMember {
 // Changing it is an infrastructure task: existing objects are NOT migrated by
 // the app. Object keys don't depend on these settings (keyPrefix + "files/" +
 // FileObject.id), so copying the bucket is enough.
+enum StorageAuthMethod {
+  KEYS
+  DEFAULT
+  INSTANCE
+  CONTAINER
+}
+
 model StorageSettings {
   id                 Int      @id @default(1)
   endpoint           String
   // Null = derived from an AWS endpoint host, else "us-east-1".
   region             String?
   bucket             String
+  // How the app signs in to the storage (apps/web/src/lib/storage-auth.ts):
+  // KEYS (the access key and secret below), or credentials from the AWS
+  // environment with no key stored: DEFAULT (the AWS SDK's default chain),
+  // INSTANCE (the EC2 instance profile), CONTAINER (the ECS task role).
+  authMethod         StorageAuthMethod @default(KEYS)
+  // "" without keys.
   accessKeyId        String
-  // Encrypted with the DEK. Never sent back to the browser.
-  secretAccessKeyEnc Bytes
+  // Encrypted with the DEK. Never sent back to the browser. Null without keys.
+  secretAccessKeyEnc Bytes?
   forcePathStyle     Boolean  @default(false)
   keyPrefix          String   @default("")
   updatedAt          DateTime @updatedAt

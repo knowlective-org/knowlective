@@ -71,6 +71,7 @@ import {
   saveStorageSettings,
   testStorage,
 } from "@/lib/storage";
+import { parseStorageAuthMethod, usesKeys } from "@/lib/storage-auth";
 
 export async function logout(): Promise<void> {
   await requireAdmin();
@@ -408,7 +409,9 @@ export async function saveStorage(_prev: StorageFormState, formData: FormData): 
   const endpoint = str("endpoint");
   const bucket = str("bucket");
   const region = str("region");
-  const accessKeyId = str("accessKeyId");
+  const authMethod = parseStorageAuthMethod(str("authMethod")) ?? "KEYS";
+  const keys = usesKeys(authMethod);
+  const accessKeyId = keys ? str("accessKeyId") : "";
   const rawSecret = formData.get("secretAccessKey");
   const secretAccessKey = typeof rawSecret === "string" && rawSecret !== "" ? rawSecret : undefined;
   const forcePathStyle = formData.get("forcePathStyle") === "on";
@@ -423,10 +426,11 @@ export async function saveStorage(_prev: StorageFormState, formData: FormData): 
   }
   if (!/^[A-Za-z0-9][A-Za-z0-9._-]{1,254}$/.test(bucket)) return { error: t("bucket") };
   if (region && !/^[A-Za-z0-9-]{1,64}$/.test(region)) return { error: t("region") };
-  if (!accessKeyId) return { error: t("accessKey") };
+  if (keys && !accessKeyId) return { error: t("accessKey") };
 
   const current = await getStorageSettingsView();
-  if (current?.source !== "custom" && secretAccessKey === undefined) {
+  // With keys, a secret: the one stored, or a new one.
+  if (keys && secretAccessKey === undefined && !(current?.source === "custom" && current.hasSecret)) {
     return { error: t("secretKey") };
   }
 
@@ -442,8 +446,9 @@ export async function saveStorage(_prev: StorageFormState, formData: FormData): 
     endpoint,
     region: region || null,
     bucket,
+    authMethod,
     accessKeyId,
-    secretAccessKey,
+    secretAccessKey: keys ? secretAccessKey : undefined,
     forcePathStyle,
     keyPrefix,
   });
