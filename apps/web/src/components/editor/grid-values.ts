@@ -66,6 +66,7 @@ export type GridValueText = {
   maskedNeedUnlock: string;
   maskedPasteSkipped: string;
   pasteNotValue: string;
+  pasteSkippedCells: string;
 };
 
 export type MenuItem = { label: string; ui: string; run: () => void; disabled?: boolean };
@@ -769,4 +770,47 @@ export function pasteCellValue(view: EditorView, cellPos: number, column: GridCo
     return void showNotice(fill(text.pasteNotValue, { text: shown.replace(/\s+/g, " ") }));
   }
   writeCell(view, cellPos, value);
+}
+
+// One value pasted into several cells (a range or a column selected:
+// grid-range.ts), as into the child page table's: each cell gets it as its
+// column takes it (pasteCellValue()'s rules; a header row's cell, or an
+// untyped column's, the text as it is). One change. The cells that can't
+// take it are left as they are, and said so.
+export function fillCells(
+  view: EditorView,
+  cells: { pos: number; header: boolean; column: GridColumn | null }[],
+  raw: string,
+  text: GridValueText,
+) {
+  const pasted = raw.replace(/\r\n?/g, "\n").trim();
+  if (!pasted || cells.length === 0) return;
+  const { state } = view;
+  const tr = state.tr;
+  let skipped = 0;
+  let masked = 0;
+  // From the last, so the earlier positions hold.
+  for (const { pos, header, column } of [...cells].sort((a, b) => b.pos - a.pos)) {
+    const cell = tr.doc.nodeAt(pos);
+    if (cell?.type.name !== "gridCell") continue;
+    let value: string | null = pasted;
+    if (!header && column) {
+      if (column.type === "masked") masked++;
+      value = column.type === "user" || column.type === "masked" ? null : pastedValue(column, pasted);
+      if (value !== null && ((value === "" && column.type !== "checkbox") || !isValidText(value, column))) value = null;
+    }
+    if (value === null) {
+      skipped++;
+      continue;
+    }
+    tr.replaceWith(pos, pos + cell.nodeSize, cellReplacement(state, cell, value));
+  }
+  if (tr.docChanged) view.dispatch(tr.setMeta(GRID_WHOLE, true));
+  if (skipped === 0) return;
+  if (!tr.docChanged) {
+    if (masked === skipped) return void showNotice(text.maskedPasteSkipped);
+    const shown = pasted.length > 40 ? `${pasted.slice(0, 40)}…` : pasted;
+    return void showNotice(fill(text.pasteNotValue, { text: shown.replace(/\s+/g, " ") }));
+  }
+  showNotice(fill(text.pasteSkippedCells, { count: skipped }));
 }

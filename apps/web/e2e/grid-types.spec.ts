@@ -209,3 +209,61 @@ test("text pasted into an options cell chooses the options it names", async ({ p
   await expect(page.getByTestId("GridTable.selectButton").nth(1).getByTestId("GridTable.option")).toHaveText(["未着手", "完了"]);
   await trashOpenPage(page);
 });
+
+test("cells selected by dragging take a pasted value, each as its column does", async ({ page }) => {
+  await createPage(page, "E2E 拡張テーブルの範囲への貼り付け");
+  await insertGridTable(page);
+  await typeIn(page, 0, "状態");
+  await typeIn(page, 3, "未着手");
+  await typeIn(page, 6, "完了");
+  await typeIn(page, 1, "メモ");
+  await setType(page, 0, "選択肢（1つ）");
+  const selects = page.getByTestId("GridTable.selectButton");
+  await expect(selects).toHaveText(["未着手", "完了"]);
+
+  // A paste as Ctrl+V sends it: to what has the focus.
+  const paste = (text: string) =>
+    page.evaluate((text) => {
+      const data = new DataTransfer();
+      data.setData("text/plain", text);
+      (document.activeElement ?? document.body).dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
+    }, text);
+  const drag = async (from: number, to: number) => {
+    const a = (await cells(page).nth(from).boundingBox())!;
+    const b = (await cells(page).nth(to).boundingBox())!;
+    await page.mouse.move(a.x + 8, a.y + a.height - 4);
+    await page.mouse.down();
+    await page.mouse.move(b.x + 12, b.y + b.height - 6, { steps: 8 });
+    await page.mouse.up();
+  };
+  const selected = page.getByTestId("GridTable").locator(".kn-grid-range-selected");
+
+  // The options column's two body cells: what isn't an option changes nothing…
+  await drag(3, 6);
+  await expect(selected).toHaveCount(2);
+  await paste("保留");
+  await expect(page.getByTestId("Notice")).toContainText("「保留」はこの列の値ではありません");
+  await expect(selects).toHaveText(["未着手", "完了"]);
+  // …an option goes into both.
+  await paste("完了");
+  await expect(selects).toHaveText(["完了", "完了"]);
+
+  // Across two columns: the text column takes the text as it is, the options
+  // column only what's one of its options (the rest said so).
+  await drag(4, 6);
+  await expect(selected).toHaveCount(4);
+  await paste("済");
+  await expect(page.getByTestId("Notice")).toContainText("2 個のセルには貼り付けていません");
+  await expect(cellText(page, 4)).toHaveText("済");
+  await expect(cellText(page, 7)).toHaveText("済");
+  await expect(selects).toHaveText(["完了", "完了"]);
+
+  // Esc lets the range go.
+  await page.keyboard.press("Escape");
+  await expect(selected).toHaveCount(0);
+
+  await page.reload();
+  await expect(page.getByTestId("GridTable.selectButton")).toHaveText(["完了", "完了"]);
+  await expect(cellText(page, 4)).toHaveText("済");
+  await trashOpenPage(page);
+});

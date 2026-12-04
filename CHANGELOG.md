@@ -8,6 +8,10 @@ Add each change under "Unreleased" as it's made. `pnpm release <version>` turns 
 
 ## [Unreleased]
 
+### Added
+
+- Extended tables: cells can be selected like a spreadsheet's (as in the child page table), by dragging from one cell into another or Shift+clicking a cell. Ctrl/⌘+C copies them, Delete empties them, Esc lets them go, and a paste goes into them: one value into every cell, as each column takes it (an options column only one of its options; the cells that can't take it are left as they are, and their number said), table data from the first cell. A column selected with its button takes a paste the same way.
+
 ### Changed
 
 - The slash menu: in Japanese, "表" (and "hyou") finds the child page table too.

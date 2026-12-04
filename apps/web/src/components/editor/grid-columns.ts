@@ -12,8 +12,8 @@ import { copyTable } from "@/lib/clipboard-table";
 // A column of the extended table, selected with its button at the top
 // (grid-table-block.ts): text selection runs along the rows, so it can't take
 // a column. Kept in this plugin's state, its cells marked; while one is
-// selected, Ctrl/⌘+C copies it, Delete or Backspace empties its cells and Esc
-// lets it go. It goes when the caret moves, or the table no longer has it.
+// selected, Ctrl/⌘+C copies it, Delete or Backspace empties its cells, a
+// paste goes into its cells (grid-range.ts) and Esc lets it go. It goes when the caret moves, or the table no longer has it.
 
 export type SelectedColumn = { tablePos: number; col: number };
 
@@ -170,7 +170,8 @@ export function columnPlugin(newId: () => string): Plugin<SelectedColumn | null>
         } else if ((event.key === "Delete" || event.key === "Backspace") && view.editable) {
           event.preventDefault();
           clearColumn(view, column, newId);
-        } else if (!["Shift", "Control", "Meta", "Alt"].includes(event.key)) {
+        } else if (!event.ctrlKey && !event.metaKey && !["Shift", "Control", "Meta", "Alt"].includes(event.key)) {
+          // Not Ctrl/⌘+V: a paste goes into the column (grid-range.ts).
           selectColumn(view, null);
         }
       };

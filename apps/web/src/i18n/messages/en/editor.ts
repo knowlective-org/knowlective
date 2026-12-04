@@ -225,6 +225,7 @@ export default {
       filterHiddenInSelection: "Nothing was changed: the selection includes rows hidden by the filter.",
       filterNoColumns: "There are no columns to filter.",
       pasteNotValue: "Not pasted: \"{text}\" isn't a value of this column.",
+      pasteSkippedCells: "{count} cells weren't pasted into (not a value of their column, or a masked or user column).",
     },
     chat: {
       label: "Chat",

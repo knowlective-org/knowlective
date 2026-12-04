@@ -201,6 +201,7 @@ const ja: MessageShape<typeof en> = {
       maskedNeedUnlock: "先にこの列を表示してください。",
       maskedPasteSkipped: "鍵の列には貼り付けていません（値は1つずつ入力してください）。",
       pasteNotValue: "貼り付けていません：「{text}」はこの列の値ではありません。",
+      pasteSkippedCells: "{count} 個のセルには貼り付けていません（列の値でないもの、鍵・ユーザーの列）。",
       filter: "フィルター",
       filterCount: "フィルター（{n}）",
       personalView: "あなただけの表示（アカウントに保存）",
