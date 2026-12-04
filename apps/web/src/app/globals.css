@@ -456,9 +456,20 @@ a {
   background: var(--color-hover);
 }
 
-.bn-root .kn-grid-cell.kn-grid-col-selected {
+.bn-root .kn-grid-cell.kn-grid-col-selected,
+.bn-root .kn-grid-cell.kn-grid-range-selected {
   background: color-mix(in srgb, var(--color-primary) 10%, transparent);
   box-shadow: inset 0 0 0 1px var(--color-primary);
+}
+
+/* Cells selected as a range (grid-range.ts): no text selected in them. */
+.bn-root .kn-grid-range-selected ::selection,
+.bn-root .kn-grid-ranging ::selection {
+  background: transparent;
+}
+
+.bn-root .kn-grid-ranging .kn-grid-cell-content {
+  user-select: none;
 }
 
 .bn-root .kn-grid-cell[data-col-drop="before"] {

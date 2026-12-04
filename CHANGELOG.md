@@ -8,6 +8,10 @@ Add each change under "Unreleased" as it's made. `pnpm release <version>` turns 
 
 ## [Unreleased]
 
+### Added
+
+- Extended tables: cells can be selected like a spreadsheet's (as in the child page table), by dragging from one cell into another or Shift+clicking a cell. Ctrl/⌘+C copies them, Delete empties them, Esc lets them go, and a paste goes into them: one value into every cell, as each column takes it (an options column only one of its options; the cells that can't take it are left as they are, and their number said), table data from the first cell. A column selected with its button takes a paste the same way.
+
 ### Changed
 
 - The slash menu: in Japanese, "表" (and "hyou") finds the child page table too.
@@ -22,6 +26,7 @@ Add each change under "Unreleased" as it's made. `pnpm release <version>` turns 
 ### Security
 
 - The Docker image no longer carries the node-gyp (and the `tar` package it uses) bundled in pnpm, which only builds native modules while installing packages, done before the image is finished. That `tar` (7.x) has a denial of service in extracting archives (CVE-2026-140252), fixed only in `tar` 8, which node-gyp can't use yet. Recovery commands (`pnpm admin:recover` and the like) work as before.
+- DOMPurify, which Mermaid uses to sanitize diagrams, is updated to 3.5.1 (GHSA-hrxw-jjj6-2g2j, GHSA-qm7q-q8h9-jg8q: a `SAFE_FOR_TEMPLATES` bypass, an option this app doesn't use).
 
 ## [0.8.4] - 2026-12-01
 

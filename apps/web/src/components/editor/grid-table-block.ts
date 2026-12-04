@@ -22,12 +22,14 @@ import {
   editOption,
   gridValuesPlugin,
   lockColumn,
+  fillCells,
   pasteCellValue,
   pastedValue,
   typedCellAt,
   unlockColumn,
 } from "./grid-values";
 import { clearColumn, columnPlugin, copyColumn, moveColumn, selectColumn, selectedColumn, styleColumn } from "./grid-columns";
+import { type GridRange, rangeCells, rangePlugin } from "./grid-range";
 import {
   GRID_TABLE_NODES,
   GRID_TABLE_PROPS,
@@ -326,6 +328,28 @@ function pasteAtCell(view: EditorView, editor: Editor, cellPos: number, data: Da
   return true;
 }
 
+// A paste with cells selected (grid-range.ts: a range, or a column's body
+// cells), as into the child page table: one value (text, or a table of one
+// cell) into every cell seen, as its column takes it (fillCells()); table
+// data from the first of them rightward and downward, as into a cell.
+function pasteIntoRange(view: EditorView, editor: Editor, range: GridRange, data: DataTransfer) {
+  const cells = rangeCells(view.state, range);
+  const table = tableAt(view.state, range.tablePos);
+  if (!cells.length || !table) return;
+  const pasted = clipboardTable(data);
+  if (pasted && !(pasted.length === 1 && pasted[0].length === 1)) {
+    pasteAtCell(view, editor, cells[0].pos, data);
+    return;
+  }
+  const rules = parseColumns(table.attrs.columns, columnCount(table));
+  fillCells(
+    view,
+    cells.map(({ pos, r, c }) => ({ pos, header: r === 0 && table.attrs.headerRow === true, column: rules[c] ?? null })),
+    pasted ? pasted[0][0] : data.getData("text/plain"),
+    gridText(editor),
+  );
+}
+
 // A copy right after it (its ids made new by the structure plugin and
 // BlockNote's, as for a pasted copy).
 function duplicateTable(view: EditorView, tablePos: number) {
@@ -580,7 +604,13 @@ const gridExtension = createExtension(({ editor }) => ({
     ArrowDown: ({ editor }) => moveVertically(editor.prosemirrorView, "down"),
     ArrowUp: ({ editor }) => moveVertically(editor.prosemirrorView, "up"),
   },
-  prosemirrorPlugins: [gridStructurePlugin(), gridFilterPlugin(() => gridText(editor)), columnPlugin(() => newId()), gridValuesPlugin()],
+  prosemirrorPlugins: [
+    gridStructurePlugin(),
+    gridFilterPlugin(() => gridText(editor)),
+    columnPlugin(() => newId()),
+    rangePlugin({ newId, paste: (view, range, data) => pasteIntoRange(view, editor as unknown as Editor, range, data) }),
+    gridValuesPlugin(),
+  ],
 }));
 
 // --- Controls ---------------------------------------------------------------

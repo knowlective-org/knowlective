@@ -200,15 +200,17 @@ test("while filtered: rows being written stay, hidden ones are passed over and k
   await expect(cellText(page, 13)).toHaveText("5");
   await expect(cellText(page, 16)).toHaveText("300");
 
-  // A selection over hidden rows: deleting it changes nothing, and says so.
+  // Cells selected over hidden rows (Shift+click: grid-range.ts): emptied in
+  // the rows shown only.
   await clickInEditor(cellText(page, 4));
   await page.keyboard.down("Shift");
   await cellText(page, 10).click();
   await page.keyboard.up("Shift");
+  await expect(page.getByTestId("GridTable").locator(".kn-grid-range-selected")).toHaveCount(2);
   await page.keyboard.press("Delete");
-  await expect(page.getByText("フィルターで隠れている行が含まれている")).toBeVisible();
-  await expect(cells(page)).toHaveCount(18);
-  await expect(cellText(page, 4)).toHaveText("100");
+  await expect(cellText(page, 4)).toHaveText("");
+  await expect(cellText(page, 10)).toHaveText("");
+  await expect(cellText(page, 7)).toHaveText("12");
 
   // A column emptied: only in the rows shown.
   // (The selection's toolbar, over the headings, goes first.)

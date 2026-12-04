@@ -20,7 +20,25 @@ DBはPostgreSQL、水平スケール用にRedis pub/subを使用。
 
 ## セットアップ
 
+開発環境の手順。本番のサーバーに入れるときは「[本番での起動](#本番での起動)」の `install.sh` を使う（Docker か Podman があればよく、Node.js と pnpm は要らない）。
+
+### 1. 必要なものを入れる
+
+- [Node.js](https://nodejs.org/) 20 以降（推奨は 24。本番のイメージと同じ）
+- [Docker](https://docs.docker.com/get-docker/)（Docker Compose v2 を含む）
+- git
+- pnpm（Node.js を入れた後に、次のどちらかで入れる）
+
 ```bash
+npm install -g pnpm        # または: corepack enable pnpm
+pnpm --version             # 11 以降であること
+```
+
+### 2. 取得して起動する
+
+```bash
+git clone https://github.com/knowlective-org/knowlective.git
+cd knowlective
 cp .env.example .env
 pnpm gen:server-key        # 出力された値を .env の KNOWLECTIVE_SERVER_KEY に設定
 pnpm gen:storage-key       # 2回実行し、.env の SEAWEEDFS_ACCESS_KEY / SEAWEEDFS_SECRET_KEY に設定（英数字だけの値）
@@ -29,6 +47,7 @@ pnpm install
 pnpm db:generate           # Prisma クライアントを生成
 pnpm db:migrate            # packages/shared の Prisma マイグレーション
 pnpm db:seed                # デモ用のナレッジルートとページ ("demo") を作成
+pnpm dev                   # http://localhost:3000 を開くと初回セットアップ（下記）になる
 ```
 
 > 開発用の PostgreSQL も pg_tde で暗号化している（本番の同梱 DB と同じ構成）。以前の開発用 DB（PostgreSQL 16、ボリューム `knowlective_postgres_data`）があれば、`bash docker/postgres/move-to-tde.sh` で移す。
@@ -462,6 +481,26 @@ KNOWLECTIVE_SCAN_IMAGE=knowlective:latest pnpm security:scan   # ビルドした
   - 外部の PostgreSQL が同じサーバーにあるときは、ホスト名に `host.containers.internal` も使える
 
 - データベースは「同梱の PostgreSQL」（Percona Server for PostgreSQL 17。pg_tde で DB 全体を暗号化する）か「別途用意した PostgreSQL」（16 以上を推奨）を選ぶ。別途用意する場合は、データベースとユーザーを先に作り、ユーザーにテーブルを作る権限を付けておく（起動時のマイグレーションでテーブルを作る）。接続先を入力すると、コンテナから実際に接続できるかを確認できる。コンテナの中から見た `localhost` はコンテナ自身なので、同じサーバーの PostgreSQL でもサーバーのアドレスを指定する
+  - Amazon RDS などでは、1つのインスタンスに本文用と意味での検索用（ベクトル）の2つのデータベースを置ける（ベクトル用は pgvector が必要。RDS は対応している）。管理者のユーザー（RDS ならマスターユーザー）で次を実行し、アプリ用のユーザー `knowlective` を作って、両方のデータベースの持ち主にする。持ち主ならテーブルを作れるので、`CREATEDB` などの強い権限は要らない。パスワードは英数字にする（接続 URL にそのまま書けるように）
+
+    ```sql
+    CREATE ROLE knowlective LOGIN PASSWORD '<パスワード>';
+    -- PostgreSQL 16 以降、データベースの持ち主をほかのユーザーにするには、そのユーザーになれる必要がある
+    GRANT knowlective TO CURRENT_USER;
+    CREATE DATABASE knowlective OWNER knowlective;
+    CREATE DATABASE knowlective_vectors OWNER knowlective;
+    REVOKE ALL ON DATABASE knowlective, knowlective_vectors FROM PUBLIC;
+    \c knowlective_vectors
+    CREATE EXTENSION IF NOT EXISTS vector;  -- 拡張機能を入れられるのは管理者だけのことがあるので、先に入れておく
+    ```
+
+    `.env.production` には次のように書く（意味での検索を使わないなら、`VECTOR_DATABASE_URL` と2つ目のデータベースは要らない）。同じデータベースに両方を入れないこと（動くが、ベクトルはいつでも作り直せるので、分けておけばまるごと消せる）
+
+    ```
+    DATABASE_URL='postgresql://knowlective:<パスワード>@<ホスト>:5432/knowlective'
+    VECTOR_DATABASE_URL='postgresql://knowlective:<パスワード>@<ホスト>:5432/knowlective_vectors'
+    ```
+
 - 意味での検索を使うかを選ぶ。使う場合は、同梱のベクトル用データベース（`bundled-vectordb`）も起動する（メモリを数百 MB 余分に使う）
 - ファイルの保存先は「同梱の SeaweedFS」か「自分で用意した S3 互換ストレージ」を選ぶ。後者なら SeaweedFS は起動せず、`SEAWEEDFS_ACCESS_KEY` / `SEAWEEDFS_SECRET_KEY` も要らない（初回セットアップの後、管理画面「ファイル」→「ファイル保存」で設定する。それまではファイルを添付できない）
 - サーバー鍵（`KNOWLECTIVE_SERVER_KEY`）は新しく作るか、移行・復元なら既存の鍵を入力する。同梱の SeaweedFS の認証情報と同梱の PostgreSQL のパスワードは自動で作る
