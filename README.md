@@ -17,7 +17,25 @@ The editor is [BlockNote](https://www.blocknotejs.org/) (based on Tiptap/ProseMi
 
 ## Setup
 
+These steps set up a development environment. To install on a production server, use `install.sh` from "[Running in production](#running-in-production)" instead (it needs only Docker or Podman, not Node.js or pnpm).
+
+### 1. Install the prerequisites
+
+- [Node.js](https://nodejs.org/) 20 or later (24 recommended, the same as the production image)
+- [Docker](https://docs.docker.com/get-docker/) (including Docker Compose v2)
+- git
+- pnpm (after Node.js, with one of these)
+
 ```bash
+npm install -g pnpm        # or: corepack enable pnpm
+pnpm --version             # must be 11 or later
+```
+
+### 2. Get the code and start
+
+```bash
+git clone https://github.com/knowlective-org/knowlective.git
+cd knowlective
 cp .env.example .env
 pnpm gen:server-key        # Put the output in KNOWLECTIVE_SERVER_KEY in .env
 pnpm gen:storage-key       # Run twice; put the outputs in SEAWEEDFS_ACCESS_KEY / SEAWEEDFS_SECRET_KEY in .env (letters and digits only)
@@ -26,6 +44,7 @@ pnpm install
 pnpm db:generate           # Generate the Prisma client
 pnpm db:migrate            # Prisma migrations in packages/shared
 pnpm db:seed               # Create a demo knowledge root and page ("demo")
+pnpm dev                   # Open http://localhost:3000 for the first-time setup (below)
 ```
 
 > The development PostgreSQL is encrypted with pg_tde too (the same setup as the bundled production database). If you have an older development database (PostgreSQL 16, volume `knowlective_postgres_data`), move it with `bash docker/postgres/move-to-tde.sh`.

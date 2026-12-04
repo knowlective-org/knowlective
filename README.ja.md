@@ -20,7 +20,25 @@ DBはPostgreSQL、水平スケール用にRedis pub/subを使用。
 
 ## セットアップ
 
+開発環境の手順。本番のサーバーに入れるときは「[本番での起動](#本番での起動)」の `install.sh` を使う（Docker か Podman があればよく、Node.js と pnpm は要らない）。
+
+### 1. 必要なものを入れる
+
+- [Node.js](https://nodejs.org/) 20 以降（推奨は 24。本番のイメージと同じ）
+- [Docker](https://docs.docker.com/get-docker/)（Docker Compose v2 を含む）
+- git
+- pnpm（Node.js を入れた後に、次のどちらかで入れる）
+
 ```bash
+npm install -g pnpm        # または: corepack enable pnpm
+pnpm --version             # 11 以降であること
+```
+
+### 2. 取得して起動する
+
+```bash
+git clone https://github.com/knowlective-org/knowlective.git
+cd knowlective
 cp .env.example .env
 pnpm gen:server-key        # 出力された値を .env の KNOWLECTIVE_SERVER_KEY に設定
 pnpm gen:storage-key       # 2回実行し、.env の SEAWEEDFS_ACCESS_KEY / SEAWEEDFS_SECRET_KEY に設定（英数字だけの値）
@@ -29,6 +47,7 @@ pnpm install
 pnpm db:generate           # Prisma クライアントを生成
 pnpm db:migrate            # packages/shared の Prisma マイグレーション
 pnpm db:seed                # デモ用のナレッジルートとページ ("demo") を作成
+pnpm dev                   # http://localhost:3000 を開くと初回セットアップ（下記）になる
 ```
 
 > 開発用の PostgreSQL も pg_tde で暗号化している（本番の同梱 DB と同じ構成）。以前の開発用 DB（PostgreSQL 16、ボリューム `knowlective_postgres_data`）があれば、`bash docker/postgres/move-to-tde.sh` で移す。
