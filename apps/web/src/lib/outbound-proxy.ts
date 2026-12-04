@@ -1,7 +1,7 @@
 import http from "node:http";
 import https from "node:https";
 import { type PrismaClient, decrypt, encrypt, loadDataKey } from "shared";
-import { type OutboundProxy, proxyAgent, proxyForHost } from "./proxy-bypass";
+import { type OutboundProxy, proxyAgent, proxyForHost, proxyFromEnv } from "./proxy-bypass";
 
 export { type OutboundProxy, proxyAgent, proxyForHost };
 
@@ -11,7 +11,10 @@ export { type OutboundProxy, proxyAgent, proxyForHost };
 // single sign-on (lib/auth/oidc.ts), mail (lib/mail.ts) and file storage
 // (lib/storage.ts; not the bundled SeaweedFS). Hosts on the bypass list
 // (lib/proxy-bypass.ts) and this machine are reached directly. The password
-// is encrypted with the data key.
+// is encrypted with the data key. Without one set there, the standard
+// environment variables (HTTPS_PROXY / HTTP_PROXY / NO_PROXY: proxyFromEnv())
+// are used: install.sh puts them in .env.production for the image build and
+// pulls too.
 //
 // Takes the PrismaClient (the app's or the custom server's): both use it.
 // A new connection to the outside must ask proxyUrlFor() (or use
@@ -28,7 +31,20 @@ export type OutboundProxySettingsView = {
   username: string | null;
   hasPassword: boolean;
   bypass: string[];
+  // The environment variables' proxy (used while url is null), without
+  // credentials.
+  env: { url: string; bypass: string[] } | null;
 };
+
+// The environment variables' proxy as shown: without credentials.
+function envProxyView(): OutboundProxySettingsView["env"] {
+  const proxy = proxyFromEnv(process.env);
+  if (!proxy) return null;
+  const url = new URL(proxy.url);
+  url.username = "";
+  url.password = "";
+  return { url: url.origin, bypass: proxy.bypass };
+}
 
 export async function getOutboundProxySettings(prisma: PrismaClient): Promise<OutboundProxySettingsView> {
   const config = await prisma.instanceConfig.findUniqueOrThrow({
@@ -40,6 +56,7 @@ export async function getOutboundProxySettings(prisma: PrismaClient): Promise<Ou
     username: config.outboundProxyUsername,
     hasPassword: config.outboundProxyPasswordEnc !== null,
     bypass: config.outboundProxyBypass,
+    env: envProxyView(),
   };
 }
 
@@ -102,6 +119,8 @@ export async function loadOutboundProxy(prisma: PrismaClient): Promise<OutboundP
       }
     }
     proxy = { url: url.href, bypass: config.outboundProxyBypass };
+  } else {
+    proxy = proxyFromEnv(process.env);
   }
   store.__knowlectiveOutboundProxy = { at: Date.now(), proxy };
   return proxy;

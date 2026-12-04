@@ -211,6 +211,7 @@ pnpm dev                   # http://localhost:3000 を開くと初回セット�
 エディタにファイルをドラッグ＆ドロップ（または貼り付け）すると添付できる。画像・動画・音声はその場で表示され、それ以外はファイルとしてダウンロードできる。
 
 - 保存先は S3 互換ストレージ。初期状態では Docker Compose に同梱の SeaweedFS（`localhost:8333`）を使い、バケット `knowlective` は初回に自動で作られる。外部の S3（AWS・Cloudflare R2・MinIO など）は、管理画面の「ファイル」→「ファイル保存」で設定する
+- 外部の S3 への認証は、アクセスキーとシークレット（どの S3 互換サービスでも使える。シークレットはデータ鍵で暗号化して保存）か、AWS の IAM ロールの一時的な認証情報（キーを保存しない。AWS ではこちらが推奨）から選ぶ。IAM ロールは、AWS SDK の既定の方法（環境変数・EKS の IRSA や Pod Identity・設定ファイル・ECS のタスクロール・EC2 のインスタンスプロファイルの順に探す）・EC2 のインスタンスプロファイルだけ・ECS のタスクロールだけ、の3通り。ロールには、バケットのオブジェクトの `s3:GetObject` / `s3:PutObject` / `s3:DeleteObject` と、バケットの `s3:ListBucket` を許可する。EC2 のインスタンスプロファイルを Docker の中から使うときは、インスタンスのメタデータの「PUT 応答のホップ制限」を 2 以上にすること（`aws ec2 modify-instance-metadata-options --instance-id <id> --http-put-response-hop-limit 2 --http-endpoint enabled`。既定の 1 ではコンテナから届かない）
 - ファイルはアプリがデータ鍵で暗号化してから保存する。ストレージ側には暗号化されたデータしか置かれない
 - 配信は `/api/files/<id>` 経由で、ファイルを添付したページを見られる人だけが取り出せる。画像・動画・音声以外（HTML・SVG・PDF なども含む）は、ブラウザで表示させずダウンロードさせる
 - 閲覧のみの権限では、ファイルを追加できない
@@ -501,8 +502,9 @@ KNOWLECTIVE_SCAN_IMAGE=knowlective:latest pnpm security:scan   # ビルドした
     VECTOR_DATABASE_URL='postgresql://knowlective:<パスワード>@<ホスト>:5432/knowlective_vectors'
     ```
 
-- 意味での検索を使うかを選ぶ。使う場合は、同梱のベクトル用データベース（`bundled-vectordb`）も起動する（メモリを数百 MB 余分に使う）
-- ファイルの保存先は「同梱の SeaweedFS」か「自分で用意した S3 互換ストレージ」を選ぶ。後者なら SeaweedFS は起動せず、`SEAWEEDFS_ACCESS_KEY` / `SEAWEEDFS_SECRET_KEY` も要らない（初回セットアップの後、管理画面「ファイル」→「ファイル保存」で設定する。それまではファイルを添付できない）
+- 外部へプロキシ経由でしかつなげないサーバーなら、最初にプロキシ（と、通さない宛先）を1回だけ入力する。`.env.production` の `HTTP_PROXY` / `HTTPS_PROXY` / `NO_PROXY` に書き、イメージのビルド（Debian のパッケージ・pnpm・意味での検索のモデルのダウンロード）とアプリ自身の接続（リンクのプレビュー・シングルサインオン・メール・デスクトップ通知・S3。管理画面「概要」の「外部への接続（プロキシ）」で別のものを設定すればそちらが優先）に使う。Podman はイメージの取得にもそのまま使う。Docker はイメージをデーモンが取得するので、デーモンにプロキシがなければ、systemd の drop-in（`/etc/systemd/system/docker.service.d/http-proxy.conf`。rootless なら `~/.config/systemd/user/…`）に書いて Docker を再起動するかを聞く（再起動すると、ほかに動いているコンテナも止まる）。Docker Desktop など systemd がない環境では、Docker の設定でプロキシを設定してから実行する
+- 意味での検索を、同梱のベクトル用データベース（`bundled-vectordb`。メモリを数百 MB 余分に使う）・自分で用意した pgvector のある PostgreSQL（`VECTOR_DATABASE_URL`。接続を確かめるときに pgvector があるかも見る）・使わない、から選ぶ
+- ファイルの保存先は「同梱の SeaweedFS」「自分で用意した S3 互換ストレージ（アクセスキー）」「AWS の S3（この EC2 の IAM ロール＝インスタンスプロファイル）」から選ぶ。3つ目では、インスタンスのメタデータからインスタンス・リージョン・ロールを確かめ、起動の後にアプリのコンテナからメタデータに届くか（ホップ制限）を確かめる（届かなければ直すコマンドを出す）。2つ目と3つ目なら SeaweedFS は起動せず、`SEAWEEDFS_ACCESS_KEY` / `SEAWEEDFS_SECRET_KEY` も要らない（初回セットアップの後、管理画面「ファイル」→「ファイル保存」で設定する。それまではファイルを添付できない）
 - サーバー鍵（`KNOWLECTIVE_SERVER_KEY`）は新しく作るか、移行・復元なら既存の鍵を入力する。同梱の SeaweedFS の認証情報と同梱の PostgreSQL のパスワードは自動で作る
 - もう一度実行すると、今の `.env.production` の値を初期値にして作り直す（元のファイルは `.env.production.bak.<日時>` に残す）。サーバー鍵と同梱の PostgreSQL のパスワードは引き継ぐ（変えるとデータを読めない・接続できないため）
 

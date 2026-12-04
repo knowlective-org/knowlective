@@ -71,7 +71,9 @@ RUN pnpm install --frozen-lockfile --prod \
 # server never downloads anything. Early, so the layer stays cached.
 COPY apps/web/server/semantic-model.ts apps/web/server/download-model.ts apps/web/server/
 ENV KNOWLECTIVE_MODEL_DIR=/app/models
-RUN cd apps/web && node --import tsx server/download-model.ts
+# NODE_USE_ENV_PROXY: the download goes through HTTP(S)_PROXY when the build
+# is given one (docker-compose.prod.yml); Node's fetch ignores them otherwise.
+RUN cd apps/web && NODE_USE_ENV_PROXY=1 node --import tsx server/download-model.ts
 ENV KNOWLECTIVE_MODEL_OFFLINE=1
 # packages/shared is used as TypeScript source (by the app via tsx, and by
 # the migrate / recovery commands).

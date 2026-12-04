@@ -73,6 +73,28 @@ export function bypassesProxy(host: string, entries: readonly string[]): boolean
 // directly.
 export type OutboundProxy = { url: string; bypass: string[] };
 
+// The proxy given by the standard environment variables (HTTPS_PROXY, else
+// HTTP_PROXY; either case), with NO_PROXY as the hosts reached directly. Used
+// when /admin sets none, so that one setting in .env.production covers the
+// image build, the image pulls and the app (install.sh). Null without one,
+// with one that isn't an http(s) URL, or with NO_PROXY=* (nothing through it).
+export function proxyFromEnv(env: Record<string, string | undefined>): OutboundProxy | null {
+  const pick = (name: string) => (env[name] ?? env[name.toLowerCase()] ?? "").trim();
+  const raw = pick("HTTPS_PROXY") || pick("HTTP_PROXY");
+  if (!raw || !URL.canParse(raw)) return null;
+  const url = new URL(raw);
+  if ((url.protocol !== "http:" && url.protocol !== "https:") || !url.hostname) return null;
+  const bypass: string[] = [];
+  for (const part of pick("NO_PROXY").split(/[\s,]+/)) {
+    if (part === "*") return null;
+    // Ports aren't told apart ("host:8080", "[::1]:8080"): the host is.
+    const host = part.replace(/^(\[[^\]]+\]):\d+$/, "$1").replace(/^([^:]+):\d+$/, "$1");
+    const entry = parseBypassEntry(host);
+    if (entry !== null && !bypass.includes(entry)) bypass.push(entry);
+  }
+  return { url: url.href, bypass: bypass.slice(0, MAX_BYPASS_ENTRIES) };
+}
+
 // The proxy to reach `host` through, or null to connect directly.
 export function proxyForHost(proxy: OutboundProxy | null, host: string): string | null {
   return proxy && !bypassesProxy(host, proxy.bypass) ? proxy.url : null;

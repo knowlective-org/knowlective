@@ -296,6 +296,9 @@ export default {
         "An HTTP proxy, where the server can't reach outside directly. Empty connects directly. With a proxy, where the connection finally goes is up to the proxy's settings.",
       user: "Proxy user name (optional)",
       password: "Proxy password",
+      envInUse:
+        "While this is empty, the proxy {url} from the server's environment variables (HTTPS_PROXY / HTTP_PROXY) is used (reached without it, NO_PROXY: {bypass}). install.sh sets them.",
+      envOverridden: "The proxy set here takes precedence over {url} from the environment variables.",
       passwordKeep: "Empty to keep it",
       passwordNote: "Stored encrypted and never shown.",
       bypass: "Reached without the proxy (optional)",
@@ -408,6 +411,21 @@ export default {
       endpoint: "Endpoint URL",
       bucket: "Bucket name",
       region: "Region (optional; empty for automatic)",
+      authMethod: "Authentication",
+      authMethods: {
+        KEYS: "Access key and secret",
+        DEFAULT: "The AWS SDK's default (IAM role and others)",
+        INSTANCE: "EC2 instance profile (IAM role)",
+        CONTAINER: "ECS task role (IAM role)",
+      },
+      authMethodNotes: {
+        KEYS: "Works with any S3-compatible service. The secret is stored encrypted. On AWS, an IAM role (the other three) is recommended.",
+        DEFAULT:
+          "No key is stored: temporary credentials come from this server's environment, looked for in this order: environment variables (AWS_ACCESS_KEY_ID …), EKS IRSA or Pod Identity, the config files, the ECS task role, the EC2 instance profile. AWS S3 only.",
+        INSTANCE:
+          "Temporary credentials of the IAM role attached to the EC2 instance (instance metadata, IMDSv2). The app runs in Docker, so set the instance metadata's PUT response hop limit to 2 or more (with the default 1, containers can't reach it).",
+        CONTAINER: "Temporary credentials of the task role in the ECS task definition.",
+      },
       accessKey: "Access key ID",
       secretKey: "Secret access key",
       pathStyle: "Use path-style access (on for MinIO, SeaweedFS, etc.; off for AWS)",
