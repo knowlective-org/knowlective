@@ -459,6 +459,26 @@ Runs the app (Next.js and collaborative editing in one container), SeaweedFS (fi
   - For your own PostgreSQL on the same server, `host.containers.internal` works as its host name
 
 - For the database, choose "the bundled PostgreSQL" (Percona Server for PostgreSQL 17, with the whole database encrypted by pg_tde) or "a PostgreSQL of your own" (16 or later recommended). For your own, create the database and user first and let the user create tables (migrations create them at startup). After entering the connection, you can check that the container can actually connect. Inside a container `localhost` is the container itself, so use the server's address even for a PostgreSQL on the same server
+  - On Amazon RDS and the like, one instance can hold both databases: the content one and the one for search by meaning (vectors; it needs pgvector, which RDS supports). As the admin user (the master user on RDS), run the following to create the app's user `knowlective` and make it the owner of both databases. An owner can create tables, so no stronger rights such as `CREATEDB` are needed. Use letters and digits for the password (so it goes into the connection URL as is)
+
+    ```sql
+    CREATE ROLE knowlective LOGIN PASSWORD '<password>';
+    -- From PostgreSQL 16, giving a database to another user requires being able to become that user
+    GRANT knowlective TO CURRENT_USER;
+    CREATE DATABASE knowlective OWNER knowlective;
+    CREATE DATABASE knowlective_vectors OWNER knowlective;
+    REVOKE ALL ON DATABASE knowlective, knowlective_vectors FROM PUBLIC;
+    \c knowlective_vectors
+    CREATE EXTENSION IF NOT EXISTS vector;  -- only the admin may be allowed to add extensions, so add it beforehand
+    ```
+
+    Then in `.env.production` (without search by meaning, leave out `VECTOR_DATABASE_URL` and the second database). Don't put both in one database: it works, but the vectors can always be rebuilt, and in a database of their own they can be dropped as a whole
+
+    ```
+    DATABASE_URL='postgresql://knowlective:<password>@<host>:5432/knowlective'
+    VECTOR_DATABASE_URL='postgresql://knowlective:<password>@<host>:5432/knowlective_vectors'
+    ```
+
 - Choose whether to use search by meaning. If so, the bundled vector database (`bundled-vectordb`) is started too (it uses a few hundred MB more memory)
 - For file storage, choose "the bundled SeaweedFS" or "an S3-compatible storage of your own". With your own, SeaweedFS doesn't run and `SEAWEEDFS_ACCESS_KEY` / `SEAWEEDFS_SECRET_KEY` aren't needed (set the storage under "Files" → "File storage" in the admin console after the first-time setup; until then, files can't be attached)
 - The server key (`KNOWLECTIVE_SERVER_KEY`) is either generated, or entered when moving or restoring. The bundled SeaweedFS's credentials and the bundled PostgreSQL's password are generated
