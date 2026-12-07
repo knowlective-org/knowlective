@@ -25,6 +25,7 @@ Add each change under "Unreleased" as it's made. `pnpm release <version>` turns 
 
 ### Fixed
 
+- Admin → Users: the cells of the user and invitation lists are centered vertically. The text sat at the top of each row, out of line with the avatar and the row's menu button.
 - Adding members to a group: people without an email address (accounts single sign-on made with "allow sign-in without an email address") weren't suggested, so they couldn't be added. They're now found by their name.
 - `install.sh`: behind a proxy, the check that the app started could go through the proxy (when the address the app is bound to isn't in `NO_PROXY`) and report "Couldn't confirm it started" although it had. The check now never uses the proxy.
 - Before the first setup, the log repeated "[notifications] recording the existing pages failed … Instance setup has not been completed yet" every minute. That's expected then and is no longer logged.

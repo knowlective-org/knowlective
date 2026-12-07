@@ -257,7 +257,8 @@
   vertical-align: top;
 }
 
-/* Rows of single-line cells (sessions, login attempts): center everything vertically. */
+/* Rows whose cells are one line, or an avatar or button taller than the text
+   (sessions, login attempts, users): center everything vertically. */
 .tableMiddle th,
 .tableMiddle td {
   vertical-align: middle;
