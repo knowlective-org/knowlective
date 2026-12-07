@@ -2,7 +2,7 @@
 
 English | [日本語](README.ja.md)
 
-A self-hostable, open-source tool for sharing documents and knowledge, with a block editor and real-time collaborative editing (built from scratch).
+A self-hostable, open-source tool for sharing documents and knowledge, with a block editor and real-time collaborative editing. It is not a fork of an existing tool: the application is written from scratch, on top of open-source libraries such as BlockNote (editor), Yjs and Hocuspocus (collaborative editing).
 
 ## About the name
 

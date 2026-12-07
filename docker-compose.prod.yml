@@ -73,6 +73,17 @@ services:
       HTTP_PROXY: ${HTTP_PROXY:-}
       HTTPS_PROXY: ${HTTPS_PROXY:-}
       NO_PROXY: ${NO_PROXY:-}
+      # Extra CA certificates the app trusts, for an external database over
+      # SSL whose certificate isn't from a public CA (e.g. Amazon RDS: put
+      # global-bundle.pem in docker/ca and set
+      # NODE_EXTRA_CA_CERTS=/knowlective/ca/global-bundle.pem). The app
+      # (node-postgres) verifies the certificate even with sslmode=require,
+      # unlike psql. Empty = only the CAs Node.js has built in.
+      NODE_EXTRA_CA_CERTS: ${NODE_EXTRA_CA_CERTS:-}
+    volumes:
+      # The folder for the files of NODE_EXTRA_CA_CERTS (kept in the repository
+      # with a .gitkeep, so the mount works even when it's empty).
+      - ./docker/ca:/knowlective/ca:ro,z
     ports:
       # 127.0.0.1 unless KNOWLECTIVE_BIND says otherwise (another address only
       # when the reverse proxy is on another machine: see .env.production.example).
