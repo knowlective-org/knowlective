@@ -126,7 +126,9 @@ export async function searchMemberCandidates(groupId: string, query: string): Pr
   ]);
   const inGroup = new Set(members.map((m) => m.userId));
   const scored: { candidate: MemberCandidate; score: number }[] = [];
-  for (const user of await withEmails(users.filter((u) => !inGroup.has(u.id) && u.emailEnc))) {
+  // People without an address (single sign-on with allowNoEmail) are
+  // matched by name alone.
+  for (const user of await withEmails(users.filter((u) => !inGroup.has(u.id)))) {
     const name = fold(user.name ?? "");
     const email = fold(user.email);
     if (!words.every((w) => name.includes(w) || email.includes(w))) continue;

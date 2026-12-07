@@ -25,6 +25,7 @@ Add each change under "Unreleased" as it's made. `pnpm release <version>` turns 
 
 ### Fixed
 
+- Adding members to a group: people without an email address (accounts single sign-on made with "allow sign-in without an email address") weren't suggested, so they couldn't be added. They're now found by their name.
 - `install.sh`: behind a proxy, the check that the app started could go through the proxy (when the address the app is bound to isn't in `NO_PROXY`) and report "Couldn't confirm it started" although it had. The check now never uses the proxy.
 - Before the first setup, the log repeated "[notifications] recording the existing pages failed … Instance setup has not been completed yet" every minute. That's expected then and is no longer logged.
 - Export as PDF: a table could run off the page (columns set wider than the page in the editor), and a long URL or word without spaces could spill out of its cell.

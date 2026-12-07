@@ -64,3 +64,29 @@ test("members are found by name or email address as you type, and several are ad
   );
   expect(logged).toBeGreaterThanOrEqual(2);
 });
+
+// Someone single sign-on made an account for without an email address
+// (OidcSettings.allowNoEmail) is found by their name and can be added.
+test("a user without an email address is found by name and added", async ({ page }) => {
+  const name = `E2E アドレスなし ${Date.now()}`;
+  const [groupId, userId] = await withPrisma(async (prisma) => [
+    (await prisma.group.create({ data: { name: `${GROUP} アドレスなし` } })).id,
+    // Never signed in with: no password works with it.
+    (await prisma.user.create({ data: { name, passwordHash: "!" }, select: { id: true } })).id,
+  ]);
+  try {
+    await openAdmin(page, `/groups/${groupId}`);
+    await page.getByTestId("AddMemberForm.searchInput").fill(name);
+    const candidate = page.locator(`[data-ui="AddMemberForm.candidateItem"][data-id="${userId}"]`);
+    await expect(candidate).toContainText(name);
+    await candidate.click();
+    await page.getByTestId("AddMemberForm.submitButton").click();
+    await expect(page.getByTestId("AddMemberForm.status")).toHaveText("1 人を追加しました。");
+    await expect(page.locator(`[data-ui="AdminGroupPage.memberRow"][data-id="${userId}"]`)).toBeVisible();
+  } finally {
+    await withPrisma(async (prisma) => {
+      await prisma.group.deleteMany({ where: { id: groupId } });
+      await prisma.user.delete({ where: { id: userId } });
+    });
+  }
+});
