@@ -73,7 +73,7 @@ export default async function AdminSecurityPage({ searchParams }: PageProps<"/ad
           <p className={styles.note}>{t("noAudit")}</p>
         ) : (
           <div className={styles.tableWrap}>
-            <table className={styles.table}>
+            <table className={`${styles.table} ${styles.tableTop}`}>
               <thead>
                 <tr>
                   <th>{t("time")}</th>
@@ -139,7 +139,7 @@ export default async function AdminSecurityPage({ searchParams }: PageProps<"/ad
       <section className={styles.section}>
         <h2 className={styles.sectionTitle}>{t("sessions")}</h2>
         <div className={styles.tableWrap}>
-          <table className={`${styles.table} ${styles.tableMiddle}`}>
+          <table className={styles.table}>
             <thead>
               <tr>
                 <th>{t("user")}</th>
@@ -188,7 +188,7 @@ export default async function AdminSecurityPage({ searchParams }: PageProps<"/ad
       <section className={styles.section}>
         <h2 className={styles.sectionTitle}>{t("attempts")}</h2>
         <div className={styles.tableWrap}>
-          <table className={`${styles.table} ${styles.tableMiddle}`}>
+          <table className={styles.table}>
             <thead>
               <tr>
                 <th>{t("time")}</th>

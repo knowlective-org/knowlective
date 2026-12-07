@@ -152,7 +152,7 @@ export default async function SharePage({ params, searchParams }: PageProps<"/pa
             <p className={styles.note}>{t("share.noDirect")}</p>
           ) : (
             <div className={styles.tableWrap}>
-              <table className={`${styles.table} ${styles.tableMiddle}`}>
+              <table className={styles.table}>
                 <thead>
                   <tr>
                     <th>{t("share.group")}</th>
@@ -202,7 +202,7 @@ export default async function SharePage({ params, searchParams }: PageProps<"/pa
               {t("share.inheritedLead")}
             </p>
             <div className={styles.tableWrap}>
-              <table className={`${styles.table} ${styles.tableMiddle}`}>
+              <table className={styles.table}>
                 <thead>
                   <tr>
                     <th>{t("share.group")}</th>
