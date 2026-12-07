@@ -245,7 +245,7 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
         />
         {invitations.length > 0 && (
           <div className={styles.tableWrap} style={{ marginTop: 24 }}>
-            <table className={styles.table}>
+            <table className={`${styles.table} ${styles.tableMiddle}`}>
               <thead>
                 <tr>
                   <th>{t("admin.users.role")}</th>
@@ -287,7 +287,7 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
             </p>
           )}
           <div className={styles.tableWrap}>
-            <table className={styles.table}>
+            <table className={`${styles.table} ${styles.tableMiddle}`}>
               <thead>
                 <tr>
                   <th>{t("admin.users.name")}</th>
