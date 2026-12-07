@@ -606,6 +606,16 @@ if [ "$STORAGE_CHOICE" = 3 ]; then
   fi
   note "The app runs in a container, which is one more hop from the instance metadata: its PUT response hop"
   note "limit has to be 2 or more (the default for many instances is 1). It's checked once the app is running."
+  # Behind a proxy, reach AWS directly (S3 through the VPC's gateway endpoint), not through the proxy.
+  if [ -n "$PROXY_URL" ]; then
+    case ",$NO_PROXY_VALUE," in
+      *,.amazonaws.com,* | *,amazonaws.com,* | *,\*.amazonaws.com,*) ;;
+      *)
+        NO_PROXY_VALUE="${NO_PROXY_VALUE:+$NO_PROXY_VALUE,}.amazonaws.com"
+        note "Added .amazonaws.com to the hosts reached without the proxy (S3 is reached directly)."
+        ;;
+    esac
+  fi
 fi
 if [ "$STORAGE_CHOICE" = 1 ]; then
   COMPOSE_PROFILES="${COMPOSE_PROFILES:+$COMPOSE_PROFILES,}bundled-storage"
