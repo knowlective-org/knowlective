@@ -158,12 +158,135 @@ mask() { printf '%s… (%d characters)' "${1:0:4}" "${#1}"; }
 # A connection URL without its password (user@host:port/db?...)
 display_url() { printf '%s' "$1" | sed -E 's#^[a-z]+://##; s#^([^:@]*):[^@]*@#\1@#'; }
 
+# ---- The CA of a database's certificate --------------------------------------
+#
+# Over SSL the app (node-postgres) verifies the database's certificate even
+# with sslmode=require, unlike psql. A certificate from a CA Node.js doesn't
+# know (Amazon RDS, an in-house CA) needs that CA: a PEM file in docker/ca,
+# mounted at /knowlective/ca and named by NODE_EXTRA_CA_CERTS
+# (docker-compose.prod.yml). The URL keeps sslmode=require: the migrations
+# (Prisma's schema engine) don't read NODE_EXTRA_CA_CERTS.
+
+CA_DIR="docker/ca"
+CA_MOUNT="/knowlective/ca"
+RDS_CA_URL="https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem"
+# The CA files (names in docker/ca) the databases need; LAST_DB_CA is the one
+# chosen last in this run, offered again for the next database.
+DB_CA_FILES=()
+LAST_DB_CA=""
+
+is_pem() { [ -r "$1" ] && grep -q -- "-----BEGIN CERTIFICATE-----" "$1"; }
+
+download() {
+  if command -v curl >/dev/null 2>&1; then
+    curl -fsSL --max-time 30 -o "$2" "$1"
+  elif command -v wget >/dev/null 2>&1; then
+    wget -q -T 30 -O "$2" "$1"
+  else
+    warn "Neither curl nor wget is installed."
+    return 1
+  fi
+}
+
+add_db_ca() {
+  local f
+  for f in "${DB_CA_FILES[@]}"; do [ "$f" = "$1" ] && return 0; done
+  DB_CA_FILES+=("$1")
+}
+
+# The CA in the current .env.production (a name in docker/ca), if any.
+current_db_ca() {
+  local v
+  v=$(existing NODE_EXTRA_CA_CERTS)
+  [ -n "$v" ] && printf '%s' "${v#"$CA_MOUNT"/}"
+}
+
+# Keeping a connection: keep its CA too.
+keep_db_ca() {
+  local f
+  f=$(current_db_ca)
+  [ -n "$f" ] || return 0
+  [ -f "$CA_DIR/$f" ] || warn "NODE_EXTRA_CA_CERTS names $CA_DIR/$f, which isn't there: put the CA file there, or run this again and choose it."
+  add_db_ca "$f"
+}
+
+# ask_db_ca <host>: who issued the database's certificate. Sets PG_CA to a
+# file name in docker/ca, or empty for a public CA.
+ask_db_ca() {
+  local host=$1 choice default=1 current path name src dest
+  local choices=(
+    "A public CA (the certificates Node.js and the system trust)"
+    "Amazon RDS / Aurora (downloads Amazon's CA bundle into $CA_DIR)"
+    "Another CA, e.g. an in-house one (a PEM file on this server, copied into $CA_DIR)"
+  )
+  current=${LAST_DB_CA:-$(current_db_ca)}
+  [[ "$host" =~ \.rds\.amazonaws\.com(\.cn)?$ ]] && default=2
+  if [ -n "$current" ] && [ -f "$CA_DIR/$current" ]; then
+    choices+=("The one set now ($CA_DIR/$current)")
+    default=4
+  fi
+  info "Who issued the database's certificate? The app checks it (psql with sslmode=require doesn't)."
+  while :; do
+    ask_choice choice "$default" "${choices[@]}"
+    case "$choice" in
+      1) PG_CA=""; return 0 ;;
+      2)
+        name="rds-global-bundle.pem"
+        info "Downloading $RDS_CA_URL…"
+        mkdir -p "$CA_DIR"
+        if download "$RDS_CA_URL" "$CA_DIR/$name.tmp" && is_pem "$CA_DIR/$name.tmp"; then
+          mv "$CA_DIR/$name.tmp" "$CA_DIR/$name"
+          chmod 644 "$CA_DIR/$name"
+          info "${GREEN}Saved $CA_DIR/$name.${RESET}"
+          PG_CA=$name; LAST_DB_CA=$name; return 0
+        fi
+        rm -f "$CA_DIR/$name.tmp"
+        warn "Couldn't download it (behind a proxy? See the proxy question above). Download it yourself, then choose 3."
+        default=3 ;;
+      3)
+        ask path "Path of the CA certificate (PEM)"
+        path=${path/#\~/$HOME}
+        if ! is_pem "$path"; then
+          info "That isn't a readable PEM certificate (a file with -----BEGIN CERTIFICATE-----)."
+          continue
+        fi
+        # A name that's safe in .env.production's quotes.
+        name=$(basename "$path")
+        [[ "$name" =~ ^[A-Za-z0-9._-]+$ ]] || name="db-ca.pem"
+        mkdir -p "$CA_DIR"
+        src=$(cd "$(dirname "$path")" && pwd)/$(basename "$path")
+        dest=$(cd "$CA_DIR" && pwd)/$name
+        [ "$src" = "$dest" ] || cp "$path" "$CA_DIR/$name"
+        chmod 644 "$CA_DIR/$name"
+        info "${GREEN}Using $CA_DIR/$name.${RESET}"
+        PG_CA=$name; LAST_DB_CA=$name; return 0 ;;
+      4) PG_CA=$current; LAST_DB_CA=$current; return 0 ;;
+    esac
+  done
+}
+
+# NODE_EXTRA_CA_CERTS for the CAs the databases need (one file; several are
+# joined into one, as Node.js reads only one).
+db_ca_setting() {
+  local f combined="knowlective-db-ca.pem"
+  case ${#DB_CA_FILES[@]} in
+    0) return 0 ;;
+    1) printf '%s/%s' "$CA_MOUNT" "${DB_CA_FILES[0]}" ;;
+    *)
+      for f in "${DB_CA_FILES[@]}"; do cat "$CA_DIR/$f"; echo; done > "$CA_DIR/$combined.tmp"
+      mv "$CA_DIR/$combined.tmp" "$CA_DIR/$combined"
+      chmod 644 "$CA_DIR/$combined"
+      printf '%s/%s' "$CA_MOUNT" "$combined" ;;
+  esac
+}
+
 # ask_pg_url <default database> <default user> <test SQL>: asks for a
 # PostgreSQL connection and offers to test it with the SQL (from a container
 # of the bundled database's image). Sets PG_URL, and PG_TEST_OUT to the SQL's
 # first line of output (empty if not tested or not connected).
 ask_pg_url() {
-  local default_db=$1 default_user=$2 sql=$3 host port name user password ssl out
+  local default_db=$1 default_user=$2 sql=$3 host port name user password ssl out test_url
+  local mount=()
   PG_TEST_OUT=""
   while :; do
     while :; do
@@ -191,22 +314,39 @@ ask_pg_url() {
     ask_secret password "Password (input hidden)"
     info "Connect over SSL?"
     ask_choice ssl 1 "No (e.g. within the same network)" "Yes (sslmode=require)"
+    PG_CA=""
+    [ "$ssl" = 2 ] && ask_db_ca "$host"
 
     PG_URL="postgresql://$(urlencode "$user"):$(urlencode "$password")@${host}:${port}/$(urlencode "$name")"
     [ "$ssl" = 2 ] && PG_URL+="?sslmode=require"
 
     if ask_yes_no "Test the connection (from a $PG_IMAGE container)" y; then
+      # Over SSL, checked as the app checks it: the certificate and the host name.
+      test_url=$PG_URL
+      mount=()
+      if [ "$ssl" = 2 ] && [ -n "$PG_CA" ]; then
+        test_url="${PG_URL%%\?*}?sslmode=verify-full&sslrootcert=$CA_MOUNT/$PG_CA"
+        mount=(-v "$PWD/$CA_DIR:$CA_MOUNT:ro,z")
+      elif [ "$ssl" = 2 ]; then
+        test_url="${PG_URL%%\?*}?sslmode=verify-full&sslrootcert=system"
+      fi
       info "Connecting…"
-      if out=$("$ENGINE" run --rm -e PGCONNECT_TIMEOUT=10 "$PG_IMAGE" \
-          psql "$PG_URL" -tA -c "$sql" 2>&1); then
+      if out=$("$ENGINE" run --rm -e PGCONNECT_TIMEOUT=10 "${mount[@]}" "$PG_IMAGE" \
+          psql "$test_url" -tA -c "$sql" 2>&1); then
         PG_TEST_OUT=${out%%$'\n'*}
+        [ -n "$PG_CA" ] && add_db_ca "$PG_CA"
         return 0
       fi
       warn "Couldn't connect:"
       printf '%s\n' "$out" | tail -n 3 >&2
+      if [ "$ssl" = 2 ] && printf '%s' "$out" | grep -qiE "certificate|SSL"; then
+        warn "The certificate couldn't be verified: choose the CA that issued it, and enter the host name the"
+        warn "certificate is for (e.g. the RDS endpoint, not an IP address or another name)."
+      fi
       ask_yes_no "Enter it again" y && continue
       ask_yes_no "Continue anyway" n || { info "Cancelled."; exit 1; }
     fi
+    [ -n "$PG_CA" ] && add_db_ca "$PG_CA"
     return 0
   done
 }
@@ -342,6 +482,7 @@ if [ "$DB_CHOICE" = 1 ]; then
 elif [ -n "$(existing DATABASE_URL)" ] &&
   ask_yes_no "Keep the current connection ($(display_url "$(existing DATABASE_URL)"))" y; then
   DATABASE_URL=$(existing DATABASE_URL)
+  keep_db_ca
 else
   info "Enter the connection. Create the database and user beforehand, and let the user create tables."
   info "(Migrations create the tables at startup.)"
@@ -375,6 +516,7 @@ elif [ "$VECTOR_CHOICE" = 2 ]; then
   if [ -n "$(existing VECTOR_DATABASE_URL)" ] &&
     ask_yes_no "Keep the current connection ($(display_url "$(existing VECTOR_DATABASE_URL)"))" y; then
     VECTOR_DATABASE_URL=$(existing VECTOR_DATABASE_URL)
+    keep_db_ca
   else
     info "Enter the connection. Use a database apart from the content one (it holds only page ids and vectors),"
     info "and let the user create tables. The app enables pgvector (CREATE EXTENSION vector) if the user may;"
@@ -556,6 +698,10 @@ case "$VECTOR_CHOICE" in
   2) info "Semantic search : on ($(display_url "$VECTOR_DATABASE_URL"))" ;;
   *) info "Semantic search : off" ;;
 esac
+NODE_EXTRA_CA_CERTS_VALUE=$(db_ca_setting)
+if [ -n "$NODE_EXTRA_CA_CERTS_VALUE" ]; then
+  info "Database CA     : $CA_DIR/${NODE_EXTRA_CA_CERTS_VALUE#"$CA_MOUNT"/}"
+fi
 info "Proxy           : $([ -n "$PROXY_URL" ] && printf '%s (not for %s)' "$(display_url "$PROXY_URL")" "$NO_PROXY_VALUE" || echo "none")"
 info "Server key      : $(mask "$KNOWLECTIVE_SERVER_KEY")"
 case "$STORAGE_CHOICE" in
@@ -598,11 +744,6 @@ fi
     else
       echo "# A PostgreSQL of your own"
       echo "DATABASE_URL='$DATABASE_URL'"
-      # Kept from the current file: a CA in docker/ca for the database's
-      # certificate (see .env.production.example).
-      if [ -n "$(existing NODE_EXTRA_CA_CERTS)" ]; then
-        echo "NODE_EXTRA_CA_CERTS='$(existing NODE_EXTRA_CA_CERTS)'"
-      fi
     fi
     if [ -n "$VECTORDB_PASSWORD" ]; then
       echo "# Semantic search (the bundled vector database)"
@@ -610,6 +751,10 @@ fi
     elif [ -n "$VECTOR_DATABASE_URL" ]; then
       echo "# Semantic search (a PostgreSQL of your own with pgvector)"
       echo "VECTOR_DATABASE_URL='$VECTOR_DATABASE_URL'"
+    fi
+    if [ -n "$NODE_EXTRA_CA_CERTS_VALUE" ]; then
+      echo "# The CA of the database's certificate (in $CA_DIR; the app verifies it over SSL)"
+      echo "NODE_EXTRA_CA_CERTS='$NODE_EXTRA_CA_CERTS_VALUE'"
     fi
     echo
     echo "KNOWLECTIVE_SERVER_KEY='$KNOWLECTIVE_SERVER_KEY'"
