@@ -835,7 +835,9 @@ app_id=$("${COMPOSE[@]}" ps -q app 2>/dev/null) || app_id=""
 status=""
 for _ in $(seq 1 60); do
   if command -v curl >/dev/null 2>&1; then
-    if curl -fsS -o /dev/null --max-time 5 "$health_url" 2>/dev/null; then
+    # Never through the proxy: the address is this server's (the bound address
+    # may not be in NO_PROXY).
+    if curl -fsS --noproxy '*' -o /dev/null --max-time 5 "$health_url" 2>/dev/null; then
       status=healthy
     else
       status=$("$ENGINE" inspect -f '{{.State.Status}}' "$app_id" 2>/dev/null || echo unknown)

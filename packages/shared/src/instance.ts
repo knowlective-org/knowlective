@@ -23,6 +23,7 @@ export const MIN_MASTER_PASSWORD_LENGTH = 12;
 export class InstanceNotSetUpError extends Error {
   constructor() {
     super("Instance setup has not been completed yet");
+    this.name = "InstanceNotSetUpError";
   }
 }
 
