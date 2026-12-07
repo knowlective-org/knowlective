@@ -121,7 +121,7 @@ export default async function AdminOidcTestPage({ params }: PageProps<"/admin/oi
         <p className={styles.note}>{t("noClaims")}</p>
       ) : (
         <div className={styles.tableWrap}>
-          <table className={styles.table}>
+          <table className={`${styles.table} ${styles.tableTop}`}>
             <thead>
               <tr>
                 <th>{t("claimName")}</th>
