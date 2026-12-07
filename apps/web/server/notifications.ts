@@ -341,10 +341,12 @@ export function createNotifier(prisma: PrismaClient) {
     };
     setTimeout(pass, 60_000).unref();
     // Not waited for: the server starts meanwhile. Tried again until it works
-    // (before the first setup there's no data key yet).
+    // (before the first setup there's no data key yet: expected, not logged).
     const runBaseline = () =>
       void baseline().catch((err) => {
-        console.error("[notifications] recording the existing pages failed", err);
+        if (!(err instanceof Error && err.name === "InstanceNotSetUpError")) {
+          console.error("[notifications] recording the existing pages failed", err);
+        }
         setTimeout(runBaseline, 60_000).unref();
       });
     runBaseline();
