@@ -598,6 +598,11 @@ fi
     else
       echo "# A PostgreSQL of your own"
       echo "DATABASE_URL='$DATABASE_URL'"
+      # Kept from the current file: a CA in docker/ca for the database's
+      # certificate (see .env.production.example).
+      if [ -n "$(existing NODE_EXTRA_CA_CERTS)" ]; then
+        echo "NODE_EXTRA_CA_CERTS='$(existing NODE_EXTRA_CA_CERTS)'"
+      fi
     fi
     if [ -n "$VECTORDB_PASSWORD" ]; then
       echo "# Semantic search (the bundled vector database)"
