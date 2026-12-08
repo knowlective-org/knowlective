@@ -24,6 +24,10 @@ import { OPTION_COLORS, PROPERTY_TYPES } from "@/lib/page-property-types";
 import { EMPTY_VIEW, isEmptyView, normalizeView, type TableView } from "@/lib/table-view";
 import { isBlockId } from "@/lib/chat";
 import { type GridView, normalizeGridView } from "@/components/editor/grid-filter";
+import { MAX_GRID_ROWS } from "@/components/editor/grid-table-config";
+import { insertChildPage } from "@/lib/page-create";
+import { normalizeTitle } from "@/lib/page-title";
+import { MAX_PAGE_DEPTH } from "shared";
 import type {
   ChildPageItem,
   ChildTableData,
@@ -127,7 +131,7 @@ async function editableColumn(userId: string, defId: unknown) {
   return canEditPage(access) ? def : null;
 }
 
-export async function addColumn(pageId: string, rawName: string, type: PropertyType): Promise<Result> {
+export async function addColumn(pageId: string, rawName: string, type: PropertyType): Promise<Result & { id?: string }> {
   const user = await requireUser();
   const access = typeof pageId === "string" ? await getPageAccess(prisma, user.id, pageId) : null;
   if (!canEditPage(access)) return { error: await notAllowed() };
@@ -151,7 +155,7 @@ export async function addColumn(pageId: string, rawName: string, type: PropertyT
     },
   });
   await notifyTable(pageId);
-  return {};
+  return { id };
 }
 
 // The column a child page board starts with when the page has no select
@@ -434,4 +438,92 @@ export async function saveGridView(pageId: string, tableId: string, raw: unknown
   const view = raw === null ? null : normalizeGridView(raw);
   if (raw !== null && !view) return { error: await notAllowed() };
   return writeView(pageId, tableId, view);
+}
+
+// An extended table made a child page table (components/editor/
+// grid-to-child-table.ts plans it in the browser): its body rows become
+// child pages of `pageId` with these titles, its columns new columns of the
+// page, with the rows' values. All checked here as any change of a column or
+// value is: EDIT on the page (unlocked), the columns' names and options, each
+// value against its column (a person who can open the page, a sealed masked
+// value). The pages are made first: if the first can't be, nothing is done.
+// The browser then puts a child page table in the extended table's place.
+export async function convertGridToChildTable(
+  pageId: string,
+  raw: unknown,
+): Promise<{ error: string } | { columnIds: string[]; pageIds: string[]; failed: number }> {
+  const user = await requireUser();
+  const access = typeof pageId === "string" ? await getPageAccess(prisma, user.id, pageId) : null;
+  if (!canEditPage(access)) return { error: await notAllowed() };
+  const t = await getTranslations("childPages");
+
+  const input = (raw ?? {}) as { columns?: unknown; rows?: unknown };
+  if (!Array.isArray(input.columns) || !Array.isArray(input.rows) || input.rows.length > MAX_GRID_ROWS) return { error: await notAllowed() };
+  const columns: { name: string; type: PropertyType; options: SelectOption[] }[] = [];
+  for (const c of input.columns) {
+    const { name, type, options } = (c ?? {}) as Record<string, unknown>;
+    const clean = normalizeColumnName(name);
+    if (!clean) return { error: t("columnName") };
+    if (!PROPERTY_TYPES.includes(type as PropertyType)) return { error: t("columnType") };
+    const opts = type === "SELECT" ? normalizeOptions(options) : [];
+    if (!opts) return { error: t("options") };
+    columns.push({ name: clean, type: type as PropertyType, options: opts });
+  }
+  const rows: { title: string; values: string[] }[] = [];
+  for (const r of input.rows) {
+    const { title, values } = (r ?? {}) as Record<string, unknown>;
+    if (typeof title !== "string" || !Array.isArray(values) || values.length !== columns.length || values.some((v) => typeof v !== "string")) {
+      return { error: await notAllowed() };
+    }
+    rows.push({ title: normalizeTitle(title), values: values as string[] });
+  }
+  const existing = await prisma.pagePropertyDef.aggregate({ where: { pageId }, _count: true, _max: { position: true } });
+  if (existing._count + columns.length > MAX_COLUMNS) return { error: t("tooManyColumns", { max: MAX_COLUMNS }) };
+
+  // The pages, in the table's order (each goes last among its siblings).
+  const pageIds: string[] = [];
+  for (const row of rows) {
+    const result = await insertChildPage(user.id, pageId, row.title);
+    if ("error" in result) {
+      if (pageIds.length > 0) break;
+      const errors = await getTranslations("pageErrors");
+      if (result.error === "lockedWithChildren") return { error: errors("lockedWithChildren") };
+      if (result.error === "tooDeep") return { error: errors("tooDeep", { max: MAX_PAGE_DEPTH }) };
+      return { error: errors("cannotCreateHere") };
+    }
+    pageIds.push(result.id);
+  }
+
+  const key = await loadDataKey(prisma);
+  const defs = columns.map((c) => ({ ...c, id: randomUUID() }));
+  const people = defs.some((d) => d.type === "USER") ? new Set((await getUsersWithPageAccess(prisma, pageId)).map((u) => u.id)) : new Set<string>();
+  const values: { pageId: string; defId: string; value: ReturnType<typeof sealValue> }[] = [];
+  let failed = 0;
+  pageIds.forEach((childId, r) => {
+    defs.forEach((def, c) => {
+      const value = rows[r].values[c];
+      if (value === "") return;
+      if (!validateValue({ id: def.id, type: def.type, name: def.name, options: def.options }, value, (id) => people.has(id))) {
+        failed++;
+        return;
+      }
+      values.push({ pageId: childId, defId: def.id, value: sealValue(key, childId, def.id, value) });
+    });
+  });
+  const start = (existing._max.position ?? -1) + 1;
+  await prisma.$transaction([
+    prisma.pagePropertyDef.createMany({
+      data: defs.map((d, i) => ({
+        id: d.id,
+        pageId,
+        type: d.type,
+        name: sealColumnName(key, d.id, d.name),
+        options: d.type === "SELECT" ? sealOptions(key, d.id, d.options) : null,
+        position: start + i,
+      })),
+    }),
+    prisma.pagePropertyValue.createMany({ data: values }),
+  ]);
+  await notifyTable(pageId);
+  return { columnIds: defs.map((d) => d.id), pageIds, failed: failed + rows.length - pageIds.length };
 }

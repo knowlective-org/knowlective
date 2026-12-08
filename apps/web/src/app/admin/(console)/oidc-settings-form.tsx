@@ -48,6 +48,11 @@ export function OidcSettingsForm({
     {} as OidcFormState,
   );
   const [enabled, setEnabled] = useState(values.enabled);
+  // While the name is set again at every log-in, changing it on the account
+  // screen isn't possible (profileRules): the box is off-limits then, and
+  // its value is still sent as it was (a disabled box isn't sent at all).
+  const [syncName, setSyncName] = useState(values.syncName);
+  const [allowNameChange, setAllowNameChange] = useState(values.allowNameChange);
   const [loginTest, setLoginTest] = useState<{ starting: boolean; error?: string }>({ starting: false });
   const ta = useTranslations("admin");
   const formRef = useRef<HTMLFormElement>(null);
@@ -187,7 +192,13 @@ export function OidcSettingsForm({
           </span>
         </label>
         <label style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
-          <input type="checkbox" name="syncName" defaultChecked={values.syncName} data-ui="OidcSettingsForm.syncName" />
+          <input
+            type="checkbox"
+            name="syncName"
+            checked={syncName}
+            onChange={(e) => setSyncName(e.target.checked)}
+            data-ui="OidcSettingsForm.syncName"
+          />
           <span>
             {ta("oidc.syncName")}
             <span className={styles.note} style={{ display: "block" }}>
@@ -275,18 +286,26 @@ export function OidcSettingsForm({
             </span>
           </span>
         </label>
-        <label style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
+        <label style={{ display: "flex", gap: 8, alignItems: "flex-start", opacity: syncName ? 0.6 : undefined }}>
           <input
             type="checkbox"
             name="allowNameChange"
-            defaultChecked={values.allowNameChange}
+            checked={allowNameChange}
+            onChange={(e) => setAllowNameChange(e.target.checked)}
+            disabled={syncName}
             data-ui="OidcSettingsForm.allowNameChange"
           />
+          {syncName && allowNameChange && <input type="hidden" name="allowNameChange" value="on" />}
           <span>
             {ta("oidc.allowNameChange")}
             <span className={styles.note} style={{ display: "block" }}>
               {ta("oidc.allowNameChangeNote")}
             </span>
+            {syncName && (
+              <span className={styles.note} style={{ display: "block" }} data-ui="OidcSettingsForm.allowNameChangeBlocked">
+                {ta("oidc.allowNameChangeBlocked")}
+              </span>
+            )}
           </span>
         </label>
         <label style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>

@@ -47,7 +47,7 @@ test.describe("Name and email address", () => {
     await expect(page.getByTestId("ProfileSection.nameInput")).toHaveValue("E2E 新しい名前");
   });
 
-  test("a single sign-on account keeps its name unless the admin console allows changing it (and doesn't sync it)", async ({ page }) => {
+  test("a single sign-on account keeps its name unless the admin console allows changing it (and doesn't sync it)", async ({ page, browser }) => {
     await withPrisma((prisma) =>
       prisma.user.update({ where: { id: original.id }, data: { oidcIssuer: "https://idp.example.com", oidcSubject: "e2e-sub" } }),
     );
@@ -76,6 +76,30 @@ test.describe("Name and email address", () => {
       await set(true, false);
       await page.reload();
       await expect(page.getByTestId("ProfileSection.nameInput")).toBeVisible();
+
+      // The admin console: while the name is synced, "allow changing it" is
+      // off-limits and says why, and its value is still sent as it is.
+      await set(true, true);
+      const admin = await browser.newContext({ storageState: authFile("admin") });
+      try {
+        const adminPage = await admin.newPage();
+        await openAdmin(adminPage, "/users");
+        // The settings show while single sign-on is on (not saved here).
+        await adminPage.getByTestId("OidcSettingsForm.enabled").check();
+        const allow = adminPage.getByTestId("OidcSettingsForm.allowNameChange");
+        await expect(allow).toBeDisabled();
+        await expect(allow).toBeChecked();
+        await expect(adminPage.getByTestId("OidcSettingsForm.allowNameChangeBlocked")).toBeVisible();
+        const sent = () =>
+          adminPage.evaluate(() => new FormData(document.querySelector<HTMLFormElement>('[data-ui="OidcSettingsForm"]')!).getAll("allowNameChange"));
+        expect(await sent()).toEqual(["on"]);
+        await adminPage.getByTestId("OidcSettingsForm.syncName").uncheck();
+        await expect(allow).toBeEnabled();
+        await expect(adminPage.getByTestId("OidcSettingsForm.allowNameChangeBlocked")).toHaveCount(0);
+        expect(await sent()).toEqual(["on"]);
+      } finally {
+        await admin.close();
+      }
     } finally {
       await withPrisma(async (prisma) => {
         if (previous) await prisma.oidcSettings.update({ where: { id: 1 }, data: previous });

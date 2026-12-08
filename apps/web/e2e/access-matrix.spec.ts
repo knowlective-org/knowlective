@@ -373,6 +373,50 @@ test.describe("Access matrix", () => {
     await trashOpenPage(page);
   });
 
+  test("converting an extended table to child pages, called directly, only works for who can edit the page", async ({ page, browser, baseURL }) => {
+    test.setTimeout(150_000);
+    const { id: tablePageId } = await createPage(page, "E2E 権限の一覧の変換");
+    await editorBody(page).click();
+    await page.keyboard.type("/拡張テーブル");
+    await page.getByRole("option", { name: /拡張テーブル/ }).click();
+    const cell = page.getByTestId("GridTable.cell").nth(3).locator(".bn-inline-content").first();
+    await cell.click();
+    await page.keyboard.type("変換の行");
+    // The action's id, from the request the conversion makes.
+    let action = "";
+    page.on("request", (request) => {
+      const id = request.headers()["next-action"];
+      if (id && (request.postData() ?? "").includes("変換の行")) action = id;
+    });
+    await page.getByTestId("GridTable.menuButton").click();
+    await page.getByTestId("GridTable.toChildTableItem").click();
+    await page.getByRole("dialog").getByRole("button", { name: "変換" }).click();
+    await expect(page.getByTestId("ChildTableBlock.row")).toHaveCount(1);
+    expect(action).not.toBe("");
+    const children = () => withPrisma((prisma) => prisma.page.count({ where: { parentId: tablePageId, title: "直接の行" } }));
+
+    const origin = new URL(baseURL!).origin;
+    const call = async (request: APIRequestContext) => {
+      await request.post(`pages/${tablePageId}`, {
+        headers: { Origin: origin, "Next-Action": action, Accept: "text/x-component", "Content-Type": "text/plain;charset=UTF-8" },
+        data: JSON.stringify([tablePageId, { columns: [{ name: "列", type: "TEXT", options: [] }], rows: [{ title: "直接の行", values: ["値"] }] }]),
+        maxRedirects: 0,
+      });
+    };
+    for (const account of ACCOUNTS) {
+      if (account === "admin" || account === "editor") continue;
+      const context = await contextFor(browser, account);
+      await call(context.request);
+      expect(await children(), account).toBe(0);
+      await context.close();
+    }
+    // …and the very same request works for the admin.
+    await call(page.request);
+    expect(await children()).toBe(1);
+    await openPage(page, tablePageId);
+    await trashOpenPage(page);
+  });
+
   test("an extended table's own filter, called directly: kept for who can open the page, and only theirs", async ({ page, browser, baseURL }) => {
     test.setTimeout(150_000);
     const { id: tablePageId } = await createPage(page, "E2E 権限の一覧の拡張テーブル");

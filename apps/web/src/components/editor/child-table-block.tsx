@@ -4,6 +4,7 @@ import { PageLink } from "./page-link";
 import { useRouter } from "next/navigation";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import {
+  Fragment,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -24,7 +25,12 @@ import {
   setColumnOptions,
 } from "@/app/(app)/pages/[pageId]/child-pages-actions";
 import { EMPTY_VIEW } from "@/lib/table-view";
+
+// lib/page-properties.ts's MAX_COLUMNS (that module is the server's).
+const MAX_TABLE_COLUMNS = 30;
 import { createChildPageInPlace } from "@/app/(app)/actions";
+import { movePage } from "@/app/(app)/page-move-actions";
+import { BorderInsert, rowLines } from "./border-insert";
 import { useDisplayTitle } from "@/i18n/use-display-title";
 import {
   BUILTIN_COLUMNS,
@@ -204,6 +210,52 @@ function ChildTable({
   // masked value only while its column is shown (read from the screen: its
   // text is only opened there).
   const [tableEl, setTableEl] = useState<HTMLDivElement | null>(null);
+  // The "+" on the borders (border-insert.ts): a new page's title field at
+  // that row (`newAt`, among the rows shown), or the add-column form for a
+  // column at that place (`columnAt`, among the visible columns after the
+  // title). What it offers depends on this render: read through a ref.
+  const [newAt, setNewAt] = useState<number | null>(null);
+  const [columnAt, setColumnAt] = useState<number | null>(null);
+  const blockRef = useRef<HTMLDivElement>(null);
+  const borders = useRef({ rows: false, columns: false });
+  // A page added at a row is moved there among its siblings, which is only
+  // where it shows while the rows are in that order (not sorted).
+  const offerRows = !!data && editable && data.canEditColumns && sort === null && !drag;
+  const offerColumns = !!data && editable && data.canEditColumns && !linked && data.columns.length < MAX_TABLE_COLUMNS && !drag;
+  useLayoutEffect(() => {
+    borders.current = { rows: offerRows, columns: offerColumns };
+  }, [offerRows, offerColumns]);
+  const editorT = useTranslations("editor.childTable");
+  useEffect(() => {
+    const host = blockRef.current;
+    if (!host || !tableEl || !editable) return;
+    const insert = new BorderInsert({
+      host,
+      area: () => tableEl,
+      clip: () => tableEl.parentElement,
+      rows: () =>
+        borders.current.rows ? rowLines([...tableEl.querySelectorAll<HTMLElement>(':scope > [data-ui="ChildTableBlock.row"]')], (_, i) => i) : [],
+      columns: () => {
+        if (!borders.current.columns) return [];
+        const header = tableEl.querySelector<HTMLElement>(':scope > [role="row"]');
+        return [...(header?.children ?? [])].map((cell, i) => ({ at: i, pos: cell.getBoundingClientRect().right }));
+      },
+      labels: { row: editorT("addPageHere"), column: editorT("addColumnHere") },
+      uiName: "ChildTableBlock",
+      onInsert: (target) => {
+        if (target.kind === "row") {
+          setColumnAt(null);
+          setMenu(null);
+          setNewAt(target.at);
+        } else {
+          setNewAt(null);
+          setColumnAt(target.at);
+          setMenu("add");
+        }
+      },
+    });
+    return () => insert.destroy();
+  }, [tableEl, editable, editorT]);
   const cellText = (rowIndex: number, col: number): string => {
     const row = rows[rowIndex];
     if (!row || !data) return "";
@@ -341,6 +393,37 @@ function ChildTable({
   // columns unless this is a linked view (they're changed on that page).
   const canCreate = editable && data.canEditColumns;
   const canEditColumns = data.canEditColumns && !linked;
+  const createPage = async (pageTitle: string, at: number | null) => {
+    const result = await createChildPageInPlace(parentId, pageTitle).catch(() => ({
+      error: t("childTable.createFailed"),
+    }));
+    if ("error" in result) {
+      void showAlert(result.error, { title: t("childTable.cannotCreate") });
+      return false;
+    }
+    filter.keep(result.id);
+    if (at !== null) {
+      // Before the row shown there; after the last one shown, before the
+      // sibling that follows it (the rows shown may be filtered).
+      const before = rows[at]?.id ?? (at > 0 ? sorted[sorted.findIndex((r) => r.id === rows[at - 1]?.id) + 1]?.id : rows[0]?.id) ?? null;
+      const moved = await movePage(result.id, parentId, before).catch(() => ({ error: t("childTable.movePageFailed") }));
+      if (moved.error) void showAlert(t("childTable.movePageFailed"));
+    }
+    void reload();
+    // The sidebar lists the new page too.
+    router.refresh();
+    return true;
+  };
+  // Where a column added at `columnAt` goes in the saved order: after the
+  // visible column before it (or before the first visible one).
+  const placeColumn = (id: string, at: number) => {
+    const keys = allColumns.map((c) => c.key).filter((k) => k !== id);
+    const anchor = at > 0 ? visible[at - 1]?.key : visible[0]?.key;
+    const index = anchor ? keys.indexOf(anchor) : -1;
+    if (index < 0) return;
+    keys.splice(at > 0 ? index + 1 : index, 0, id);
+    onChange({ order: JSON.stringify(keys) });
+  };
 
   // Moves a visible column to `toIndex` among the visible ones; hidden
   // columns keep their place in the saved order.
@@ -386,7 +469,7 @@ function ChildTable({
 
   return (
     <MaskProvider values={maskValues}>
-      <div className={styles.block} contentEditable={false} data-ui="ChildTableBlock">
+      <div className={styles.block} contentEditable={false} data-ui="ChildTableBlock" ref={blockRef}>
         <div className={styles.header}>
           <BlockTitle
             value={title}
@@ -420,16 +503,24 @@ function ChildTable({
           {editable && canEditColumns && (
             <Popover
               open={menu === "add"}
-              onOpenChange={(o) => setMenu(o ? "add" : null)}
+              onOpenChange={(o) => {
+                setMenu(o ? "add" : null);
+                if (!o) setColumnAt(null);
+              }}
               trigger={t("childTable.addColumn")}
               dataUi="ChildTableBlock.addColumn"
             >
               <AddColumnForm
                 onSubmit={async (name, type) => {
-                  if (await run(addColumn(parentId, name, type))) {
-                    setMenu(null);
-                    void reload();
+                  const result = await addColumn(parentId, name, type).catch(() => ({ error: t("save.failed") }) as { error?: string; id?: string });
+                  if (result.error) {
+                    await showAlert(result.error);
+                    return;
                   }
+                  if (result.id && columnAt !== null) placeColumn(result.id, columnAt);
+                  setMenu(null);
+                  setColumnAt(null);
+                  void reload();
                 }}
               />
             </Popover>
@@ -526,7 +617,11 @@ function ChildTable({
                 ))}
               </div>
               {rows.map((row, r) => (
-                <div key={row.id} className={styles.tr} role="row" data-ui="ChildTableBlock.row" data-id={row.id}>
+                <Fragment key={row.id}>
+                {newAt === r && (
+                  <InsertPageRow columns={visible.length} onCreate={(pageTitle) => createPage(pageTitle, r)} onClose={() => setNewAt(null)} />
+                )}
+                <div className={styles.tr} role="row" data-ui="ChildTableBlock.row" data-id={row.id}>
                   <div
                     className={styles.titleCell}
                     role="cell"
@@ -568,26 +663,15 @@ function ChildTable({
                     </div>
                   ))}
                 </div>
+                </Fragment>
               ))}
+              {newAt !== null && newAt >= rows.length && (
+                <InsertPageRow columns={visible.length} onCreate={(pageTitle) => createPage(pageTitle, rows.length)} onClose={() => setNewAt(null)} />
+              )}
             </div>
             {canCreate && (
               <div className={styles.newRow}>
-                <NewPageRow
-                  onCreate={async (pageTitle) => {
-                    const result = await createChildPageInPlace(parentId, pageTitle).catch(() => ({
-                      error: t("childTable.createFailed"),
-                    }));
-                    if ("error" in result) {
-                      void showAlert(result.error, { title: t("childTable.cannotCreate") });
-                      return false;
-                    }
-                    filter.keep(result.id);
-                    void reload();
-                    // The sidebar lists the new page too.
-                    router.refresh();
-                    return true;
-                  }}
-                />
+                <NewPageRow onCreate={(pageTitle) => createPage(pageTitle, null)} />
               </div>
             )}
           </div>
@@ -1132,6 +1216,52 @@ function TextCell({ value, onSave }: { value: string; onSave: (value: string) =>
         }
       }}
     />
+  );
+}
+
+// A new page's title field in a row of its own, where the "+" on a row's
+// border was clicked (the page goes there). Enter creates it and closes the
+// row; Esc, or leaving it empty, closes it.
+function InsertPageRow({ columns, onCreate, onClose }: { columns: number; onCreate: (title: string) => Promise<boolean>; onClose: () => void }) {
+  const [title, setTitle] = useState("");
+  const [busy, setBusy] = useState(false);
+  const t = useTranslations("editor.childTable");
+  const submit = async () => {
+    if (busy) return;
+    setBusy(true);
+    const ok = await onCreate(title);
+    setBusy(false);
+    if (ok) onClose();
+  };
+  return (
+    <div className={styles.tr} role="row" data-ui="ChildTableBlock.insertRow">
+      <div className={styles.titleCell} role="cell">
+        <input
+          className={styles.newRowInput}
+          data-ui="ChildTableBlock.insertPageInput"
+          value={title}
+          placeholder={t("newPagePlaceholder")}
+          maxLength={200}
+          autoFocus
+          readOnly={busy}
+          onChange={(e) => setTitle(e.target.value)}
+          onBlur={() => {
+            if (!title.trim() && !busy) onClose();
+          }}
+          onKeyDown={(e) => {
+            if (e.nativeEvent.isComposing) return;
+            if (e.key === "Enter") {
+              e.preventDefault();
+              void submit();
+            }
+            if (e.key === "Escape") onClose();
+          }}
+        />
+      </div>
+      {Array.from({ length: columns }, (_, i) => (
+        <div key={i} className={styles.metaCell} role="cell" />
+      ))}
+    </div>
   );
 }
 
