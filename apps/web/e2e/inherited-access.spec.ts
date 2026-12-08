@@ -1,7 +1,7 @@
 import { type Browser, type Page, expect, test } from "@playwright/test";
 import { authFile } from "./accounts";
 import { withPrisma } from "./db";
-import { createPage, editorBody, openPage, trashOpenPage } from "./helpers";
+import { createPage, editorBody, openPage, PAGE_UNAVAILABLE_TEXT, trashOpenPage } from "./helpers";
 
 // Narrowing access inherited from the pages above, on a child page's share
 // screen: Edit → View / No access, View → No access; never stronger, and
@@ -60,7 +60,7 @@ test("inherited access can be narrowed or taken away on a child page, not raised
   await expect(editorBody(editor.page)).toHaveAttribute("contenteditable", "false");
   await editor.context.close();
   const viewer = await openAs(browser, "viewer", id);
-  expect(viewer.status).toBe(404);
+  await expect(viewer.page.getByTestId("AppDialog.message")).toHaveText(PAGE_UNAVAILABLE_TEXT);
   await viewer.context.close();
 
   // Raising, or changing Manage, is refused by the server whatever the form sends.

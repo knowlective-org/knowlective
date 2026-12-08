@@ -2,7 +2,7 @@ import { loadDataKey } from "shared";
 import { openSnapshot } from "@/lib/presentation-history";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { pageUnavailable } from "@/lib/page-unavailable";
 import { connection } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { getDisplayTitle } from "@/i18n/display-title";
@@ -32,7 +32,7 @@ export default async function PageHistoryRoute({ params }: PageProps<"/pages/[pa
   const { pageId } = await params;
   const user = await requireUser(`/pages/${encodeURIComponent(pageId)}/history`);
   const page = await findAccessiblePage(user.id, pageId);
-  if (!page) notFound();
+  if (!page) pageUnavailable();
   // Someone else's personal root (an auditor): recorded.
   if (page.personal) await noteAuditorView(user, page, "history");
 

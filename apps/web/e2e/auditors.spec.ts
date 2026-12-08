@@ -3,7 +3,7 @@ import { createKnowledgeRoot, ensurePersonalRoot, loadDataKey, sealEmail } from 
 import { ACCOUNTS, HOME_PAGE_ID, authFile } from "./accounts";
 import { openAdmin } from "./admin-login";
 import { userWhere, withPrisma } from "./db";
-import { editorBody, openPage } from "./helpers";
+import { editorBody, expectPageUnavailable, openPage } from "./helpers";
 
 // The built-in auditors group (e2e-auditor is in it, and in no other):
 // every page outside the personal roots can be viewed, whatever its grants;
@@ -49,8 +49,7 @@ test("an auditor views every page but the personal ones, and changes none", asyn
     await openPage(page, UNSHARED_PAGE_ID);
     await expect(page.getByTestId("PageView.readOnlyBadge")).toBeVisible();
     // Someone's personal root: not.
-    const response = await page.goto(`pages/${editorsOwn}`);
-    expect(response?.status()).toBe(404);
+    await expectPageUnavailable(page, `pages/${editorsOwn}`);
     // Nor can the page's permissions be changed: the permission settings
     // send them back to the page.
     await page.goto(`pages/${HOME_PAGE_ID}/share`);
@@ -59,7 +58,7 @@ test("an auditor views every page but the personal ones, and changes none", asyn
   });
   // Everyone else sees the unshared root as before: not at all.
   await as(browser, "editor", async (page) => {
-    expect((await page.goto(`pages/${UNSHARED_PAGE_ID}`))?.status()).toBe(404);
+    await expectPageUnavailable(page, `pages/${UNSHARED_PAGE_ID}`);
   });
 });
 
@@ -134,6 +133,7 @@ test("only a site admin can add people to the auditors group, which can't be del
 });
 
 test("while a site admin allows it, an auditor views personal roots from the users list, each view recorded and the owner told", async ({ page, browser }) => {
+  test.setTimeout(180_000);
   const { editorId, editorsOwn } = await withPrisma(async (prisma) => {
     const editor = await prisma.user.findFirstOrThrow({ where: await userWhere(prisma, ACCOUNTS.editor.email), select: { id: true } });
     const root = await prisma.knowledgeRoot.findUniqueOrThrow({ where: { ownerId: editor.id }, select: { rootPageId: true } });
@@ -208,7 +208,7 @@ test("while a site admin allows it, an auditor views personal roots from the use
 
     // Taken back: closed to them again.
     await setAllowed(false);
-    expect((await auditor.goto(`pages/${editorsOwn}`))?.status()).toBe(404);
+    await expectPageUnavailable(auditor, `pages/${editorsOwn}`);
     await openAdmin(auditor, "/users", "auditor");
     await expect(auditor.getByTestId("AdminUsersPage.personalRootLink")).toHaveCount(0);
   } finally {

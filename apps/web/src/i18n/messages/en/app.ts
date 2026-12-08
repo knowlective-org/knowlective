@@ -113,6 +113,8 @@ export default {
     empty: "There are no pages you can see yet. They'll appear on the left once you're added to a group.",
   },
   pageErrors: {
+    unavailableTitle: "Couldn't open the page",
+    unavailable: "The page you opened doesn't exist, or you don't have permission to view it.",
     badOrder: "The order is invalid.",
     cannotCreateHere: "Pages can't be created under this page.",
     presentationLocked: "The presentation is locked, so its slides can't be added, removed or reordered.",

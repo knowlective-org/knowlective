@@ -3,6 +3,7 @@ import { createKnowledgeRoot } from "shared";
 import { ACCOUNTS, authFile } from "./accounts";
 import { openAdmin } from "./admin-login";
 import { userWhere, withPrisma } from "./db";
+import { expectPageUnavailable } from "./helpers";
 
 // Knowledge roots in the admin console (/admin/roots): a site admin sees
 // every one (its name) and can delete and restore it, but can't open one
@@ -34,7 +35,7 @@ test("site admins see every knowledge root and can delete and restore one, witho
     await expect(editor.getByTestId("PageView.lockBanner")).toBeVisible();
 
     // The admin can't open it…
-    expect((await admin.goto(`pages/${rootPageId}`))?.status()).toBe(404);
+    await expectPageUnavailable(admin, `pages/${rootPageId}`);
     // …nor read its title in the change log.
     await openAdmin(admin, "/security");
     const entry = admin.getByTestId("AdminSecurityPage.auditLogRow").first();
@@ -57,7 +58,7 @@ test("site admins see every knowledge root and can delete and restore one, witho
     const deleted = admin.getByTestId("AdminRootsPage.deletedSection").getByTestId("AdminRootsPage.rootRow").filter({ hasText: title });
     await expect(deleted).toBeVisible();
     await expect(admin.getByTestId("AppDialog")).toHaveCount(0);
-    await expect.poll(async () => (await editor.goto(`pages/${rootPageId}`))?.status()).toBe(404);
+    await expect(() => expectPageUnavailable(editor, `pages/${rootPageId}`)).toPass();
     await expect(editor.getByTestId("DocTree.link").filter({ hasText: title })).toHaveCount(0);
 
     // Restored: as it was.

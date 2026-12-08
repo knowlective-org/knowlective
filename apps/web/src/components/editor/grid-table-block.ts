@@ -273,6 +273,23 @@ export function pasteIntoGrid(editor: Editor & { prosemirrorView: EditorView | u
   return false;
 }
 
+// Plain text pasted (Ctrl/⌘+Shift+V) with the caret in a typed column's
+// cell: that cell's value, as a paste of text is (its blocks are hidden).
+// False anywhere else (the text goes in as text).
+export function pastePlainIntoGrid(editor: Editor & { prosemirrorView: EditorView | undefined }, text: string): boolean {
+  const view = editor.prosemirrorView;
+  if (!view || !editor.isEditable) return false;
+  const { $from } = view.state.selection;
+  for (let d = $from.depth; d > 2; d--) {
+    if ($from.node(d).type.name !== "gridCell") continue;
+    const typed = typedCellAt(view.state, $from.before(d) + 1);
+    if (!typed) return false;
+    pasteCellValue(view, $from.before(d), typed.column, text, gridText(editor));
+    return true;
+  }
+  return false;
+}
+
 // A paste into the cell at `cellPos` (the caret in it, or its value's
 // control focused). Into a typed column's cell (its blocks hidden), text that
 // isn't a table of several cells is that cell's value (pasteCellValue():

@@ -112,6 +112,8 @@ const ja: MessageShape<typeof en> = {
     empty: "見られるページはまだありません。グループに追加されると、左に表示されます。",
   },
   pageErrors: {
+    unavailableTitle: "ページを開けませんでした",
+    unavailable: "アクセスしたページは存在しないか、表示する権限がありませんでした。",
     badOrder: "並び順が不正です。",
     cannotCreateHere: "このページの下にはページを作成できません。",
     presentationLocked: "プレゼンテーションがロックされているので、スライドの追加・削除・並べ替えはできません。",
