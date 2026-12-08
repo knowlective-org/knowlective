@@ -105,7 +105,9 @@ function useCurrentHeading(editor: BlockNoteEditor, headings: TocHeading[]): str
       let found: string | null = headings[0]?.id ?? null;
       for (const h of headings) {
         const el = blockElement(editor, h.id);
-        if (!el) continue;
+        // Not on the page (in a closed toggle): its box reads as at the top
+        // of the window, and it would stay the one being read.
+        if (!el || el.getClientRects().length === 0) continue;
         const top = el.getBoundingClientRect().top;
         if (top <= 96 || (atBottom && top < window.innerHeight)) found = h.id;
       }
@@ -117,7 +119,11 @@ function useCurrentHeading(editor: BlockNoteEditor, headings: TocHeading[]): str
     measure();
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);
+    // A toggle opened or closed moves the headings without a scroll.
+    const resize = new ResizeObserver(schedule);
+    if (editor.domElement) resize.observe(editor.domElement);
     return () => {
+      resize.disconnect();
       if (frame) cancelAnimationFrame(frame);
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);

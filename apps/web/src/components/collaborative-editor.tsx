@@ -35,6 +35,7 @@ import { useAdoptFiles } from "./editor/adopt-files";
 import { dragCopyExtension } from "./editor/drag-copy";
 import { blockClicksExtension } from "./editor/block-clicks";
 import { syncGuardExtension } from "./editor/sync-guard";
+import { imeKeysExtension } from "./editor/ime-keys";
 import { keepTabInEditor } from "./editor/tab-stays";
 import { pasteIntoCode } from "./editor/code-block";
 import { pasteIntoGrid } from "./editor/grid-table-block";
@@ -584,6 +585,8 @@ function EditorBody({
         dragCopyExtension(),
         // An editor that missed a remote change doesn't write deleted blocks back.
         syncGuardExtension(),
+        // Backspace while composing Japanese doesn't commit the kana.
+        imeKeysExtension(),
         // A click in a table, board, whiteboard… is for what was clicked, not a
         // selection of the whole block.
         blockClicksExtension(),

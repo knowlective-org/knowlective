@@ -416,6 +416,53 @@ a {
   opacity: 1;
 }
 
+/* The "+" on a table's borders (border-insert.ts): over the table, only the
+   button takes the pointer. The line marks where the row or column goes. */
+.kn-border-insert {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.kn-border-insert[hidden] {
+  display: none;
+}
+
+.kn-border-insert-line {
+  position: absolute;
+  background: var(--color-primary);
+}
+
+.kn-border-insert-button {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  padding: 0;
+  font: inherit;
+  font-size: calc(14px * var(--font-scale));
+  line-height: 1;
+  color: var(--color-primary);
+  background: var(--color-surface);
+  border: 1px solid var(--color-primary);
+  border-radius: 50%;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.kn-border-insert-button:hover,
+.kn-border-insert-button:focus-visible {
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+}
+
+@media print {
+  .kn-border-insert {
+    display: none !important;
+  }
+}
+
 /* A column's button (grid-columns.ts): on the top border of its first row's
    cell, in the middle; only the first row has one. Selecting the column
    marks its cells; dragging the button marks where the column will go. */

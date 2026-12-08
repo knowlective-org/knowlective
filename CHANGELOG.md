@@ -10,6 +10,8 @@ Add each change under "Unreleased" as it's made. `pnpm release <version>` turns 
 
 ### Added
 
+- Extended tables and child page tables: pointing at the line between two rows or two columns shows a "+" at its start; clicking it adds a row or a column there. In a child page table a row is a child page: the "+" opens a title field in that place, and the new page goes there among its siblings (offered while the table isn't sorted); a column's "+" opens the add-column form, and the new column is shown at that place. The menus' "add row / column" and "+ New page" stay, for the keyboard and touch screens.
+- Extended tables: "Convert to child page table" (the table's ⋮⋮ and ⋯ menus). Each body row becomes a child page of the page, its first cell the page's title, and the other columns the child page table's columns, of the nearest kind: text (several lines if any cell has them), a number as text, a date, an option (several options as text, their names joined with "、"), a checkbox as an option "✓", a person, a masked column with the same sealed values. Formatting, images and other blocks become their text. The header row names the columns. The table is replaced by a child page table showing the new columns, with the table's id (its lock and review threads stay).
 - Extended tables: cells can be selected like a spreadsheet's (as in the child page table), by dragging from one cell into another or Shift+clicking a cell. Ctrl/⌘+C copies them, Delete empties them, Esc lets them go, and a paste goes into them: one value into every cell, as each column takes it (an options column only one of its options; the cells that can't take it are left as they are, and their number said), table data from the first cell. A column selected with its button takes a paste the same way.
 - `install.sh`: a proxy to the outside, entered once. It goes into `HTTP_PROXY` / `HTTPS_PROXY` / `NO_PROXY` in `.env.production` and is used for the image build's downloads and the app's own connections; with Docker, it can also be set on the daemon (a systemd drop-in, with a restart) so that images can be pulled. Podman uses it for pulls directly.
 - `install.sh`: semantic search with a PostgreSQL of your own with pgvector (`VECTOR_DATABASE_URL`), not only the bundled vector database. The connection test checks that pgvector is there.
@@ -20,11 +22,14 @@ Add each change under "Unreleased" as it's made. `pnpm release <version>` turns 
 
 ### Changed
 
+- Admin → Users → Single sign-on: "Let accounts that log in with single sign-on change their name" can't be ticked while "Update the display name at every log-in" is on, and says why (it had no effect then, as the name would be overwritten at the next log-in). Its saved value is kept.
 - The slash menu: in Japanese, "表" (and "hyou") finds the child page table too.
 - Export as PDF: smaller text (10.5pt body, headings scaled to match).
 
 ### Fixed
 
+- The headings on the right of a page: the one marked as being read could stay on a heading in a closed toggle wherever the page was scrolled (a heading out of view counted as at the top of the window). Headings in a closed toggle are now passed over, and opening or closing a toggle updates the mark.
+- Japanese input in the editor (the body and table cells): Backspace while composing committed the kana typed so far ("かん" of "かんじ") instead of taking back the last one and going on composing. Seen in Chrome and Edge.
 - Lists in the admin console and the account screen (users, invitations, knowledge roots, group members, API keys, passkeys, connected apps, the trash and others): the cells are centered vertically. The text sat at the top of each row, out of line with the row's avatar and buttons. The audit log and the claims of a single sign-on test, whose text wraps over several lines, stay top-aligned.
 - Adding members to a group: people without an email address (accounts single sign-on made with "allow sign-in without an email address") weren't suggested, so they couldn't be added. They're now found by their name.
 - `install.sh`: behind a proxy, the check that the app started could go through the proxy (when the address the app is bound to isn't in `NO_PROXY`) and report "Couldn't confirm it started" although it had. The check now never uses the proxy.

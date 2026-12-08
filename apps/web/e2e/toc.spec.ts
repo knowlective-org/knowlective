@@ -109,3 +109,58 @@ test("a page that already has headings shows them when opened, to those who can 
   }
   await trashOpenPage(page);
 });
+
+test("the heading being read follows the scroll past a heading in a toggle, open or closed", async ({ page }) => {
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await createPage(page, "E2E 右の目次とトグル");
+  await typeInBody(page, "## 最初");
+  await page.keyboard.press("Enter");
+  for (let i = 0; i < 30; i++) {
+    await page.keyboard.type(`前 ${i}`);
+    await page.keyboard.press("Enter");
+  }
+  // A toggle with a heading in it, added with the toggle's own button.
+  await page.keyboard.type("/折りたたみリスト");
+  await page.getByRole("option").first().click();
+  await page.keyboard.type("トグル");
+  await page.locator(".bn-toggle-button").click();
+  await page.locator(".bn-toggle-add-block-button").click();
+  await page.keyboard.type("### 中の見出し");
+  // Out of the toggle: the next block, one level up.
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Shift+Tab");
+  for (let i = 0; i < 60; i++) {
+    await page.keyboard.type(`後 ${i}`);
+    await page.keyboard.press("Enter");
+  }
+  await page.keyboard.type("## 最後");
+  const links = page.getByTestId("PageToc").getByTestId("PageToc.headingLink");
+  await expect(links).toHaveText(["最初", "中の見出し", "最後"]);
+  const current = page.getByTestId("PageToc").locator('[aria-current="location"]');
+
+  const scrollTo = async (text: string) => {
+    await editorBody(page).getByText(text, { exact: true }).evaluate((el) => el.scrollIntoView({ block: "start" }));
+    await page.mouse.wheel(0, 1);
+  };
+  // Open: each heading in turn.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.mouse.wheel(0, 1);
+  await expect(current).toHaveText("最初");
+  await scrollTo("中の見出し");
+  await expect(current).toHaveText("中の見出し");
+  await scrollTo("後 5");
+  await expect(current).toHaveText("中の見出し");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.mouse.wheel(0, 1);
+  await expect(current).toHaveText("最初");
+
+  // Closed: the heading inside isn't on the page; the one above it is read.
+  await page.locator(".bn-toggle-button").click();
+  await expect(editorBody(page).getByText("中の見出し", { exact: true })).toBeHidden();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.mouse.wheel(0, 1);
+  await expect(current).toHaveText("最初");
+  await scrollTo("後 5");
+  await expect(current).toHaveText("最初");
+  await trashOpenPage(page);
+});

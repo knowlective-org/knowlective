@@ -1,6 +1,8 @@
 /* Child page list / child page table blocks inside the editor. */
 
 .block {
+  /* Holds the "+" on the table's borders (border-insert.ts). */
+  position: relative;
   width: 100%;
   padding: 8px 0;
   font-size: calc(14px * var(--font-scale));

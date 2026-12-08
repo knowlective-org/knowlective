@@ -5,8 +5,9 @@ import { Fragment, type Node as PMNode, type Schema, Slice } from "@tiptap/pm/mo
 import { ReplaceAroundStep } from "@tiptap/pm/transform";
 import { type EditorState, Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
 import type { Decoration, EditorView, NodeView, ViewMutationRecord } from "@tiptap/pm/view";
-import { showChoice, showConfirm } from "../dialog";
+import { showAlert, showChoice, showConfirm } from "../dialog";
 import { showNotice } from "../notice";
+import { BorderInsert, rowLines } from "./border-insert";
 import { clipboardTable } from "./grid-paste";
 import { type GridColumn, parseColumns, serializeColumns, shiftColumns } from "./grid-types";
 import { shiftGridFilter } from "./grid-filter";
@@ -15,6 +16,8 @@ import {
   type CellSpec,
   GRID_WHOLE,
   type GridValueText,
+  cellUser,
+  cellValueText,
   changeColumnType,
   cellControl,
   columnCount,
@@ -23,11 +26,16 @@ import {
   gridValuesPlugin,
   lockColumn,
   fillCells,
+  findTable,
   pasteCellValue,
+  pageIdHere,
   pastedValue,
   typedCellAt,
   unlockColumn,
 } from "./grid-values";
+import { convertGridToChildTable } from "@/app/(app)/pages/[pageId]/child-pages-actions";
+import { BUILTIN_COLUMNS } from "@/lib/page-property-types";
+import { gridToChildTable } from "./grid-to-child-table";
 import { clearColumn, columnPlugin, copyColumn, moveColumn, selectColumn, selectedColumn, styleColumn } from "./grid-columns";
 import { type GridRange, rangeCells, rangePlugin } from "./grid-range";
 import {
@@ -78,8 +86,18 @@ type GridText = {
   headerColumn: string;
   addRow: string;
   addColumn: string;
+  addRowHere: string;
+  addColumnHere: string;
   deleteTable: string;
   deleteTableConfirm: string;
+  toChildTable: string;
+  toChildTableTitle: string;
+  toChildTableConfirm: string;
+  toChildTableButton: string;
+  toChildTableColumn: string;
+  toChildTableEmpty: string;
+  toChildTableSkipped: string;
+  toChildTableReplaceFailed: string;
   cellMenu: string;
   insertRowAbove: string;
   insertRowBelow: string;
@@ -372,6 +390,60 @@ function deleteTable(view: EditorView, tablePos: number) {
   tr.setSelection(TextSelection.near(tr.doc.resolve(tablePos + 1)));
   view.dispatch(tr);
   view.focus();
+}
+
+// The table made a child page table (grid-to-child-table.ts): its rows
+// become child pages of this page and its columns the page's columns (made
+// by the server), then a child page table takes the table's place, with the
+// table's id (a lock and review threads stay with it) and only the new
+// columns shown. Asked first; the change is tried before the pages are made
+// (a lock refuses it), and again after.
+async function convertToChildTable(view: EditorView, tablePos: () => number | undefined, text: GridText) {
+  const pageId = pageIdHere();
+  const pos = tablePos();
+  const table = pos === undefined ? null : tableAt(view.state, pos);
+  if (!pageId || pos === undefined || !table) return;
+  const id = String(table.attrs.id ?? "");
+  const rows: { text: string; user: string | null }[][] = [];
+  table.forEach((row) => {
+    const cells: { text: string; user: string | null }[] = [];
+    row.forEach((cell) => cells.push({ text: cellValueText(cell), user: cellUser(cell) }));
+    rows.push(cells);
+  });
+  const plan = gridToChildTable(
+    { headerRow: table.attrs.headerRow === true, columns: parseColumns(table.attrs.columns, columnCount(table)), rows },
+    (n) => text.toChildTableColumn.replace("{n}", String(n)),
+  );
+  if (plan.columns.length === 0) {
+    showNotice(text.toChildTableEmpty);
+    return;
+  }
+  const replace = (columnIds: string[]) => {
+    const now = findTable(view.state, id);
+    if (!now) return null;
+    const { schema } = view.state;
+    const block = schema.nodes.blockContainer.create(
+      { id: id || newId() },
+      schema.nodes.childTable.create({ order: JSON.stringify(columnIds), hidden: JSON.stringify(BUILTIN_COLUMNS) }),
+    );
+    return view.state.tr.replaceWith(now.pos, now.pos + now.node.nodeSize, block).setMeta(GRID_WHOLE, true);
+  };
+  // Refused (a lock) before anything is made.
+  const trial = replace([]);
+  if (!trial || view.state.applyTransaction(trial).state === view.state) return;
+  if (!(await showConfirm(text.toChildTableConfirm, { title: text.toChildTableTitle, confirmLabel: text.toChildTableButton }))) return;
+  const result = await convertGridToChildTable(pageId, plan).catch(() => ({ error: text.toChildTableReplaceFailed }));
+  if ("error" in result) {
+    await showAlert(result.error);
+    return;
+  }
+  const tr = replace(result.columnIds);
+  if (!tr || view.state.applyTransaction(tr).state === view.state) {
+    await showAlert(text.toChildTableReplaceFailed);
+    return;
+  }
+  view.dispatch(tr);
+  if (result.failed > 0) showNotice(text.toChildTableSkipped.replace("{n}", String(result.failed)));
 }
 
 function setTableAttr(view: EditorView, tablePos: number, name: string, value: unknown) {
@@ -785,6 +857,8 @@ class GridTableView implements NodeView {
   private header: HTMLElement;
   private filter: GridFilterControls;
   private handle: HTMLElement | null = null;
+  // The "+" on the borders, for editors (border-insert.ts).
+  private insert: BorderInsert | null = null;
   // The summary row, under the rows (in the scrolling part, so its columns
   // line up with theirs); not part of the document.
   private summaryRow: HTMLElement;
@@ -820,7 +894,50 @@ class GridTableView implements NodeView {
     this.summaryRow.setAttribute("role", "row");
     this.scroll.append(this.contentDOM, this.summaryRow);
     this.dom.append(this.scroll, this.filter.noMatch);
+    if (editor.isEditable) this.insert = this.makeBorderInsert();
     this.apply(node);
+  }
+
+  // A row or column added where the pointer is on a border (the rows a
+  // filter hides have no lines; a row added next to them goes in place).
+  private makeBorderInsert(): BorderInsert {
+    const rows = () => Array.from(this.contentDOM.children).filter((el): el is HTMLElement => el.classList.contains("kn-grid-row"));
+    const table = () => {
+      const pos = this.getPos();
+      return pos === undefined ? null : tableAt(this.view.state, pos);
+    };
+    return new BorderInsert({
+      host: this.dom,
+      area: () => this.contentDOM,
+      clip: () => this.scroll,
+      rows: () => {
+        const node = table();
+        if (!node || node.childCount >= MAX_GRID_ROWS) return [];
+        const all = rows();
+        // Not above the heading row (the new row would become the headings).
+        return rowLines(all, (row) => all.indexOf(row)).filter((line) => line.at > 0 || !node.attrs.headerRow);
+      },
+      columns: () => {
+        const node = table();
+        if (!node || columnCount(node) >= MAX_GRID_COLUMNS) return [];
+        const first = rows().find((row) => row.getBoundingClientRect().height > 0);
+        const cells = first ? Array.from(first.children).filter((el) => el.classList.contains("kn-grid-cell")) : [];
+        if (!cells.length) return [];
+        return [
+          // Not left of the row titles (the new column would become them).
+          ...(node.attrs.headerColumn ? [] : [{ at: 0, pos: cells[0].getBoundingClientRect().left }]),
+          ...cells.map((cell, i) => ({ at: i + 1, pos: cell.getBoundingClientRect().right })),
+        ];
+      },
+      labels: { row: this.text.addRowHere, column: this.text.addColumnHere },
+      uiName: "GridTable",
+      onInsert: (target) => {
+        const pos = this.getPos();
+        if (pos === undefined) return;
+        if (target.kind === "row") insertRow(this.view, pos, target.at);
+        else insertColumn(this.view, pos, target.at);
+      },
+    });
   }
 
   // The table's ⋮⋮, in the margin on its left like other blocks' (BlockNote's
@@ -852,6 +969,7 @@ class GridTableView implements NodeView {
       if (pos === undefined) return;
       showCellMenu(handle, [
         { label: text.duplicateTable, ui: "GridTable.duplicateItem", run: () => duplicateTable(this.view, pos) },
+        { label: text.toChildTable, ui: "GridTable.toChildTableItem", run: () => void convertToChildTable(this.view, this.getPos, text) },
         {
           label: text.deleteTable,
           ui: "GridTable.deleteItem",
@@ -932,6 +1050,7 @@ class GridTableView implements NodeView {
         disabled: columnCount(table) >= MAX_GRID_COLUMNS,
       },
       { label: text.duplicateTable, ui: "GridTable.duplicateItem", run: at((p) => duplicateTable(this.view, p)) },
+      { label: text.toChildTable, ui: "GridTable.toChildTableItem", run: () => void convertToChildTable(this.view, this.getPos, text) },
       {
         label: text.deleteTable,
         ui: "GridTable.deleteItem",
@@ -1053,7 +1172,13 @@ class GridTableView implements NodeView {
 
   stopEvent(event: Event): boolean {
     const target = event.target as globalThis.Node;
-    return this.header.contains(target) || this.filter.contains(target) || !!this.handle?.contains(target) || this.summaryRow.contains(target);
+    return (
+      this.header.contains(target) ||
+      this.filter.contains(target) ||
+      !!this.handle?.contains(target) ||
+      this.summaryRow.contains(target) ||
+      !!this.insert?.contains(target)
+    );
   }
 
   ignoreMutation(mutation: ViewMutationRecord): boolean {
@@ -1061,6 +1186,7 @@ class GridTableView implements NodeView {
     if (this.header.contains(mutation.target) || this.filter.contains(mutation.target)) return true;
     if (this.handle?.contains(mutation.target)) return true;
     if (this.summaryRow.contains(mutation.target)) return true;
+    if (this.insert?.contains(mutation.target)) return true;
     return (
       mutation.type === "attributes" &&
       (mutation.target === this.dom || mutation.target === this.scroll || mutation.target === this.contentDOM)
@@ -1069,6 +1195,7 @@ class GridTableView implements NodeView {
 
   destroy() {
     this.filter.destroy();
+    this.insert?.destroy();
     cancelAnimationFrame(this.frame);
   }
 }
