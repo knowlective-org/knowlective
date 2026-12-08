@@ -18,6 +18,22 @@ export async function openPage(page: Page, pageId: string) {
   await expect(editorBody(page)).toBeVisible();
 }
 
+// Opening `path` (a page, its history or its permissions) as someone logged
+// in who can't open the page: sent to their usual page ("/"), and told the
+// page doesn't exist or isn't theirs to see (lib/page-unavailable.ts). The
+// dialog is closed after.
+export const PAGE_UNAVAILABLE_TEXT = "アクセスしたページは存在しないか、表示する権限がありませんでした。";
+export async function expectPageUnavailable(page: Page, path: string) {
+  const response = await page.goto(path);
+  expect(response?.status(), path).toBe(200);
+  await expect(page.getByTestId("AppDialog.message")).toHaveText(PAGE_UNAVAILABLE_TEXT);
+  const now = new URL(page.url());
+  expect(now.pathname, path).not.toMatch(new RegExp(`/${path}$`));
+  await expect.poll(() => new URL(page.url()).searchParams.has("notice")).toBe(false);
+  await page.getByTestId("AppDialog.closeButton").click();
+  await expect(page.getByTestId("AppDialog")).toHaveCount(0);
+}
+
 // Adds a page under parentId through the sidebar: the row's "＋" and its
 // menu. The caller waits for the new page.
 export async function addPageFromTree(page: Page, parentId: string, kind: "document" | "whiteboard" | "presentation" = "document") {

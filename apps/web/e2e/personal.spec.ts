@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { HOME_PAGE_ID, authFile } from "./accounts";
-import { addPageFromTree, editorBody, openPage } from "./helpers";
+import { addPageFromTree, editorBody, expectPageUnavailable, openPage } from "./helpers";
 
 test.use({ storageState: authFile("editor") });
 
@@ -45,8 +45,7 @@ test.describe("Personal knowledge root", () => {
       const other = await context.newPage();
       try {
         for (const id of [rootId, childId]) {
-          const response = await other.goto(`pages/${id}`);
-          expect(response?.status()).toBe(404);
+          await expectPageUnavailable(other, `pages/${id}`);
         }
         // Their own personal root is a different one.
         await openPage(other, HOME_PAGE_ID);

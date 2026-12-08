@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { HocuspocusProvider } from "@hocuspocus/provider";
 import { yUndoPluginKey } from "y-prosemirror";
+import { insertPlainText } from "./editor/plain-paste";
 import type { Mark } from "@tiptap/pm/model";
 import type { EditorView } from "@tiptap/pm/view";
 import { type BlockNoteEditor, combineByGroup, filterSuggestionItems } from "@blocknote/core";
@@ -38,7 +39,7 @@ import { syncGuardExtension } from "./editor/sync-guard";
 import { imeKeysExtension } from "./editor/ime-keys";
 import { keepTabInEditor } from "./editor/tab-stays";
 import { pasteIntoCode } from "./editor/code-block";
-import { pasteIntoGrid } from "./editor/grid-table-block";
+import { pasteIntoGrid, pastePlainIntoGrid } from "./editor/grid-table-block";
 import { docxToHtml } from "./editor/docx-import";
 import { MAX_PDF_IMPORT_PAGES, PdfPasswordError, readPdfBlocks } from "./editor/pdf-import";
 import { type PdfBlock, pdfTitle } from "./editor/pdf-text";
@@ -137,6 +138,20 @@ const postFile = (pageId: string, file: File) => postSharedFile(pageId, file, te
 // Editors in the middle of a paste: the H1 rule in EditorBody leaves the
 // pasted headings to shiftPastedHeadings.
 const pasting = new WeakSet<object>();
+
+// Ctrl/⌘+Shift+V pastes without formatting: when it was pressed (the paste
+// event that follows doesn't say it was asked for as plain text).
+let plainPasteAt = 0;
+const PLAIN_PASTE_MS = 1000;
+function notePlainPaste(event: KeyboardEvent) {
+  if ((event.ctrlKey || event.metaKey) && event.shiftKey && !event.altKey && event.code === "KeyV") plainPasteAt = performance.now();
+}
+/** Whether the paste now under way was asked for without formatting (once). */
+function takePlainPaste(): boolean {
+  const plain = performance.now() - plainPasteAt < PLAIN_PASTE_MS;
+  plainPasteAt = 0;
+  return plain;
+}
 
 type AnyBlock = { id: string; type: string; props: Record<string, unknown>; children: AnyBlock[] };
 
@@ -605,6 +620,17 @@ function EditorBody({
       // keeps the levels as they are.
       pasteHandler: ({ event, editor, defaultPasteHandler }) => {
         const types = event.clipboardData?.types ?? [];
+        // Without formatting (Ctrl/⌘+Shift+V): the clipboard's text only, a
+        // paragraph per line, not read as Markdown, HTML or table data (into
+        // a typed column's cell: its value; into a code block: its code).
+        if (takePlainPaste()) {
+          const text = (event.clipboardData?.getData("text/plain") ?? "").replace(/\r\n?/g, "\n");
+          if (!text) return true;
+          if (pasteIntoCode(editor.prosemirrorView, text)) return true;
+          if (pastePlainIntoGrid(editor as unknown as Parameters<typeof pastePlainIntoGrid>[0], text)) return true;
+          if (editor.prosemirrorView) insertPlainText(editor.prosemirrorView, text);
+          return true;
+        }
         // Into a code block: its text, in the block's indent.
         if (!types.includes("Files") && pasteIntoCode(editor.prosemirrorView, event.clipboardData?.getData("text/plain") ?? "")) return true;
         // Table data into a cell of an extended table: its cells, not a new table
@@ -666,6 +692,12 @@ function EditorBody({
   useEffect(() => {
     editors.set(provider, editor as unknown as BlockEditor);
   }, [editor, provider]);
+
+  // Ctrl/⌘+Shift+V: the paste after it is without formatting (pasteHandler).
+  useEffect(() => {
+    window.addEventListener("keydown", notePlainPaste, true);
+    return () => window.removeEventListener("keydown", notePlainPaste, true);
+  }, []);
 
   // One H1 per page: the title. Turn H1s in the body into H2 — those already
   // in the page when it opens, and those this user's own changes bring in

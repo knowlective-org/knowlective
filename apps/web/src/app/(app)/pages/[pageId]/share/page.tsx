@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
+import { pageUnavailable } from "@/lib/page-unavailable";
 import { getTranslations } from "next-intl/server";
 import { useTranslations } from "next-intl";
 import { getDisplayTitle } from "@/i18n/display-title";
@@ -55,7 +56,7 @@ export default async function SharePage({ params, searchParams }: PageProps<"/pa
   const { pageId } = await params;
   const user = await requireUser(`/pages/${encodeURIComponent(pageId)}/share`);
   const page = await findAccessiblePage(user.id, pageId);
-  if (!page) notFound();
+  if (!page) pageUnavailable();
   if (!atLeast(page.access, "MANAGE")) redirect(`/pages/${pageId}`);
   // A slide's access is its presentation's.
   if (page.kind === "SLIDE") {

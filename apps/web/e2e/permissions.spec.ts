@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { HOME_PAGE_ID, authFile } from "./accounts";
-import { editorBody, openPage } from "./helpers";
+import { editorBody, expectPageUnavailable, openPage } from "./helpers";
 
 test.describe("Permissions", () => {
   test.describe("View only", () => {
@@ -18,9 +18,8 @@ test.describe("Permissions", () => {
   test.describe("Users without access", () => {
     test.use({ storageState: authFile("outsider") });
 
-    test("opening the page gives a 404, and it isn't in the sidebar", async ({ page }) => {
-      const response = await page.goto(`pages/${HOME_PAGE_ID}`);
-      expect(response?.status()).toBe(404);
+    test("opening the page sends them to their own page with a notice, and it isn't in the sidebar", async ({ page }) => {
+      await expectPageUnavailable(page, `pages/${HOME_PAGE_ID}`);
       await page.goto("./");
       await expect(page.locator(`[data-ui="DocTree.link"][data-id="${HOME_PAGE_ID}"]`)).toHaveCount(0);
     });

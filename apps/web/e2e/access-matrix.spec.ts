@@ -1,7 +1,7 @@
 import { type APIRequestContext, type Browser, expect, test } from "@playwright/test";
 import { authFile } from "./accounts";
 import { withPrisma } from "./db";
-import { addPageFromTree, attachFile, createPage, editorBody, openPage, trashOpenPage } from "./helpers";
+import { addPageFromTree, attachFile, createPage, editorBody, expectPageUnavailable, openPage, trashOpenPage } from "./helpers";
 
 // Who gets what: every screen and route of a page, as each kind of account —
 // not logged in, outsider (no group), viewer, editor, and the admin (who
@@ -11,8 +11,9 @@ import { addPageFromTree, attachFile, createPage, editorBody, openPage, trashOpe
 type Account = "guest" | "outsider" | "viewer" | "editor" | "admin";
 const ACCOUNTS: Account[] = ["guest", "outsider", "viewer", "editor", "admin"];
 // What opening a URL should give: the page itself, a 404, the login screen,
-// or another path.
-type Outcome = "ok" | "404" | "login" | { to: string };
+// another path, or (someone logged in who can't open the page) their usual
+// page with the notice that it can't be opened.
+type Outcome = "ok" | "404" | "login" | "unavailable" | { to: string };
 
 async function contextFor(browser: Browser, account: Account) {
   return browser.newContext({ storageState: account === "guest" ? { cookies: [], origins: [] } : authFile(account) });
@@ -49,16 +50,19 @@ test.describe("Access matrix", () => {
   });
 
   test("screens and routes answer each account as they should", async ({ browser }) => {
-    test.setTimeout(240_000);
+    // Long: a page that can't be opened loads the account's own page.
+    test.setTimeout(480_000);
     const pagePath = `/pages/${pageId}`;
     const matrix: { path: string; expect: Record<Account, Outcome> }[] = [
-      { path: `pages/${pageId}`, expect: { guest: "login", outsider: "404", viewer: "ok", editor: "ok", admin: "ok" } },
+      { path: `pages/${pageId}`, expect: { guest: "login", outsider: "unavailable", viewer: "ok", editor: "ok", admin: "ok" } },
+      // No such page: the very same answer as a page that can't be opened.
+      { path: "pages/no-such-page", expect: { guest: "login", outsider: "unavailable", viewer: "unavailable", editor: "unavailable", admin: "unavailable" } },
       // Permissions: managers only; others go back to the page.
       {
         path: `pages/${pageId}/share`,
-        expect: { guest: "login", outsider: "404", viewer: { to: pagePath }, editor: { to: pagePath }, admin: "ok" },
+        expect: { guest: "login", outsider: "unavailable", viewer: { to: pagePath }, editor: { to: pagePath }, admin: "ok" },
       },
-      { path: `pages/${pageId}/history`, expect: { guest: "login", outsider: "404", viewer: "ok", editor: "ok", admin: "ok" } },
+      { path: `pages/${pageId}/history`, expect: { guest: "login", outsider: "unavailable", viewer: "ok", editor: "ok", admin: "ok" } },
       { path: "account", expect: { guest: "login", outsider: "ok", viewer: "ok", editor: "ok", admin: "ok" } },
       { path: "search?q=matrix", expect: { guest: "login", outsider: "ok", viewer: "ok", editor: "ok", admin: "ok" } },
       { path: "trash", expect: { guest: "login", outsider: "ok", viewer: "ok", editor: "ok", admin: "ok" } },
@@ -68,9 +72,13 @@ test.describe("Access matrix", () => {
       const context = await contextFor(browser, account);
       const page = await context.newPage();
       for (const row of matrix) {
-        const response = await page.goto(row.path);
         const outcome = row.expect[account];
         const where = `${account} ${row.path}`;
+        if (outcome === "unavailable") {
+          await expectPageUnavailable(page, row.path);
+          continue;
+        }
+        const response = await page.goto(row.path);
         const path = new URL(page.url()).pathname;
         if (outcome === "404") expect(response?.status(), where).toBe(404);
         else if (outcome === "login") expect(path, where).toMatch(/\/login$/);

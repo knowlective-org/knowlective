@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { createKnowledgeRoot } from "shared";
 import { ACCOUNTS, authFile } from "./accounts";
 import { userWhere, withPrisma } from "./db";
+import { expectPageUnavailable } from "./helpers";
 
 // Shortcuts (lib/shortcuts.ts) and the sidebar's short list of a page with
 // many child pages (the sidebar's fold, User.sidebarChildLimit; ChildListDialog).
@@ -75,12 +76,12 @@ test.describe("shortcuts", () => {
       await page.waitForURL(`**/pages/${target}`);
 
       // A viewer sees a shortcut to a page they can't open: no title, no link,
-      // and its address is "not found".
+      // and its address can't be opened.
       const viewer = await viewerContext.newPage();
       await viewer.goto(`pages/${place}`);
       await expect(viewer.getByTestId("DocTree.unavailableShortcut")).toHaveAttribute("data-id", shortcutId);
       await expect(viewer.getByTestId("DocTree").filter({ hasText: `E2E ショートカット ${stamp}` })).not.toContainText(`E2E 参照先 ${stamp}`);
-      expect((await viewer.goto(`pages/${shortcutId}`))?.status()).toBe(404);
+      await expectPageUnavailable(viewer, `pages/${shortcutId}`);
 
       // Nothing goes under a shortcut.
       await page.goto(`pages/${place}`);

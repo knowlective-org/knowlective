@@ -10,6 +10,7 @@ Add each change under "Unreleased" as it's made. `pnpm release <version>` turns 
 
 ### Added
 
+- Pasting without formatting: Ctrl+Shift+V (⌘+Shift+V) in a page pastes the clipboard's text only, a paragraph per line, not read as HTML, Markdown or table data. Into an extended table's cell it stays in that cell (a typed column takes it as its value), and into a code block it's code as before.
 - Extended tables and child page tables: pointing at the line between two rows or two columns shows a "+" at its start; clicking it adds a row or a column there. In a child page table a row is a child page: the "+" opens a title field in that place, and the new page goes there among its siblings (offered while the table isn't sorted); a column's "+" opens the add-column form, and the new column is shown at that place. The menus' "add row / column" and "+ New page" stay, for the keyboard and touch screens.
 - Extended tables: "Convert to child page table" (the table's ⋮⋮ and ⋯ menus). Each body row becomes a child page of the page, its first cell the page's title, and the other columns the child page table's columns, of the nearest kind: text (several lines if any cell has them), a number as text, a date, an option (several options as text, their names joined with "、"), a checkbox as an option "✓", a person, a masked column with the same sealed values. Formatting, images and other blocks become their text. The header row names the columns. The table is replaced by a child page table showing the new columns, with the table's id (its lock and review threads stay).
 - Extended tables: cells can be selected like a spreadsheet's (as in the child page table), by dragging from one cell into another or Shift+clicking a cell. Ctrl/⌘+C copies them, Delete empties them, Esc lets them go, and a paste goes into them: one value into every cell, as each column takes it (an options column only one of its options; the cells that can't take it are left as they are, and their number said), table data from the first cell. A column selected with its button takes a paste the same way.
@@ -22,6 +23,7 @@ Add each change under "Unreleased" as it's made. `pnpm release <version>` turns 
 
 ### Changed
 
+- Opening a page you can't open while logged in (it doesn't exist, you don't have permission, it's in the trash, or it's a shortcut to such a page) no longer shows a "not found" screen: you're taken to your usual page, and a dialog says the page doesn't exist or you don't have permission to view it. Every one of those cases gets the same answer, so it doesn't tell which pages exist. The same for a page's history and permission settings. Not logged in, it's the login screen as before.
 - Admin → Users → Single sign-on: "Let accounts that log in with single sign-on change their name" can't be ticked while "Update the display name at every log-in" is on, and says why (it had no effect then, as the name would be overwritten at the next log-in). Its saved value is kept.
 - The slash menu: in Japanese, "表" (and "hyou") finds the child page table too.
 - Export as PDF: smaller text (10.5pt body, headings scaled to match).
