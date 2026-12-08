@@ -5,6 +5,7 @@ import { HOME_PAGE_ID, authFile } from "./accounts";
 import { openAdmin } from "./admin-login";
 import { withPrisma } from "./db";
 import { openPage } from "./helpers";
+import { startMailCapture } from "./mail-capture";
 
 // The top left of the sidebars: the site's name (Newsreader) or an SVG logo,
 // set in the admin console's overview. The cleanup goes back to the default.
@@ -67,6 +68,13 @@ test("the top left shows the site's name or its logo, as set in the admin consol
   await openPage(editorPage, HOME_PAGE_ID);
   await expect(editorPage.getByTestId("Sidebar").getByTestId("Brand.logo")).toBeVisible();
   await editor.close();
+
+  // The login screen's heading names the site too.
+  const guest = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+  const guestPage = await guest.newPage();
+  await guestPage.goto("login");
+  await expect(guestPage.getByTestId("LoginPage").locator("h1")).toHaveText("E2E ナレッジ にログイン");
+  await guest.close();
 });
 
 test("the site's favicon in the tab is the one set in the admin console, for everyone, until set back to the default", async ({ page, browser }) => {
@@ -112,4 +120,25 @@ test("the site's favicon in the tab is the one set in the admin console, for eve
   await expect(icon(guestPage)).toHaveAttribute("href", /\/icon\.svg$/);
   expect((await guestPage.request.get("api/site-favicon")).status()).toBe(404);
   await guest.close();
+});
+
+test("emails call the site by its name", async ({ page }) => {
+  const mail = await startMailCapture();
+  try {
+    await openAdmin(page);
+    await page.getByTestId("BrandForm.nameInput").fill("E2E ナレッジ");
+    await page.getByTestId("BrandForm.submitButton").click();
+    await expect(page.getByTestId("BrandForm.status")).toHaveText("保存しました。");
+    // The admin console's test mail.
+    const to = "e2e-brand-mail@example.com";
+    const sent = mail.next(to);
+    await page.getByTestId("TestMailForm.toInput").fill(to);
+    await page.getByTestId("TestMailForm.submitButton").click();
+    const message = await sent;
+    expect(message.subject).toBe("E2E ナレッジ テストメール");
+    expect(message.text).toContain("E2E ナレッジ の管理画面から送信したテストメールです。");
+    expect(`${message.subject}${message.text}`).not.toContain("knowlective");
+  } finally {
+    await mail.close();
+  }
 });

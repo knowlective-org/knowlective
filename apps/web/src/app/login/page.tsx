@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { isSetupComplete } from "shared";
 import { prisma } from "@/lib/db";
+import { getBrand } from "@/lib/brand";
 import Link from "next/link";
 import { getCurrentUser, getPasskeySetupUser, safeNextPath } from "@/lib/auth/session";
 import { getSignupSettings } from "@/lib/auth/signup";
@@ -25,7 +26,12 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   if (await getCurrentUser()) redirect(next);
   // Signed in, but the site requires a passkey this account doesn't have yet.
   if (await getPasskeySetupUser()) redirect(`/passkey-setup?next=${encodeURIComponent(next)}`);
-  const [signup, oidc, t] = await Promise.all([getSignupSettings(), getOidcSettings(), getTranslations("login")]);
+  const [signup, oidc, t, brand] = await Promise.all([
+    getSignupSettings(),
+    getOidcSettings(),
+    getTranslations("login"),
+    getBrand(),
+  ]);
   // Only codes we know: the message itself never comes from the URL.
   const ssoError = isOidcErrorCode(params.sso_error) ? t(`ssoErrors.${params.sso_error as OidcErrorCode}`) : null;
   const ssoOnly = oidc.enabled && oidc.passwordLogin === "SITE_ADMINS_ONLY";
@@ -33,7 +39,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
 
   return (
     <main className={styles.narrow} data-ui="LoginPage">
-      <h1 className={styles.title}>{t("heading")}</h1>
+      <h1 className={styles.title}>{t("heading", { site: brand.name })}</h1>
       {passwordReset && (
         <p className={styles.success} data-ui="LoginPage.passwordResetStatus" style={{ marginBottom: 16 }}>
           {t("passwordResetDone")}

@@ -7,6 +7,7 @@ import { prisma } from "@/lib/db";
 import { emailColumns, emailWhere, openOptionalEmail, withEmail } from "@/lib/emails";
 import { isMailConfigured, sendMail } from "@/lib/mail";
 import { emailChangeConfirmMail, emailChangeInUseMail, emailChangedNoticeMail } from "@/lib/mail-templates";
+import { mailTo } from "@/lib/mail-to";
 import { getPublicUrl } from "@/lib/site-url";
 import { normalizeEmail } from "./session";
 
@@ -45,7 +46,7 @@ export async function startEmailChange(
   if (taken) {
     // Told to the new address only, in the site's language (whoever owns it
     // may have no account here… or a different one).
-    await sendMail({ to: email, ...emailChangeInUseMail(await siteDefaultLocale()) });
+    await sendMail({ to: email, ...emailChangeInUseMail(await mailTo(await siteDefaultLocale())) });
     return "sent";
   }
 
@@ -66,7 +67,7 @@ export async function startEmailChange(
   ]);
   await sendMail({
     to: email,
-    ...emailChangeConfirmMail(await userLocale(user.id), {
+    ...emailChangeConfirmMail(await mailTo(await userLocale(user.id)), {
       link: `${await getPublicUrl()}/email-change/${token}`,
       ttlMinutes: EMAIL_CHANGE_TTL_MINUTES,
     }),
@@ -108,7 +109,7 @@ export async function changeEmailWithoutConfirmation(
   );
   if (user.email && (await isMailConfigured())) {
     try {
-      await sendMail({ to: user.email, ...emailChangedNoticeMail(await userLocale(user.id), { newEmail: email }) });
+      await sendMail({ to: user.email, ...emailChangedNoticeMail(await mailTo(await userLocale(user.id)), { newEmail: email }) });
     } catch (err) {
       console.error("[account] telling the old address about the change failed", err);
     }
@@ -178,7 +179,7 @@ export async function completeEmailChange(token: string): Promise<CompleteEmailC
     try {
       await sendMail({
         to: request.currentEmail,
-        ...emailChangedNoticeMail(await userLocale(request.userId), { newEmail: request.newEmail }),
+        ...emailChangedNoticeMail(await mailTo(await userLocale(request.userId)), { newEmail: request.newEmail }),
       });
     } catch (err) {
       console.error("[account] telling the old address about the change failed", err);

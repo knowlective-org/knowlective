@@ -10,13 +10,25 @@ import { translatorFor } from "@/i18n/translator";
 
 type Mail = { subject: string; text: string };
 
+// Who an email is for: their language, and the site's name as the texts
+// call it ({site}: the name set in Admin → Overview, "knowlective" until
+// then). Made by mailTo() (lib/mail-to.ts).
+export type MailTo = { locale: AppLocale; site: string };
+
+// The recipient's translator, with {site} filled in for every text (keys
+// as plain strings: the translator's own key type is too large to wrap).
+function mailT(to: MailTo): (key: string, values?: Record<string, string | number>) => string {
+  const t = translatorFor(to.locale) as unknown as (key: string, values?: Record<string, string | number>) => string;
+  return (key, values) => t(key, { site: to.site, ...values });
+}
+
 function duration(locale: AppLocale, minutes: number): string {
   const t = translatorFor(locale);
   return formatDuration((unit, values) => t(`duration.${unit}`, values), minutes);
 }
 
 export function invitationMail(
-  locale: AppLocale,
+  to: MailTo,
   input: {
     link: string;
     // null: invited by an admin signed in with the master password.
@@ -26,7 +38,7 @@ export function invitationMail(
     ttlDays: number;
   },
 ): Mail {
-  const t = translatorFor(locale);
+  const t = mailT(to);
   return {
     subject: t("mail.invitation.subject"),
     text: [
@@ -41,15 +53,15 @@ export function invitationMail(
       t("mail.invitation.open"),
       input.link,
       "",
-      t("mail.invitation.expires", { duration: duration(locale, input.ttlDays * 24 * 60) }),
+      t("mail.invitation.expires", { duration: duration(to.locale, input.ttlDays * 24 * 60) }),
       t("mail.invitation.ignore"),
     ].join("\n"),
   };
 }
 
 // /signup: confirms the address and opens the registration page.
-export function signupMail(locale: AppLocale, input: { link: string; ttlHours: number }): Mail {
-  const t = translatorFor(locale);
+export function signupMail(to: MailTo, input: { link: string; ttlHours: number }): Mail {
+  const t = mailT(to);
   return {
     subject: t("mail.signup.subject"),
     text: [
@@ -58,7 +70,7 @@ export function signupMail(locale: AppLocale, input: { link: string; ttlHours: n
       t("mail.signup.open"),
       input.link,
       "",
-      t("mail.signup.expires", { duration: duration(locale, input.ttlHours * 60) }),
+      t("mail.signup.expires", { duration: duration(to.locale, input.ttlHours * 60) }),
       t("mail.signup.ignore"),
     ].join("\n"),
   };
@@ -66,8 +78,8 @@ export function signupMail(locale: AppLocale, input: { link: string; ttlHours: n
 
 // /signup for an address that already has an account. Sent instead of a
 // registration link, so the form itself never reveals who is registered.
-export function alreadyRegisteredMail(locale: AppLocale, input: { loginLink: string }): Mail {
-  const t = translatorFor(locale);
+export function alreadyRegisteredMail(to: MailTo, input: { loginLink: string }): Mail {
+  const t = mailT(to);
   return {
     subject: t("mail.alreadyRegistered.subject"),
     text: [
@@ -84,10 +96,10 @@ export function alreadyRegisteredMail(locale: AppLocale, input: { loginLink: str
 
 // /forgot-password, or a link a site admin chose to mail from /admin/users.
 export function passwordResetMail(
-  locale: AppLocale,
+  to: MailTo,
   input: { link: string; ttlMinutes: number; byAdmin: boolean },
 ): Mail {
-  const t = translatorFor(locale);
+  const t = mailT(to);
   return {
     subject: t("mail.passwordReset.subject"),
     text: [
@@ -96,15 +108,15 @@ export function passwordResetMail(
       t("mail.passwordReset.open"),
       input.link,
       "",
-      t("mail.passwordReset.expires", { duration: duration(locale, input.ttlMinutes) }),
+      t("mail.passwordReset.expires", { duration: duration(to.locale, input.ttlMinutes) }),
       t("mail.passwordReset.ignore"),
     ].join("\n"),
   };
 }
 
 // A one-time code confirming it's the user (issuing an API key), in their language.
-export function emailCodeMail(locale: AppLocale, input: { code: string; ttlMinutes: number }): Mail {
-  const t = translatorFor(locale);
+export function emailCodeMail(to: MailTo, input: { code: string; ttlMinutes: number }): Mail {
+  const t = mailT(to);
   return {
     subject: t("mail.emailCode.subject", { code: input.code }),
     text: [
@@ -112,15 +124,15 @@ export function emailCodeMail(locale: AppLocale, input: { code: string; ttlMinut
       "",
       input.code,
       "",
-      t("mail.emailCode.expires", { duration: duration(locale, input.ttlMinutes) }),
+      t("mail.emailCode.expires", { duration: duration(to.locale, input.ttlMinutes) }),
       t("mail.emailCode.ignore"),
     ].join("\n"),
   };
 }
 
 // The link confirming a new email address, sent to that address.
-export function emailChangeConfirmMail(locale: AppLocale, input: { link: string; ttlMinutes: number }): Mail {
-  const t = translatorFor(locale);
+export function emailChangeConfirmMail(to: MailTo, input: { link: string; ttlMinutes: number }): Mail {
+  const t = mailT(to);
   return {
     subject: t("mail.emailChange.subject"),
     text: [
@@ -129,7 +141,7 @@ export function emailChangeConfirmMail(locale: AppLocale, input: { link: string;
       t("mail.emailChange.open"),
       input.link,
       "",
-      t("mail.emailChange.expires", { duration: duration(locale, input.ttlMinutes) }),
+      t("mail.emailChange.expires", { duration: duration(to.locale, input.ttlMinutes) }),
       t("mail.emailChange.ignore"),
     ].join("\n"),
   };
@@ -137,8 +149,8 @@ export function emailChangeConfirmMail(locale: AppLocale, input: { link: string;
 
 // A change of address asked for from the admin console: the code the user
 // enters on their account screen, sent to the new address.
-export function adminEmailChangeCodeMail(locale: AppLocale, input: { code: string; ttlHours: number; accountUrl: string }): Mail {
-  const t = translatorFor(locale);
+export function adminEmailChangeCodeMail(to: MailTo, input: { code: string; ttlHours: number; accountUrl: string }): Mail {
+  const t = mailT(to);
   return {
     subject: t("mail.adminEmailChange.subject", { code: input.code }),
     text: [
@@ -149,21 +161,21 @@ export function adminEmailChangeCodeMail(locale: AppLocale, input: { code: strin
       t("mail.adminEmailChange.where"),
       input.accountUrl,
       "",
-      t("mail.adminEmailChange.expires", { duration: duration(locale, input.ttlHours * 60) }),
+      t("mail.adminEmailChange.expires", { duration: duration(to.locale, input.ttlHours * 60) }),
       t("mail.adminEmailChange.ignore"),
     ].join("\n"),
   };
 }
 
 // To a new address that already belongs to an account here: it can't be used.
-export function emailChangeInUseMail(locale: AppLocale): Mail {
-  const t = translatorFor(locale);
+export function emailChangeInUseMail(to: MailTo): Mail {
+  const t = mailT(to);
   return { subject: t("mail.emailChange.subject"), text: [t("mail.emailChange.inUse"), "", t("mail.emailChange.ignore")].join("\n") };
 }
 
 // To the old address, once the change is made.
-export function emailChangedNoticeMail(locale: AppLocale, input: { newEmail: string }): Mail {
-  const t = translatorFor(locale);
+export function emailChangedNoticeMail(to: MailTo, input: { newEmail: string }): Mail {
+  const t = mailT(to);
   return {
     subject: t("mail.emailChanged.subject"),
     text: [t("mail.emailChanged.body", { email: input.newEmail }), "", t("mail.emailChanged.notYou")].join("\n"),
@@ -172,7 +184,7 @@ export function emailChangedNoticeMail(locale: AppLocale, input: { newEmail: str
 
 // The admin console's test email (overview → mail settings), in the
 // sending admin's language.
-export function testMail(locale: AppLocale): Mail {
-  const t = translatorFor(locale);
+export function testMail(to: MailTo): Mail {
+  const t = mailT(to);
   return { subject: t("mail.test.subject"), text: [t("mail.test.body"), t("mail.test.works")].join("\n") };
 }

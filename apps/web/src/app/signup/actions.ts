@@ -14,6 +14,7 @@ import {
 } from "@/lib/auth/signup";
 import { sendMail } from "@/lib/mail";
 import { alreadyRegisteredMail, signupMail } from "@/lib/mail-templates";
+import { mailTo } from "@/lib/mail-to";
 import { getRequestContext } from "@/lib/request";
 import { getPublicUrl } from "@/lib/site-url";
 
@@ -52,9 +53,9 @@ export async function requestSignup(_prev: SignupState, formData: FormData): Pro
       to: email,
       ...(existing
         ? // In the account's language.
-          alreadyRegisteredMail(await userLocale(existing.id), { loginLink: `${base}/login` })
+          alreadyRegisteredMail(await mailTo(await userLocale(existing.id)), { loginLink: `${base}/login` })
         : // In the language of the page they signed up from.
-          signupMail(await getLocale(), { link: `${base}/invite/${token}`, ttlHours: SIGNUP_TTL_HOURS })),
+          signupMail(await mailTo(await getLocale()), { link: `${base}/invite/${token}`, ttlHours: SIGNUP_TTL_HOURS })),
     });
   } catch (err) {
     console.error("[signup] sending the mail failed", err);

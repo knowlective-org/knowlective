@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { MIN_PASSWORD_LENGTH, isSetupComplete } from "shared";
 import { prisma } from "@/lib/db";
+import { getBrand } from "@/lib/brand";
 import { findValidInvitation } from "@/lib/auth/invitations";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getSignupSettings, isDomainAllowed } from "@/lib/auth/signup";
@@ -67,7 +68,7 @@ export default async function InvitePage({ params }: PageProps<"/invite/[token]"
   }
   return (
     <main className={styles.narrow} data-ui="InvitePage">
-      <h1 className={styles.title}>{t("invite.heading")}</h1>
+      <h1 className={styles.title}>{t("invite.heading", { site: (await getBrand()).name })}</h1>
       <p className={styles.lead}>{description}</p>
       {user ? (
         <>

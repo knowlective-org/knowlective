@@ -108,7 +108,7 @@ export default {
     cannotMove: "Can't move the page",
   },
   home: {
-    welcome: "Welcome to knowlective",
+    welcome: "Welcome to {site}",
     emptyCanCreate: "There are no pages you can see yet. You can create one with \"+ New knowledge root\" on the left.",
     empty: "There are no pages you can see yet. They'll appear on the left once you're added to a group.",
   },

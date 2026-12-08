@@ -106,6 +106,10 @@ const ICONS = {
   grid: [{ d: "M5 5h.01M10 5h.01M15 5h.01M5 10h.01M10 10h.01M15 10h.01M5 15h.01M10 15h.01M15 15h.01", w: 2.6 }],
   fullscreen: [{ d: "M3 7.5V3h4.5M3 3l4.5 4.5M17 7.5V3h-4.5M17 3l-4.5 4.5M3 12.5V17h4.5M3 17l4.5-4.5M17 12.5V17h-4.5M17 17l-4.5-4.5" }],
   exitFullscreen: [{ d: "M7.5 3v4.5H3M7.5 7.5 3 3M12.5 3v4.5H17M12.5 7.5 17 3M7.5 17v-4.5H3M7.5 12.5 3 17M12.5 17v-4.5H17M12.5 12.5 17 17" }],
+  previous: [{ d: "M12.5 4 6.5 10l6 6" }],
+  next: [{ d: "M7.5 4l6 6-6 6" }],
+  close: [{ d: "M5 5l10 10M15 5 5 15" }],
+  openExternal: [{ d: "M11 3h6v6M17 3l-8 8M14 12v5H3V6h5" }],
 } satisfies Record<string, IconPath[]>;
 
 export type IconName = keyof typeof ICONS;

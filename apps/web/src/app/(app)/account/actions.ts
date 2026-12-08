@@ -16,6 +16,7 @@ import { parseFontScale } from "@/lib/font-scale";
 import { sendMail } from "@/lib/mail";
 import { MAX_SIDEBAR_CHILD_LIMIT } from "@/lib/sidebar-child-limit";
 import { passwordResetMail } from "@/lib/mail-templates";
+import { mailTo } from "@/lib/mail-to";
 import { getRequestContext } from "@/lib/request";
 import { getPublicUrl } from "@/lib/site-url";
 
@@ -44,7 +45,7 @@ export async function requestOwnPasswordReset(): Promise<OwnPasswordResetState> 
     // nothing to hide, and they should hear if the mail couldn't be sent.
     await sendMail({
       to: user.email,
-      ...passwordResetMail(await userLocale(user.id), { link, ttlMinutes: PASSWORD_RESET_TTL_MINUTES, byAdmin: false }),
+      ...passwordResetMail(await mailTo(await userLocale(user.id)), { link, ttlMinutes: PASSWORD_RESET_TTL_MINUTES, byAdmin: false }),
     });
   } catch (err) {
     console.error("[account] sending the password reset mail failed", err);

@@ -14,6 +14,7 @@ import { ADMIN_PASSWORD_RESET_TTL_HOURS, createPasswordReset } from "@/lib/auth/
 import { passwordLoginAllowed } from "@/lib/auth/oidc";
 import { sendMail } from "@/lib/mail";
 import { passwordResetMail } from "@/lib/mail-templates";
+import { mailTo } from "@/lib/mail-to";
 import { userLocale } from "@/i18n/locale";
 import { getPublicUrl } from "@/lib/site-url";
 import { disconnectUsers } from "@/lib/collab-events";
@@ -177,7 +178,7 @@ export async function issuePasswordReset(
   try {
     await sendMail({
       to: user.email,
-      ...passwordResetMail(await userLocale(userId), { link, ttlMinutes: ADMIN_PASSWORD_RESET_TTL_HOURS * 60, byAdmin: true }),
+      ...passwordResetMail(await mailTo(await userLocale(userId)), { link, ttlMinutes: ADMIN_PASSWORD_RESET_TTL_HOURS * 60, byAdmin: true }),
     });
     return { link, mailSentTo: user.email };
   } catch (err) {

@@ -65,6 +65,18 @@ const ja: MessageShape<typeof en> = {
     credentials: "URL にユーザー名やパスワードは含められません。",
     path: "パスやクエリを含まない URL を入力してください（例: https://knowlective.example.com）。",
   },
+  lightbox: {
+    label: "画像",
+    position: "{n, number} / {total, number}",
+    previous: "前の画像（←）",
+    next: "次の画像（→）",
+    zoomIn: "拡大（+）",
+    zoomOut: "縮小（-）",
+    zoomReset: "ウィンドウに合わせる（0）",
+    openOriginal: "新しいタブで開く",
+    download: "ダウンロード",
+    close: "閉じる（Esc）",
+  },
 };
 
 export default ja;

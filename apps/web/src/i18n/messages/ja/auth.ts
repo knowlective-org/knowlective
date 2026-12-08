@@ -4,7 +4,7 @@ import type { MessageShape } from "../en";
 const ja: MessageShape<typeof en> = {
   login: {
     title: "ログイン",
-    heading: "knowlective にログイン",
+    heading: "{site} にログイン",
     passwordResetDone: "パスワードを再設定しました。新しいパスワードでログインしてください。",
     ssoButton: "{provider}でログイン",
     ssoDefaultName: "シングルサインオン",
@@ -84,7 +84,7 @@ const ja: MessageShape<typeof en> = {
     signupHeading: "アカウント登録",
     alreadyLoggedIn: "すでに {name} としてログインしています。<link>トップへ</link>",
     signupLead: "表示名とパスワードを設定して、登録を完了してください。",
-    heading: "knowlective への招待",
+    heading: "{site} への招待",
     loggedInAs: "{name} としてログインしています。参加すると、招待のグループに追加されます（ロールは変わりません）。",
     existingAccount: "すでにアカウントをお持ちの場合は、<link>ログイン</link>してから、このリンクをもう一度開いてください。",
     register: "登録して参加する",
@@ -140,10 +140,10 @@ const ja: MessageShape<typeof en> = {
   },
   oauth: {
     title: "アプリの接続",
-    heading: "{app} を knowlective に接続しますか？",
+    heading: "{app} を {site} に接続しますか？",
     unnamed: "名前のないアプリ",
     intro: "{app} は、あなた（{user}）として動きます。あなたが開けるページで、あなたができることだけができます。",
-    unverified: "名前はアプリが名乗っているもので、knowlective では確かめられません。自分で接続を始めたときだけ続けてください。",
+    unverified: "名前はアプリが名乗っているもので、{site} では確かめられません。自分で接続を始めたときだけ続けてください。",
     returnsTo: "答えた後の戻り先: {target}",
     clientSite: "アプリのサイト: {site}",
     scope: "許可する操作",

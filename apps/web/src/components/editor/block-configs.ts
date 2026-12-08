@@ -40,6 +40,9 @@ export const BLOCK_CONFIGS = {
       // A linked view's page (lib/linked-views.ts): "" shows this page's own
       // child pages, LINKED_UNSET one not chosen yet, a page id that page's.
       source: { default: "" },
+      // The summary row (lib/child-table-summary.ts: JSON, what each column
+      // shows by its key), or "" for none.
+      summary: { default: "" },
     },
     content: "none",
   },
