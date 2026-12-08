@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/icons";
 import { createReactBlockSpec } from "@blocknote/react";
 import { resolveAppUrl } from "@/lib/base-path";
+import { ZOOM_STEPS, nextZoom } from "@/lib/zoom-steps";
 import { type PdfDocument, type PdfJs, loadPdfJs, pdfOptions } from "./pdf-loader";
 import styles from "./pdf-block.module.css";
 import { BLOCK_CONFIGS } from "./block-configs";
@@ -12,16 +13,9 @@ import { BLOCK_CONFIGS } from "./block-configs";
 // The tallest a page is drawn, so a portrait page doesn't fill the screen.
 const MAX_PAGE_HEIGHT = 480;
 
-// Full screen zoom, relative to the page fitted to the window.
-const ZOOM_STEPS = [0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3, 4];
 // Browsers refuse (or draw blank) canvases much larger than this many pixels
 // (Safari's limit), so a zoomed page is drawn at a lower density instead.
 const MAX_CANVAS_PIXELS = 16_000_000;
-
-function nextZoom(zoom: number, by: 1 | -1): number {
-  if (by > 0) return ZOOM_STEPS.find((z) => z > zoom + 1e-6) ?? zoom;
-  return [...ZOOM_STEPS].reverse().find((z) => z < zoom - 1e-6) ?? zoom;
-}
 
 // PDF: an attached PDF shown one page at a time. The document holds only the
 // file's URL (/api/files/<id>, which checks the viewer's access) and name;

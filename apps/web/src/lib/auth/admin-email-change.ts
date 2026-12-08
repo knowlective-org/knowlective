@@ -7,6 +7,7 @@ import { prisma } from "@/lib/db";
 import { emailColumns, emailWhere, openOptionalEmail, withEmail } from "@/lib/emails";
 import { isMailConfigured, sendMail } from "@/lib/mail";
 import { adminEmailChangeCodeMail, emailChangedNoticeMail } from "@/lib/mail-templates";
+import { mailTo } from "@/lib/mail-to";
 import { isValidEmail } from "./email-change";
 import { getPublicUrl } from "@/lib/site-url";
 import { normalizeEmail } from "./session";
@@ -34,7 +35,7 @@ const newCode = () => String(randomInt(0, 1_000_000)).padStart(6, "0");
 async function mailCode(userId: string, to: string, code: string) {
   await sendMail({
     to,
-    ...adminEmailChangeCodeMail(await userLocale(userId), {
+    ...adminEmailChangeCodeMail(await mailTo(await userLocale(userId)), {
       code,
       ttlHours: ADMIN_EMAIL_CHANGE_TTL_HOURS,
       accountUrl: `${await getPublicUrl()}/account`,
@@ -211,7 +212,7 @@ export async function confirmAdminEmailChange(
   );
   if (user.email) {
     try {
-      await sendMail({ to: user.email, ...emailChangedNoticeMail(await userLocale(user.id), { newEmail: email }) });
+      await sendMail({ to: user.email, ...emailChangedNoticeMail(await mailTo(await userLocale(user.id)), { newEmail: email }) });
     } catch (err) {
       console.error("[account] telling the old address about the change failed", err);
     }

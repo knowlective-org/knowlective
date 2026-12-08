@@ -68,4 +68,16 @@ export default {
     credentials: "The URL can't contain a user name or password.",
     path: "Enter a URL without a path or query (e.g. https://knowlective.example.com).",
   },
+  lightbox: {
+    label: "Image",
+    position: "{n, number} / {total, number}",
+    previous: "Previous image (←)",
+    next: "Next image (→)",
+    zoomIn: "Zoom in (+)",
+    zoomOut: "Zoom out (-)",
+    zoomReset: "Fit to the window (0)",
+    openOriginal: "Open in a new tab",
+    download: "Download",
+    close: "Close (Esc)",
+  },
 } as const;

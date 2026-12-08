@@ -53,6 +53,7 @@ import {
   sendMail,
 } from "@/lib/mail";
 import { invitationMail, testMail } from "@/lib/mail-templates";
+import { mailTo } from "@/lib/mail-to";
 import { getLocale } from "next-intl/server";
 import { siteDefaultLocale } from "@/i18n/locale";
 import { MAX_ALLOWED_EXTENSIONS, parseExtensions } from "@/lib/upload-types";
@@ -265,7 +266,7 @@ export async function issueInvitation(
     await sendMail({
       to: email,
       // Not known yet: the site default.
-      ...invitationMail(await siteDefaultLocale(), {
+      ...invitationMail(await mailTo(await siteDefaultLocale()), {
         link,
         inviterName: actor.userId ? actorLabel : null,
         siteRole: siteRole as SiteRole,
@@ -362,7 +363,7 @@ export async function sendTestMail(
   try {
     await sendMail({
       to: to.trim(),
-      ...testMail(await getLocale()),
+      ...testMail(await mailTo(await getLocale())),
     });
   } catch (err) {
     if (err instanceof MailNotConfiguredError) return { error: t("notConfigured") };

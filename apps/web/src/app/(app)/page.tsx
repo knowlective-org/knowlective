@@ -45,7 +45,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   return (
     <AppShell sidebar={<Sidebar {...sidebar} currentPageId={null} />}>
       <div style={{ padding: "0 54px" }} data-ui="EmptyHome">
-        <h1 className={styles.title}>{t("welcome")}</h1>
+        <h1 className={styles.title}>{t("welcome", { site: sidebar.brand.name })}</h1>
         <p className={styles.lead}>
           {sidebar.canCreateRoot
             ? t("emptyCanCreate")

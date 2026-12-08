@@ -58,6 +58,8 @@ import { BLOCK_CONFIGS } from "./block-configs";
 import { beginSaving } from "@/lib/saving-status";
 import { useFontScale } from "@/lib/use-font-scale";
 import { LinkedSource, LinkedUnsetNote, useLinkedPlaceholder, useLinkedView } from "./linked-view";
+import { SummaryRow } from "./child-table-summary-row";
+import { parseChildSummary, serializeChildSummary } from "@/lib/child-table-summary";
 
 // Child page table: one row per child page. Columns (and their values) live
 // in the database, shared by every table on the same page; this block only
@@ -85,6 +87,7 @@ export const childTableBlock = createReactBlockSpec(
         sort={parseSort(block.props.sort)}
         filter={block.props.filter}
         source={block.props.source}
+        summary={block.props.summary}
         editable={editor.isEditable}
         onChange={(props) => editor.updateBlock(block, { props })}
         onFilter={(filter) => {
@@ -135,6 +138,7 @@ function ChildTable({
   sort: savedSort,
   filter: savedFilter,
   source,
+  summary,
   editable,
   onChange,
   onFilter,
@@ -146,8 +150,9 @@ function ChildTable({
   sort: Sort;
   filter: string;
   source: string;
+  summary: string;
   editable: boolean;
-  onChange: (props: { title?: string; order?: string; hidden?: string; sort?: string; source?: string }) => void;
+  onChange: (props: { title?: string; order?: string; hidden?: string; sort?: string; source?: string; summary?: string }) => void;
   onFilter: (filter: string) => boolean;
 }) {
   const router = useRouter();
@@ -204,6 +209,13 @@ function ChildTable({
 
   const sorted = useMemo(() => (data ? sortRows(data, sort, format) : []), [data, sort, format]);
   const rows = useMemo(() => filterRows(sorted), [filterRows, sorted]);
+  // The summary row's specs (null: none), worked out from the rows shown.
+  const summarySpecs = useMemo(() => parseChildSummary(summary), [summary]);
+  const rowText = useCallback(
+    (row: ChildTableRow, key: string): string =>
+      !data ? "" : (BUILTIN_COLUMNS as readonly string[]).includes(key) ? builtinText(row, key as BuiltinColumn, data, format) : cellReader(row, data, format).text(key),
+    [data, format],
+  );
 
   // Cells selected like a spreadsheet (cell-range.ts), copied as a table of
   // what they show: an option's or a person's name, a date as YYYY-MM-DD, a
@@ -498,6 +510,16 @@ function ChildTable({
                   {label}
                 </label>
               ))}
+              <hr className={styles.menuSeparator} />
+              <label className={styles.check}>
+                <input
+                  type="checkbox"
+                  checked={summarySpecs !== null}
+                  onChange={() => onChange({ summary: summarySpecs ? "" : serializeChildSummary({}) })}
+                  data-ui="ChildTableBlock.summaryRowCheckbox"
+                />
+                {t("gridTable.summaryRow")}
+              </label>
             </Popover>
           )}
           {editable && canEditColumns && (
@@ -667,6 +689,17 @@ function ChildTable({
               ))}
               {newAt !== null && newAt >= rows.length && (
                 <InsertPageRow columns={visible.length} onCreate={(pageTitle) => createPage(pageTitle, rows.length)} onClose={() => setNewAt(null)} />
+              )}
+              {summarySpecs && (
+                <SummaryRow
+                  columns={[{ key: "title", label: t("childTable.title"), custom: null }, ...visible]}
+                  rangeColumns={filterable}
+                  specs={summarySpecs}
+                  rows={rows}
+                  text={rowText}
+                  editable={editable}
+                  onChange={(next) => onChange({ summary: serializeChildSummary(next) })}
+                />
               )}
             </div>
             {canCreate && (

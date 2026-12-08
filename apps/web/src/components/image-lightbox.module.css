@@ -1,0 +1,163 @@
+/* The image lightbox (image-lightbox.tsx): a modal <dialog> over the whole
+   window, the image on a dark backdrop with a bar of buttons above it. */
+
+.lightbox {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  color: var(--color-primary);
+  background: transparent;
+  border: 0;
+}
+
+.lightbox[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.lightbox::backdrop {
+  background: rgba(0, 0, 0, 0.82);
+}
+
+.bar {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin: 12px 12px 0;
+  padding: 4px 6px 4px 12px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+}
+
+.name {
+  overflow: hidden;
+  min-width: 0;
+  font-size: calc(14px * var(--font-scale));
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.position {
+  flex-shrink: 0;
+  font-size: calc(13px * var(--font-scale));
+  color: var(--color-muted);
+}
+
+.buttons {
+  display: flex;
+  flex-shrink: 0;
+  gap: 4px;
+  align-items: center;
+  margin-left: auto;
+}
+
+.button,
+.zoomButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0 4px;
+  font: inherit;
+  font-size: calc(13px * var(--font-scale));
+  color: inherit;
+  text-decoration: none;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.zoomButton {
+  min-width: 56px;
+  font-variant-numeric: tabular-nums;
+}
+
+.button:hover:not(:disabled),
+.zoomButton:hover {
+  background: var(--color-hover);
+}
+
+.button:disabled {
+  color: color-mix(in srgb, var(--color-muted) 55%, transparent);
+  cursor: default;
+}
+
+/* The image: `margin: auto` centres it while it fits without cutting off
+   its left or top when it's zoomed past the window (which centring the flex
+   box would); then it scrolls, and dragging moves it. */
+.frame {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  padding: 16px 56px;
+  overflow: auto;
+}
+
+.image {
+  display: block;
+  flex-shrink: 0;
+  max-width: none;
+  margin: auto;
+  background: var(--color-surface);
+  user-select: none;
+}
+
+.lightbox[data-zoomed] .frame {
+  cursor: grab;
+}
+
+.lightbox[data-zoomed] .frame:active {
+  cursor: grabbing;
+}
+
+.nav {
+  position: absolute;
+  top: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  color: var(--color-primary);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+
+/* At the first or last image: no way further. */
+.nav:disabled {
+  visibility: hidden;
+}
+
+.previous {
+  left: 8px;
+}
+
+.next {
+  right: 8px;
+}
+
+@media (max-width: 599px) {
+  .frame {
+    padding: 8px;
+  }
+
+  .nav {
+    top: auto;
+    bottom: 12px;
+    transform: none;
+  }
+}

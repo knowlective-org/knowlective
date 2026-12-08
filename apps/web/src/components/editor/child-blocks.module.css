@@ -518,3 +518,84 @@
     display: none;
   }
 }
+/* The child page table's summary row (child-table-summary-row.tsx): under
+   the rows, as the extended table's (globals.css .kn-grid-summary). */
+.menuSeparator {
+  width: 100%;
+  margin: 2px 0;
+  border: 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.summaryRow > .summaryCell {
+  border-top: 2px solid var(--color-border-strong);
+}
+
+.summaryCell {
+  display: table-cell;
+  padding: 0;
+  vertical-align: middle;
+  background: var(--color-hover);
+  border: 1px solid var(--color-border);
+}
+
+.summaryAnchor {
+  display: block;
+}
+
+.summaryButton,
+.summaryShown {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  justify-content: space-between;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 32px;
+  padding: 4px 8px;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: transparent;
+  border: 0;
+}
+
+.summaryButton {
+  cursor: pointer;
+}
+
+.summaryButton:hover,
+.summaryButton:focus-visible {
+  background: var(--color-selected);
+}
+
+.summaryFn {
+  overflow: hidden;
+  font-size: calc(11px * var(--font-scale));
+  color: var(--color-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.summaryValue {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.summaryMenu {
+  width: 280px;
+  font-size: calc(13px * var(--font-scale));
+}
+
+.summaryField {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+@media print {
+  .summaryButton {
+    cursor: auto;
+  }
+}

@@ -10,7 +10,7 @@ import { COLLAB_CLIENT_VERSION } from "../src/lib/collab-version";
 // record the new outline and version below.
 //   pnpm --filter web test:unit
 
-const RECORDED_VERSION = 19;
+const RECORDED_VERSION = 20;
 const RECORDED = [
   "mark backgroundColor(stringValue)",
   "mark bold()",
@@ -29,7 +29,7 @@ const RECORDED = [
   "node childBoard(filter,groupBy,sort,source,subGroupBy,title)",
   "node childCalendar(dateBy,endBy,filter,ganttRange,layout,source,title)",
   "node childPages(depth,sort,title)",
-  "node childTable(filter,hidden,order,sort,source,title)",
+  "node childTable(filter,hidden,order,sort,source,summary,title)",
   "node codeBlock(language,preview)",
   "node column(id,width)",
   "node columnList(id)",

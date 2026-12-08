@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { userLocale } from "@/i18n/locale";
 import { sendMail } from "@/lib/mail";
 import { emailCodeMail } from "@/lib/mail-templates";
+import { mailTo } from "@/lib/mail-to";
 import type { CurrentUser } from "./session";
 
 // One-time codes mailed to the signed-in user, to confirm it's them (issuing
@@ -40,7 +41,7 @@ export async function sendEmailCode(user: CurrentUser, purpose: EmailCodePurpose
   await prisma.emailCode.update({ where: { id: row.id }, data: { codeHash: hashCode(row.id, code) } });
   await sendMail({
     to: user.email,
-    ...emailCodeMail(await userLocale(user.id), { code, ttlMinutes: CODE_TTL_MINUTES }),
+    ...emailCodeMail(await mailTo(await userLocale(user.id)), { code, ttlMinutes: CODE_TTL_MINUTES }),
   });
   return "sent";
 }

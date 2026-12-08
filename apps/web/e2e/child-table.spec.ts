@@ -486,3 +486,74 @@ test("a table pasted into the child page table fills its cells; one value fills 
   await expect(page.getByTestId("ChildTableBlock.row").locator('input[type="date"]').nth(1)).toHaveValue("2026-12-02");
   await trashOpenPage(page);
 });
+
+test("a summary row adds up the rows shown, column by column, and stays with the table", async ({ page }) => {
+  await tableWithColumn(page, "E2E 子ページテーブルの集計行", "金額", "TEXT");
+  const rows = page.getByTestId("ChildTableBlock.row");
+  for (const name of ["二つ目", "三つ目"]) {
+    await page.getByTestId("ChildTableBlock.newPageButton").click();
+    await page.getByTestId("ChildTableBlock.newPageInput").fill(name);
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Escape");
+  }
+  await expect(rows).toHaveCount(3);
+  // The amounts, pasted as a column.
+  await page.locator('[data-ui="ChildTableBlock.cell"][data-r="0"][data-c="1"]').evaluate((cell) => {
+    const target = cell.querySelector<HTMLElement>("input, textarea") ?? (cell as HTMLElement);
+    target.focus();
+    const transfer = new DataTransfer();
+    transfer.setData("text/html", "<table><tr><td>1,200</td></tr><tr><td>300</td></tr><tr><td>abc</td></tr></table>");
+    transfer.setData("text/plain", "1,200\n300\nabc");
+    target.dispatchEvent(new ClipboardEvent("paste", { clipboardData: transfer, bubbles: true, cancelable: true }));
+  });
+  await expect(rows.nth(1).locator("input").first()).toHaveValue("300");
+
+  // Turned on under "Columns shown".
+  const summaryRow = page.getByTestId("ChildTableBlock.summaryRow");
+  await expect(summaryRow).toHaveCount(0);
+  await page.getByTestId("ChildTableBlock.columnsMenu").click();
+  await page.getByTestId("ChildTableBlock.summaryRowCheckbox").check();
+  await page.keyboard.press("Escape");
+  await expect(summaryRow).toBeVisible();
+  const cells = summaryRow.getByTestId("ChildTableBlock.summaryCell");
+  await expect(cells.first()).toContainText("集計");
+
+  const choose = async (col: number, fn: string, criteria?: string) => {
+    await cells.nth(col).getByTestId("ChildTableBlock.summaryButton").click();
+    const menu = page.getByTestId("ChildTableBlock.summaryMenu");
+    await menu.getByTestId("ChildTableBlock.summaryFunctionSelect").selectOption(fn);
+    if (criteria !== undefined) await menu.getByTestId("ChildTableBlock.summaryCriteriaInput").fill(criteria);
+    await menu.getByTestId("ChildTableBlock.summaryApplyButton").click();
+    await expect(menu).toHaveCount(0);
+  };
+  // The amounts' sum (text that isn't a number left out), the titles' count.
+  await choose(1, "sum");
+  await expect(cells.nth(1).getByTestId("ChildTableBlock.summaryValue")).toHaveText("1,500");
+  await expect(cells.nth(1)).toContainText("合計");
+  await choose(0, "counta");
+  await expect(cells.nth(0).getByTestId("ChildTableBlock.summaryValue")).toHaveText("3");
+  await choose(1, "countif", ">=500");
+  await expect(cells.nth(1).getByTestId("ChildTableBlock.summaryValue")).toHaveText("1");
+  await expect(cells.nth(1)).toContainText(">=500");
+
+  // Kept in the block: there after a reload.
+  await page.reload();
+  await expect(cells.nth(1).getByTestId("ChildTableBlock.summaryValue")).toHaveText("1");
+  await expect(cells.nth(0).getByTestId("ChildTableBlock.summaryValue")).toHaveText("3");
+
+  // A filter's hidden rows aren't counted.
+  await page.getByTestId("ChildTableBlock.filterMenu").click();
+  await page.locator('[data-ui="FilterPanel.textInput"][data-key="title"]').fill("二つ目");
+  await page.keyboard.press("Escape");
+  await expect(rows).toHaveCount(1);
+  await expect(cells.nth(0).getByTestId("ChildTableBlock.summaryValue")).toHaveText("1");
+  await expect(cells.nth(1).getByTestId("ChildTableBlock.summaryValue")).toHaveText("0");
+
+  // Turned off: gone.
+  await page.getByTestId("ChildTableBlock.columnsMenu").click();
+  await page.getByTestId("ChildTableBlock.summaryRowCheckbox").uncheck();
+  await page.keyboard.press("Escape");
+  await expect(summaryRow).toHaveCount(0);
+  await expect(page.getByTestId("PageView.status")).toHaveCount(0);
+  await trashOpenPage(page);
+});

@@ -5,6 +5,8 @@ import {
   type ReactNode,
   type Ref,
   type TextareaHTMLAttributes,
+  createContext,
+  useContext,
   useEffect,
   useImperativeHandle,
   useLayoutEffect,
@@ -44,6 +46,7 @@ import { type ChatBlockNode, type ChatFormat, type ChatInline, applyChatFormat, 
 import { beginSaving } from "@/lib/saving-status";
 import { insideCodeFence, lineIndent } from "@/lib/auto-indent";
 import { showAlert, showConfirm } from "@/components/dialog";
+import { ImageLightbox, type LightboxImage } from "@/components/image-lightbox";
 import { useChildrenData, usePageEditor } from "./page-context";
 import { usePagePeople } from "./page-people";
 import styles from "./chat-block.module.css";
@@ -338,6 +341,12 @@ function Log({
   const ref = useRef<HTMLDivElement>(null);
   const last = data.messages.at(-1)?.id;
   const selection = useMessageSelection(ref, !!onQuote);
+  // The image open in the lightbox (a file's id): ← → go through the
+  // thread's images, oldest first.
+  const [viewing, setViewing] = useState<string | null>(null);
+  const images: LightboxImage[] = data.messages
+    .filter((m) => !m.deleted)
+    .flatMap((m) => m.files.filter((f) => f.image).map((f) => ({ id: f.id, url: resolveAppUrl(f.url), name: f.name })));
   // The newest message in view whenever one arrives.
   useLayoutEffect(() => {
     if (ref.current) ref.current.scrollTop = ref.current.scrollHeight;
@@ -365,40 +374,48 @@ function Log({
     onQuote(selection.text);
   };
   return (
-    <div className={styles.log} ref={ref} role="log" aria-label={t("label")} tabIndex={-1} data-ui="ChatBlock.log">
-      {selection && onQuote && (
-        <button
-          type="button"
-          ref={keepSelection}
-          className={selection.mine ? `${styles.quoteSelectionButton} ${styles.quoteSelectionButtonMine}` : styles.quoteSelectionButton}
-          style={{ top: selection.top, left: selection.left }}
-          title={t("quoteSelectionTitle")}
-          onClick={quoteSelection}
-          data-ui="ChatBlock.quoteSelectionButton"
-        >
-          <Icon name="quote" size={16} style={{ margin: 0 }} />
-          {t("quoteSelection")}
-        </button>
-      )}
-      {data.messages.map((m) => (
-        // Own messages can be changed while posting is allowed (the same access);
-        // a poll's text can't, but it can be closed.
-        <Message
-          key={m.id}
-          message={m}
-          editable={m.mine && data.canPost && !m.deleted}
-          editing={m.id === editingId}
-          canReact={!m.mine && data.canPost && !m.deleted}
-          canVote={data.canPost && !m.deleted}
-          onEdited={onEdited}
-          onEdit={() => onEdit(m.id)}
-          onReply={onReply && !m.deleted ? () => onReply({ id: m.id, author: m.author, excerpt: excerptOf(m) }) : undefined}
-          onShowQuoted={show}
-        />
-      ))}
-    </div>
+    <OpenImage.Provider value={setViewing}>
+      <div className={styles.log} ref={ref} role="log" aria-label={t("label")} tabIndex={-1} data-ui="ChatBlock.log">
+        {selection && onQuote && (
+          <button
+            type="button"
+            ref={keepSelection}
+            className={selection.mine ? `${styles.quoteSelectionButton} ${styles.quoteSelectionButtonMine}` : styles.quoteSelectionButton}
+            style={{ top: selection.top, left: selection.left }}
+            title={t("quoteSelectionTitle")}
+            onClick={quoteSelection}
+            data-ui="ChatBlock.quoteSelectionButton"
+          >
+            <Icon name="quote" size={16} style={{ margin: 0 }} />
+            {t("quoteSelection")}
+          </button>
+        )}
+        {data.messages.map((m) => (
+          // Own messages can be changed while posting is allowed (the same access);
+          // a poll's text can't, but it can be closed.
+          <Message
+            key={m.id}
+            message={m}
+            editable={m.mine && data.canPost && !m.deleted}
+            editing={m.id === editingId}
+            canReact={!m.mine && data.canPost && !m.deleted}
+            canVote={data.canPost && !m.deleted}
+            onEdited={onEdited}
+            onEdit={() => onEdit(m.id)}
+            onReply={onReply && !m.deleted ? () => onReply({ id: m.id, author: m.author, excerpt: excerptOf(m) }) : undefined}
+            onShowQuoted={show}
+          />
+        ))}
+        {viewing && images.some((i) => i.id === viewing) && (
+          <ImageLightbox images={images} current={viewing} onShow={setViewing} onClose={() => setViewing(null)} />
+        )}
+      </div>
+    </OpenImage.Provider>
   );
 }
+
+// Opens a message's image in the log's lightbox (Log).
+const OpenImage = createContext<((fileId: string) => void) | null>(null);
 
 // Text selected inside one message's bubble in the log (`ref`): which
 // message, the text, and where to show the "Quote" button (over the
@@ -480,11 +497,13 @@ function excerptOf(m: ChatMessageView): string {
   return (text || (m.files.length > 0 ? `📎 ${m.files.map((f) => f.name).join(", ")}` : "")).slice(0, 80);
 }
 
-// The files sent with a message: images as pictures (opened full size in a
+// The files sent with a message: images as pictures (opened in the log's
+// lightbox; a link to the file, so a middle or Ctrl/⌘ click still opens a
 // new tab), others as links that download them. Whoever can open the page
 // can open them (they're its attachments).
 function MessageFiles({ files }: { files: ChatFileView[] }) {
   const format = useFormatter();
+  const openImage = useContext(OpenImage);
   const size = (bytes: number) =>
     bytes >= 1024 * 1024
       ? `${format.number(bytes / (1024 * 1024), { maximumFractionDigits: 1 })} MB`
@@ -493,7 +512,20 @@ function MessageFiles({ files }: { files: ChatFileView[] }) {
     <div className={styles.files} data-ui="ChatBlock.files">
       {files.map((f) =>
         f.image ? (
-          <a key={f.id} href={resolveAppUrl(f.url)} target="_blank" rel="noopener noreferrer" className={styles.imageLink} data-ui="ChatBlock.imageLink" data-id={f.id}>
+          <a
+            key={f.id}
+            href={resolveAppUrl(f.url)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={styles.imageLink}
+            onClick={(e) => {
+              if (!openImage || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+              e.preventDefault();
+              openImage(f.id);
+            }}
+            data-ui="ChatBlock.imageLink"
+            data-id={f.id}
+          >
             {/* eslint-disable-next-line @next/next/no-img-element -- an attachment served by /api/files */}
             <img src={resolveAppUrl(f.url)} alt={f.name} className={styles.image} loading="lazy" />
           </a>

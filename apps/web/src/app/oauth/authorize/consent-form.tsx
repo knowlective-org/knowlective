@@ -15,6 +15,7 @@ export function ConsentForm({
   user,
   target,
   site,
+  siteName,
   write,
 }: {
   params: Record<string, string>;
@@ -22,6 +23,8 @@ export function ConsentForm({
   user: string;
   target: string;
   site: string | null;
+  // This site's own name (the brand); `site` is the app's.
+  siteName: string;
   write: boolean;
 }) {
   const t = useTranslations("oauth");
@@ -53,14 +56,14 @@ export function ConsentForm({
       }}
     >
       <h1 className={styles.title} data-ui="ConsentForm.heading">
-        {t("heading", { app })}
+        {t("heading", { app, site: siteName })}
       </h1>
       {Object.entries(params).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}
       <p>{t("intro", { app, user })}</p>
       <p className={styles.note} data-ui="ConsentForm.unverified">
-        {t("unverified")}
+        {t("unverified", { site: siteName })}
       </p>
       <p data-ui="ConsentForm.target">{t("returnsTo", { target })}</p>
       {site && (

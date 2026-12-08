@@ -13,6 +13,7 @@ import {
 } from "@/lib/auth/password-reset";
 import { isMailConfigured, sendMail } from "@/lib/mail";
 import { passwordResetMail } from "@/lib/mail-templates";
+import { mailTo } from "@/lib/mail-to";
 import { getRequestContext } from "@/lib/request";
 import { getPublicUrl } from "@/lib/site-url";
 
@@ -53,9 +54,8 @@ export async function requestPasswordReset(
     const link = `${await getPublicUrl()}/reset-password/${token}`;
     // In the account's language. Not waited for (see above).
     void userLocale(user.id)
-      .then((locale) =>
-        sendMail({ to: email, ...passwordResetMail(locale, { link, ttlMinutes: PASSWORD_RESET_TTL_MINUTES, byAdmin: false }) }),
-      )
+      .then(mailTo)
+      .then((to) => sendMail({ to: email, ...passwordResetMail(to, { link, ttlMinutes: PASSWORD_RESET_TTL_MINUTES, byAdmin: false }) }))
       .catch((err) => console.error("[forgot-password] sending the mail failed", err));
   }
   return { sentTo: email };

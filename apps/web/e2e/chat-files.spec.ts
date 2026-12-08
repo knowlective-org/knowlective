@@ -71,3 +71,66 @@ test("images and files can be sent in a chat, with or without text, and go when 
   await expect(page.getByTestId("PageView.status")).toHaveCount(0);
   await trashOpenPage(page);
 });
+
+test("a chat's image opens in a lightbox over the page: zoomed, ← → through the chat's images, closed with Esc, × or beside it", async ({ page, context }) => {
+  await createPage(page, "E2E チャットの画像を拡大");
+  await editorBody(page).click();
+  await page.keyboard.press("Control+End");
+  await page.keyboard.type("/チャット");
+  await page.getByRole("option", { name: /チャット/ }).first().click();
+  await expect(page.getByTestId("ChatBlock.empty")).toBeVisible();
+  await page.getByTestId("ChatBlock.fileInput").setInputFiles([
+    { name: "first.png", mimeType: "image/png", buffer: PNG },
+    { name: "second.png", mimeType: "image/png", buffer: PNG },
+  ]);
+  await expect(page.getByTestId("ChatBlock.pendingFile")).toHaveCount(2);
+  await expect(page.locator('[data-ui="ChatBlock.pendingFile"][aria-busy="true"]')).toHaveCount(0);
+  await page.getByTestId("ChatBlock.sendButton").click();
+  const images = page.getByTestId("ChatBlock.imageLink");
+  await expect(images).toHaveCount(2);
+
+  // A click opens the lightbox, not a new tab.
+  const tabs = context.pages().length;
+  await images.first().click();
+  const lightbox = page.getByTestId("ImageLightbox");
+  await expect(lightbox).toBeVisible();
+  expect(context.pages()).toHaveLength(tabs);
+  await expect(lightbox.getByTestId("ImageLightbox.name")).toHaveText("first.png");
+  await expect(lightbox.getByTestId("ImageLightbox.position")).toHaveText("1 / 2");
+  await expect(lightbox.getByTestId("ImageLightbox.image")).toHaveAttribute("alt", "first.png");
+  await expect(lightbox.getByTestId("ImageLightbox.previousButton")).toBeDisabled();
+
+  // ← → and the buttons go through the images.
+  await page.keyboard.press("ArrowRight");
+  await expect(lightbox.getByTestId("ImageLightbox.name")).toHaveText("second.png");
+  await expect(lightbox.getByTestId("ImageLightbox.position")).toHaveText("2 / 2");
+  await expect(lightbox.getByTestId("ImageLightbox.nextButton")).toBeDisabled();
+  await lightbox.getByTestId("ImageLightbox.previousButton").click();
+  await expect(lightbox.getByTestId("ImageLightbox.name")).toHaveText("first.png");
+
+  // Zoom: the buttons and + / 0.
+  await lightbox.getByTestId("ImageLightbox.zoomInButton").click();
+  await expect(lightbox.getByTestId("ImageLightbox.zoomStatus")).toHaveText("125%");
+  await page.keyboard.press("+");
+  await expect(lightbox.getByTestId("ImageLightbox.zoomStatus")).toHaveText("150%");
+  await page.keyboard.press("0");
+  await expect(lightbox.getByTestId("ImageLightbox.zoomStatus")).toHaveText("100%");
+  // The file itself is a link away.
+  await expect(lightbox.getByTestId("ImageLightbox.openLink")).toHaveAttribute("href", /\/api\/files\//);
+
+  // Closed with Esc, the × and a click beside the image.
+  await page.keyboard.press("Escape");
+  await expect(lightbox).toHaveCount(0);
+  await images.nth(1).click();
+  await expect(lightbox.getByTestId("ImageLightbox.name")).toHaveText("second.png");
+  await lightbox.getByTestId("ImageLightbox.closeButton").click();
+  await expect(lightbox).toHaveCount(0);
+  await images.first().click();
+  await expect(lightbox).toBeVisible();
+  await lightbox.getByTestId("ImageLightbox.frame").click({ position: { x: 5, y: 5 } });
+  await expect(lightbox).toHaveCount(0);
+  // Nothing went into the page.
+  await expect(editorBody(page).locator('[data-content-type="image"]')).toHaveCount(0);
+  await expect(page.getByTestId("PageView.status")).toHaveCount(0);
+  await trashOpenPage(page);
+});

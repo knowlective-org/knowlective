@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { isSetupComplete } from "shared";
 import { prisma } from "@/lib/db";
+import { getBrand } from "@/lib/brand";
 import { requireUser } from "@/lib/auth/session";
 import { userLabel } from "@/lib/audit";
 import { checkAuthorizeRequest } from "@/lib/oauth/authorize";
@@ -63,6 +64,7 @@ export default async function OAuthAuthorizePage({ searchParams }: PageProps<"/o
         user={userLabel(user)}
         target={redirectTarget(request.redirectUri)}
         site={site}
+        siteName={(await getBrand()).name}
         write={request.write}
       />
     </main>
