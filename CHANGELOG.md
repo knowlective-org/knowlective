@@ -25,6 +25,7 @@ Add each change under "Unreleased" as it's made. `pnpm release <version>` turns 
 
 ### Changed
 
+- The extended table's buttons are easier to see and to hit: the column's and the cell's menu buttons are larger, with drawn dots (no longer cut off above the first row), and the "+" on a table's borders is larger. Pointing at a cell's menu button marks the row and column its menu acts on (in the open menu, just the row or the column of the item pointed at); a column's button marks its column.
 - Emails name the site by its name (Admin → Overview), not "knowlective": the subject and text of invitations, registration, password reset, confirmation codes, address changes and the test email.
 - The headings of the login, invitation and app-connection (OAuth consent) screens, and the empty home screen, name the site by its name too.
 

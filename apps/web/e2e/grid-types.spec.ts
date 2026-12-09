@@ -231,7 +231,8 @@ test("cells selected by dragging take a pasted value, each as its column does", 
   const drag = async (from: number, to: number) => {
     const a = (await cells(page).nth(from).boundingBox())!;
     const b = (await cells(page).nth(to).boundingBox())!;
-    await page.mouse.move(a.x + 8, a.y + a.height - 4);
+    // Clear of the row's "+" at the line's left end.
+    await page.mouse.move(a.x + 24, a.y + a.height - 4);
     await page.mouse.down();
     await page.mouse.move(b.x + 12, b.y + b.height - 6, { steps: 8 });
     await page.mouse.up();
