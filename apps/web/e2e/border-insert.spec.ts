@@ -93,13 +93,15 @@ test("the + on the child page table's borders adds a page at that row, or a colu
   await expect(rows).toHaveCount(2);
 
   // A page between the two.
+  // The "+" is made again when the table reloads (the pages just added can
+  // arrive late), hidden until the pointer moves: point again and retry.
   const rowButton = page.getByTestId("ChildTableBlock.insertRowButton");
   await expect(async () => {
     await pointAtBottom(page, rows.nth(0));
     await expect(rowButton).toBeVisible({ timeout: 1000 });
+    await expect(rowButton).toHaveAttribute("data-at", "1", { timeout: 1000 });
+    await rowButton.click({ timeout: 2000 });
   }).toPass();
-  await expect(rowButton).toHaveAttribute("data-at", "1");
-  await rowButton.click();
   await page.getByTestId("ChildTableBlock.insertPageInput").fill("二つ目");
   await page.keyboard.press("Enter");
   await expect(rows).toHaveCount(3);
@@ -115,9 +117,9 @@ test("the + on the child page table's borders adds a page at that row, or a colu
   await expect(async () => {
     await pointAtRight(page, header.locator(":scope > *").first());
     await expect(columnButton).toBeVisible({ timeout: 1000 });
+    await expect(columnButton).toHaveAttribute("data-at", "0", { timeout: 1000 });
+    await columnButton.click({ timeout: 2000 });
   }).toPass();
-  await expect(columnButton).toHaveAttribute("data-at", "0");
-  await columnButton.click();
   await page.getByTestId("AddColumnForm.nameInput").fill("担当");
   await page.getByTestId("AddColumnForm.submitButton").click();
   await expect(header.locator(":scope > *").nth(1)).toContainText("担当");
