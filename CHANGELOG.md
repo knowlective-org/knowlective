@@ -10,6 +10,7 @@ Add each change under "Unreleased" as it's made. `pnpm release <version>` turns 
 
 ### Added
 
+- Callout block (slash menu "Callout"): a colored box with an emoji and a heading, holding any blocks (written in it as anywhere: Enter, lists, images, nesting). Three kinds — note, tip, warning — each with its default emoji and heading in the reader's language; the heading and the emoji (any emoji, searched by name) can be changed. The colors are made from the site's theme (the note takes the primary color's hue, the tip green, the warning amber), always readable (4.5:1). Exported as its emoji and heading in bold, then its blocks. Open editors need a reload (the editor version changes).
 - Child page tables: a summary row, turned on under "Columns shown". As in the extended table, each column can show a sum, an average, a count of numbers or of filled cells, the smallest or largest value, or COUNTIF / SUMIF with a condition written as in a spreadsheet (SUMIF's condition on any column). It's worked out from the rows shown (a filter's hidden rows left out) and is the same for everyone; editors choose it by clicking a column's cell in the row. Masked columns have none. Open pages need reloading once after the update (the editor version went up).
 - Chats (the chat block and a block's review thread): clicking an image sent in a message opens it over the page instead of in a new tab. It fits the window, zooms (the buttons, + / - / 0, Ctrl/⌘ + wheel; drag to move a zoomed image), goes through the chat's images with ← → or the arrows, and closes with Esc, the × or a click beside it. Its bar opens the file in a new tab or downloads it; a middle or Ctrl/⌘ click on the image still opens a new tab.
 - Pasting without formatting: Ctrl+Shift+V (⌘+Shift+V) in a page pastes the clipboard's text only, a paragraph per line, not read as HTML, Markdown or table data. Into an extended table's cell it stays in that cell (a typed column takes it as its value), and into a code block it's code as before.
@@ -25,6 +26,7 @@ Add each change under "Unreleased" as it's made. `pnpm release <version>` turns 
 
 ### Changed
 
+- In the sidebar's footer, one's own avatar and name open the account screen; the separate account icon is gone.
 - The extended table's buttons are easier to see and to hit: the column's and the cell's menu buttons are larger, with drawn dots (no longer cut off above the first row), and the "+" on a table's borders is larger. Pointing at a cell's menu button marks the row and column its menu acts on (in the open menu, just the row or the column of the item pointed at); a column's button marks its column.
 - Emails name the site by its name (Admin → Overview), not "knowlective": the subject and text of invitations, registration, password reset, confirmation codes, address changes and the test email.
 - The headings of the login, invitation and app-connection (OAuth consent) screens, and the empty home screen, name the site by its name too.

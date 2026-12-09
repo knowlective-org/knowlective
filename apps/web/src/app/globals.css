@@ -6,6 +6,16 @@
   --color-background: #fafaf8;
   --color-muted: #687280;
 
+  /* Callouts (components/editor/callout-block.tsx), made from the theme
+     (lib/callout-colors.ts, which the root layout writes over these; the
+     defaults are the default theme's, checked by test/callout-colors.test.ts). */
+  --color-callout-note-bg: #e0f7f7;
+  --color-callout-note-ink: #287070;
+  --color-callout-tip-bg: #e7f7e9;
+  --color-callout-tip-ink: #456f4e;
+  --color-callout-warning-bg: #fdefe0;
+  --color-callout-warning-ink: #7d5c35;
+
   /* Fixed for now. */
   --color-surface: #ffffff; /* popovers, menus, inputs */
   --color-on-primary: #ffffff; /* text on a primary-colored button */
@@ -156,6 +166,51 @@ a {
   .bn-root .kn-block-locked::after {
     top: -8px;
     transform: none;
+  }
+}
+
+/* A callout (callout-block.tsx): the box is BlockNote's block element, so it
+   holds the callout's header and the blocks nested under it. `> …` keeps a
+   callout's colors from reaching one nested in it. Its children line up with
+   the heading, without the nesting line. */
+.bn-block:has(> .bn-block-content[data-content-type="callout"]),
+.bn-block:has(> .react-renderer > .bn-block-content[data-content-type="callout"]) {
+  --kn-callout-bg: var(--color-callout-note-bg);
+  --kn-callout-ink: var(--color-callout-note-ink);
+  margin: 4px 0;
+  padding: 6px 12px 8px 8px;
+  background: var(--kn-callout-bg);
+  border-left: 4px solid var(--kn-callout-ink);
+  border-radius: 6px;
+}
+
+.bn-block:has(> .bn-block-content[data-content-type="callout"] [data-callout-kind="tip"]),
+.bn-block:has(> .react-renderer > .bn-block-content[data-content-type="callout"] [data-callout-kind="tip"]) {
+  --kn-callout-bg: var(--color-callout-tip-bg);
+  --kn-callout-ink: var(--color-callout-tip-ink);
+}
+
+.bn-block:has(> .bn-block-content[data-content-type="callout"] [data-callout-kind="warning"]),
+.bn-block:has(> .react-renderer > .bn-block-content[data-content-type="callout"] [data-callout-kind="warning"]) {
+  --kn-callout-bg: var(--color-callout-warning-bg);
+  --kn-callout-ink: var(--color-callout-warning-ink);
+}
+
+.bn-block:has(> .bn-block-content[data-content-type="callout"]) > .bn-block-group,
+.bn-block:has(> .react-renderer > .bn-block-content[data-content-type="callout"]) > .bn-block-group {
+  margin-left: calc(34px * var(--font-scale));
+}
+
+.bn-block:has(> .bn-block-content[data-content-type="callout"]) > .bn-block-group > .bn-block-outer::before,
+.bn-block:has(> .react-renderer > .bn-block-content[data-content-type="callout"]) > .bn-block-group > .bn-block-outer::before {
+  display: none;
+}
+
+@media print {
+  .bn-block:has(> .bn-block-content[data-content-type="callout"]),
+  .bn-block:has(> .react-renderer > .bn-block-content[data-content-type="callout"]) {
+    break-inside: avoid;
+    print-color-adjust: exact;
   }
 }
 

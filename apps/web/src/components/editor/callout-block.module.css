@@ -1,0 +1,184 @@
+/* The callout's header (emoji, heading, kind). The box itself, around the
+   header and the blocks nested under it, is drawn in globals.css (it's the
+   BlockNote block's element, outside this component). */
+.callout {
+  width: 100%;
+  color: var(--kn-callout-ink);
+}
+
+.header {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-height: calc(28px * var(--font-scale));
+}
+
+.emoji,
+.emojiButton {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: calc(28px * var(--font-scale));
+  height: calc(28px * var(--font-scale));
+  font-size: calc(18px * var(--font-scale));
+  line-height: 1;
+}
+
+.emojiButton {
+  padding: 0;
+  font-family: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.emojiButton:hover {
+  background: var(--color-hover);
+}
+
+.emojiButton:focus-visible {
+  outline: 2px solid var(--kn-callout-ink);
+}
+
+/* The heading: the kind's name until one is written (the placeholder looks
+   like a heading too, in the callout's color). */
+.title {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  font-weight: 700;
+}
+
+.title input,
+.title span {
+  min-width: 0;
+  font-size: calc(15px * var(--font-scale));
+  font-weight: 700;
+  color: var(--kn-callout-ink);
+}
+
+.title input::placeholder {
+  font-size: calc(15px * var(--font-scale));
+  font-weight: 700;
+  color: var(--kn-callout-ink);
+  opacity: 1;
+}
+
+.kind {
+  flex: none;
+  padding: 2px 4px;
+  font: inherit;
+  font-size: calc(12px * var(--font-scale));
+  color: var(--color-muted);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: 4px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.callout:hover .kind,
+.kind:focus-visible {
+  opacity: 1;
+}
+
+.addContent {
+  display: block;
+  margin: 2px 0 0 calc(34px * var(--font-scale));
+  padding: 2px 0;
+  font: inherit;
+  font-size: calc(13px * var(--font-scale));
+  color: var(--color-muted);
+  text-align: left;
+  background: transparent;
+  border: 0;
+  cursor: text;
+}
+
+.addContent:hover {
+  color: var(--kn-callout-ink);
+}
+
+/* The emoji picker, in the page's body. */
+.picker {
+  position: fixed;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 320px;
+  max-height: 360px;
+  padding: 8px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.14);
+}
+
+.search {
+  padding: 6px 8px;
+  font: inherit;
+  font-size: calc(13px * var(--font-scale));
+  border: 1px solid var(--color-border-strong);
+  border-radius: 6px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 2px;
+  overflow-y: auto;
+}
+
+.choice {
+  padding: 4px 0;
+  font-size: calc(20px * var(--font-scale));
+  line-height: 1.2;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.choice:hover,
+.choice:focus-visible,
+.choice[aria-selected="true"] {
+  background: var(--color-hover);
+  outline: none;
+}
+
+.choice[aria-selected="true"] {
+  box-shadow: inset 0 0 0 1px var(--color-border-strong);
+}
+
+.none {
+  margin: 4px;
+  font-size: calc(13px * var(--font-scale));
+  color: var(--color-muted);
+}
+
+.reset {
+  align-self: flex-start;
+  padding: 2px 4px;
+  font: inherit;
+  font-size: calc(12px * var(--font-scale));
+  color: var(--color-muted);
+  text-decoration: underline;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+@media print {
+  .kind,
+  .addContent,
+  .picker {
+    display: none !important;
+  }
+
+  .emojiButton {
+    cursor: auto;
+  }
+}

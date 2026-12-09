@@ -12,7 +12,7 @@ import { showAlert } from "./dialog";
 import { DocTree, type DocTreeNode } from "./doc-tree";
 import { PinnedPages } from "./pinned-pages";
 import { usePagePin } from "./use-page-pin";
-import { AccountIcon, AdminIcon, BellIcon, LoginIcon, LogoutIcon, TrashIcon } from "./sidebar-icons";
+import { AdminIcon, BellIcon, LoginIcon, LogoutIcon, TrashIcon } from "./sidebar-icons";
 import type { Brand as BrandSettings } from "@/lib/brand";
 import { Brand } from "./brand";
 import styles from "./sidebar.module.css";
@@ -257,10 +257,11 @@ export function Sidebar({
         </div>
       ) : (
       <div className={styles.footer}>
-        <span className={styles.user} title={userName} data-ui="Sidebar.user">
+        {/* One's own name opens the account screen. */}
+        <Link href="/account" className={styles.user} title={tr("account")} data-ui="Sidebar.accountLink">
           {userId && <Avatar userId={userId} name={userName} look={userAvatar} size={22} />}
           <span className={styles.userName}>{userName}</span>
-        </span>
+        </Link>
         <Link
           href="/notifications"
           className={styles.footerIcon}
@@ -274,9 +275,6 @@ export function Sidebar({
               {unreadNotifications > 99 ? "99+" : unreadNotifications}
             </span>
           )}
-        </Link>
-        <Link href="/account" className={styles.footerIcon} aria-label={tr("account")} title={tr("account")} data-ui="Sidebar.accountLink">
-          <AccountIcon />
         </Link>
         <Link href="/trash" className={styles.footerIcon} aria-label={tr("trash")} title={tr("trash")} data-ui="Sidebar.trashLink">
           <TrashIcon />

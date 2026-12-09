@@ -1,4 +1,5 @@
 import * as Y from "yjs";
+import { CALLOUT_KINDS, calloutEmoji } from "./callout";
 import { type BlockLock, lockedBlockIds } from "./block-locks";
 import { BODY_FIELD } from "./body-edit";
 import { CHECKED, type GridColumn, normalizeCheckbox, normalizeDate, normalizeNumber, parseColumns, selectedOptions, serializeColumns, shiftColumns } from "../components/editor/grid-types";
@@ -135,6 +136,11 @@ export const EDITABLE_PROPS: Record<string, Record<string, Check>> = {
   videoEmbed: { url: videoUrl },
   linkPreview: { url: httpOrEmpty, title: shortText(500), description: shortText(2000), image: httpOrEmpty, siteName: shortText(200) },
   chat: { title: TITLE },
+  callout: {
+    kind: oneOf(...CALLOUT_KINDS),
+    emoji: (v) => (v === "" || (typeof v === "string" && calloutEmoji(v) === v) ? v : INVALID),
+    title: TITLE,
+  },
   whiteboard: { pageId: idOrEmpty, focus: (v) => (v === "" ? v : typeof v === "string" && v.length <= 400_000 ? serializeFocus(parseFocus(v)) || INVALID : INVALID) },
   childPages: { title: TITLE, depth: (v) => (typeof v === "number" && Number.isInteger(v) && v >= 1 && v <= 10 ? v : INVALID), sort },
   childTable: { title: TITLE, sort, source: idOrEmpty },

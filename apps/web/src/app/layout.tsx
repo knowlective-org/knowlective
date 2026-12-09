@@ -13,6 +13,7 @@ import { siteFaviconHref } from "@/lib/site-favicon";
 import { getPublicUrl } from "@/lib/site-url";
 import { getTheme } from "@/lib/theme";
 import { themeCss } from "@/lib/theme-tokens";
+import { calloutCss } from "@/lib/callout-colors";
 import { RESTORE_SIDEBAR_SCRIPT } from "@/lib/sidebar-hidden";
 import "./globals.css";
 
@@ -82,7 +83,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     <html lang={locale} className={`${geistSans.variable} ${geistMono.variable} ${newsreader.variable} ${slideFont.variable}`} style={fontScale} data-ui="RootLayout" suppressHydrationWarning>
       <head>
         {/* Overrides the defaults in globals.css. Values are validated #rrggbb only. */}
-        <style id="knowlective-theme" dangerouslySetInnerHTML={{ __html: themeCss(theme) }} />
+        <style id="knowlective-theme" dangerouslySetInnerHTML={{ __html: themeCss(theme) + calloutCss(theme) }} />
         {/* The sidebar as it was left (hidden or not), before anything is drawn. */}
         <script dangerouslySetInnerHTML={{ __html: RESTORE_SIDEBAR_SCRIPT }} />
       </head>
