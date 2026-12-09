@@ -704,6 +704,25 @@ const gridExtension = createExtension(({ editor }) => ({
 
 // --- Controls ---------------------------------------------------------------
 
+// Three dots (the "more" mark) for the cell's and the column's buttons: drawn,
+// not the "⋯" character, which is too small to see or hit at the text's size.
+// `vertical` stands them on end.
+function dotsIcon(vertical = false): SVGSVGElement {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 20 20");
+  svg.setAttribute("aria-hidden", "true");
+  for (const at of [4, 10, 16]) {
+    const dot = document.createElementNS(ns, "circle");
+    dot.setAttribute(vertical ? "cy" : "cx", String(at));
+    dot.setAttribute(vertical ? "cx" : "cy", "10");
+    dot.setAttribute("r", "2.1");
+    dot.setAttribute("fill", "currentColor");
+    svg.append(dot);
+  }
+  return svg;
+}
+
 function button(label: string, ui: string, onClick: () => void, title?: string): HTMLButtonElement {
   const b = document.createElement("button");
   b.type = "button";
@@ -722,8 +741,61 @@ let openMenu: { close: () => void } | null = null;
 
 // A cell's menu, under its button (in the page's body: the table may scroll).
 // An item with `checked` is a setting turned on or off (✓ when on).
-type MenuItem = { label: string; ui: string; run: () => void; disabled?: boolean; checked?: boolean };
-function showCellMenu(anchor: HTMLElement, items: MenuItem[]) {
+// What a cell's menu item acts on, marked in the table while it's pointed at.
+type TargetKind = "row" | "column" | "both";
+type MenuItem = { label: string; ui: string; run: () => void; disabled?: boolean; checked?: boolean; target?: TargetKind };
+
+// The cells a cell's menu acts on, marked (markTarget()): one set at a time.
+let targetCells: HTMLElement[] = [];
+const TARGET_SIDES = ["top", "bottom", "left", "right"] as const;
+
+// Marks `cell`'s row, column or both (null: nothing), each as one outlined
+// band: the cells get the band's tint, and its edges where they are on them.
+// Only the cells' own attributes change (GridCellView ignores those), never
+// the rows' (ProseMirror would read that as an edit and draw them again).
+function markTarget(cell: HTMLElement | null, kind: TargetKind | null) {
+  for (const el of targetCells) {
+    el.classList.remove("kn-grid-target");
+    for (const side of TARGET_SIDES) el.style.removeProperty(`--kn-target-${side}`);
+  }
+  targetCells = [];
+  const row = cell?.parentElement;
+  const body = row?.parentElement;
+  if (!cell || !kind || !row || !body) return;
+  const cellsOf = (r: Element) => Array.from(r.children).filter((c): c is HTMLElement => c.classList.contains("kn-grid-cell"));
+  const sides = new Map<HTMLElement, Set<(typeof TARGET_SIDES)[number]>>();
+  const band = (cells: HTMLElement[], across: "row" | "column") => {
+    cells.forEach((el, i) => {
+      const set = sides.get(el) ?? new Set();
+      sides.set(el, set);
+      if (across === "row") {
+        set.add("top").add("bottom");
+        if (i === 0) set.add("left");
+        if (i === cells.length - 1) set.add("right");
+      } else {
+        set.add("left").add("right");
+        if (i === 0) set.add("top");
+        if (i === cells.length - 1) set.add("bottom");
+      }
+    });
+  };
+  const rowCells = cellsOf(row);
+  if (kind !== "column") band(rowCells, "row");
+  if (kind !== "row") {
+    const col = rowCells.indexOf(cell);
+    const rows = Array.from(body.children).filter((r) => r.classList.contains("kn-grid-row") && !r.classList.contains("kn-grid-row-hidden"));
+    band(rows.map((r) => cellsOf(r)[col]).filter((c): c is HTMLElement => !!c), "column");
+  }
+  for (const [el, set] of sides) {
+    el.classList.add("kn-grid-target");
+    for (const side of set) el.style.setProperty(`--kn-target-${side}`, "2px");
+    targetCells.push(el);
+  }
+}
+
+// `onTarget`: told what the menu acts on as it opens (`"both"`), as an item
+// with a `target` is pointed at, and null when the menu closes.
+function showCellMenu(anchor: HTMLElement, items: MenuItem[], onTarget?: (kind: TargetKind | null) => void) {
   openMenu?.close();
   const menu = document.createElement("div");
   menu.className = "kn-grid-menu";
@@ -738,8 +810,18 @@ function showCellMenu(anchor: HTMLElement, items: MenuItem[]) {
     b.setAttribute("role", checkable ? "menuitemcheckbox" : "menuitem");
     if (checkable) b.setAttribute("aria-checked", String(item.checked));
     b.disabled = !!item.disabled;
+    if (onTarget && item.target) {
+      const kind = item.target;
+      b.addEventListener("pointerenter", () => onTarget(kind));
+      b.addEventListener("pointerleave", () => onTarget("both"));
+      // From the keyboard only: the first item is focused as the menu opens.
+      b.addEventListener("focus", () => {
+        if (b.matches(":focus-visible")) onTarget(kind);
+      });
+    }
     menu.append(b);
   }
+  onTarget?.("both");
   const rect = anchor.getBoundingClientRect();
   menu.style.top = `${rect.bottom + 4}px`;
   menu.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - 240))}px`;
@@ -755,6 +837,7 @@ function showCellMenu(anchor: HTMLElement, items: MenuItem[]) {
   };
   function close() {
     menu.remove();
+    onTarget?.(null);
     document.removeEventListener("pointerdown", onPointer, true);
     document.removeEventListener("keydown", onKey, true);
     window.removeEventListener("scroll", close, true);
@@ -874,6 +957,7 @@ class GridTableView implements NodeView {
   private header: HTMLElement;
   private filter: GridFilterControls;
   private handle: HTMLElement | null = null;
+  private handleObserver: ResizeObserver | null = null;
   // The "+" on the borders, for editors (border-insert.ts).
   private insert: BorderInsert | null = null;
   // The summary row, under the rows (in the scrolling part, so its columns
@@ -912,6 +996,18 @@ class GridTableView implements NodeView {
     this.scroll.append(this.contentDOM, this.summaryRow);
     this.dom.append(this.scroll, this.filter.noMatch);
     if (editor.isEditable) this.insert = this.makeBorderInsert();
+    if (this.handle) {
+      // The ⋮⋮ level with the table's top edge, as other blocks' handles are
+      // with their first line: under the header and the filter's bar, which
+      // change height (the text's size, a filter set).
+      const handle = this.handle;
+      this.handleObserver = new ResizeObserver(() => {
+        handle.style.top = `${this.contentDOM.offsetTop}px`;
+      });
+      this.handleObserver.observe(this.header);
+      this.handleObserver.observe(this.filter.bar);
+      this.handleObserver.observe(this.dom);
+    }
     this.apply(node);
   }
 
@@ -1213,6 +1309,7 @@ class GridTableView implements NodeView {
   destroy() {
     this.filter.destroy();
     this.insert?.destroy();
+    this.handleObserver?.disconnect();
     cancelAnimationFrame(this.frame);
   }
 }
@@ -1309,16 +1406,38 @@ class GridCellView implements NodeView {
       if (!table) return;
       const { tablePos, row, col } = place;
       const view = this.view;
-      showCellMenu(menuButton, [
-        { label: text.insertRowAbove, ui: "GridTable.insertRowAboveItem", run: () => insertRow(view, tablePos, row), disabled: table.childCount >= MAX_GRID_ROWS },
-        { label: text.insertRowBelow, ui: "GridTable.insertRowBelowItem", run: () => insertRow(view, tablePos, row + 1), disabled: table.childCount >= MAX_GRID_ROWS },
-        { label: text.insertColumnLeft, ui: "GridTable.insertColumnLeftItem", run: () => insertColumn(view, tablePos, col), disabled: columnCount(table) >= MAX_GRID_COLUMNS },
-        { label: text.insertColumnRight, ui: "GridTable.insertColumnRightItem", run: () => insertColumn(view, tablePos, col + 1), disabled: columnCount(table) >= MAX_GRID_COLUMNS },
-        { label: text.deleteRow, ui: "GridTable.deleteRowItem", run: () => deleteRow(view, tablePos, row), disabled: table.childCount <= 1 },
-        { label: text.deleteColumn, ui: "GridTable.deleteColumnItem", run: () => deleteColumn(view, tablePos, col), disabled: columnCount(table) <= 1 },
-      ]);
+      menuOpen = true;
+      showCellMenu(
+        menuButton,
+        [
+          { label: text.insertRowAbove, ui: "GridTable.insertRowAboveItem", run: () => insertRow(view, tablePos, row), disabled: table.childCount >= MAX_GRID_ROWS, target: "row" },
+          { label: text.insertRowBelow, ui: "GridTable.insertRowBelowItem", run: () => insertRow(view, tablePos, row + 1), disabled: table.childCount >= MAX_GRID_ROWS, target: "row" },
+          { label: text.insertColumnLeft, ui: "GridTable.insertColumnLeftItem", run: () => insertColumn(view, tablePos, col), disabled: columnCount(table) >= MAX_GRID_COLUMNS, target: "column" },
+          { label: text.insertColumnRight, ui: "GridTable.insertColumnRightItem", run: () => insertColumn(view, tablePos, col + 1), disabled: columnCount(table) >= MAX_GRID_COLUMNS, target: "column" },
+          { label: text.deleteRow, ui: "GridTable.deleteRowItem", run: () => deleteRow(view, tablePos, row), disabled: table.childCount <= 1, target: "row" },
+          { label: text.deleteColumn, ui: "GridTable.deleteColumnItem", run: () => deleteColumn(view, tablePos, col), disabled: columnCount(table) <= 1, target: "column" },
+        ],
+        (kind) => {
+          if (kind === null) menuOpen = false;
+          markTarget(this.dom, kind);
+        },
+      );
     });
     menuButton.className = "kn-grid-cell-menu-button";
+    menuButton.replaceChildren(dotsIcon(true));
+    // Pointed at (or focused), it shows the row and column its menu acts on;
+    // the open menu keeps them shown, narrowed to what an item acts on.
+    let menuOpen = false;
+    const preview = (kind: TargetKind | null) => {
+      if (!menuOpen) markTarget(this.dom, kind);
+    };
+    menuButton.addEventListener("pointerenter", () => preview("both"));
+    menuButton.addEventListener("pointerleave", () => preview(null));
+    menuButton.addEventListener("focus", () => {
+      if (menuButton.matches(":focus-visible")) preview("both");
+    });
+    menuButton.addEventListener("blur", () => preview(null));
+    menuButton.title = text.cellMenu;
     menuButton.setAttribute("aria-label", text.cellMenu);
     menuButton.setAttribute("aria-haspopup", "menu");
 
@@ -1340,10 +1459,13 @@ class GridCellView implements NodeView {
     colButton.type = "button";
     colButton.className = "kn-grid-col-button";
     colButton.dataset.ui = "GridTable.columnButton";
-    colButton.textContent = "⋯";
+    colButton.append(dotsIcon());
     colButton.title = text.columnMenu;
     colButton.setAttribute("aria-label", text.columnMenu);
     colButton.setAttribute("aria-haspopup", "menu");
+    // Pointed at, it shows its column (its menu selects the column).
+    colButton.addEventListener("pointerenter", () => markTarget(this.dom, "column"));
+    colButton.addEventListener("pointerleave", () => markTarget(null, null));
     colButton.addEventListener("pointerdown", (event) => {
       if (event.button !== 0) return;
       event.preventDefault();

@@ -25,6 +25,7 @@ Add each change under "Unreleased" as it's made. `pnpm release <version>` turns 
 
 ### Changed
 
+- The extended table's buttons are easier to see and to hit: the column's and the cell's menu buttons are larger, with drawn dots (no longer cut off above the first row), and the "+" on a table's borders is larger. Pointing at a cell's menu button marks the row and column its menu acts on (in the open menu, just the row or the column of the item pointed at); a column's button marks its column.
 - Emails name the site by its name (Admin → Overview), not "knowlective": the subject and text of invitations, registration, password reset, confirmation codes, address changes and the test email.
 - The headings of the login, invitation and app-connection (OAuth consent) screens, and the empty home screen, name the site by its name too.
 
@@ -35,6 +36,7 @@ Add each change under "Unreleased" as it's made. `pnpm release <version>` turns 
 
 ### Fixed
 
+- An extended table's ⋮⋮ is level with the table's top edge, as other blocks' handles are with their first line (it was at the top of the header above the table, well above the table itself).
 - The headings on the right of a page: the one marked as being read could stay on a heading in a closed toggle wherever the page was scrolled (a heading out of view counted as at the top of the window). Headings in a closed toggle are now passed over, and opening or closing a toggle updates the mark.
 - Japanese input in the editor (the body and table cells): Backspace while composing committed the kana typed so far ("かん" of "かんじ") instead of taking back the last one and going on composing. Seen in Chrome and Edge.
 - Lists in the admin console and the account screen (users, invitations, knowledge roots, group members, API keys, passkeys, connected apps, the trash and others): the cells are centered vertically. The text sat at the top of each row, out of line with the row's avatar and buttons. The audit log and the claims of a single sign-on test, whose text wraps over several lines, stay top-aligned.

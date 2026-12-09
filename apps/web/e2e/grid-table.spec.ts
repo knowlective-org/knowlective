@@ -89,9 +89,10 @@ test.describe("Extended table", () => {
     const handle = cells(page).nth(0).getByTestId("GridTable.resizeHandle");
     const box = (await handle.boundingBox())!;
     const before = (await cells(page).nth(0).boundingBox())!.width;
-    await page.mouse.move(box.x + box.width / 2, box.y + 10);
+    // Halfway down: the column's "+" is at the line's top end.
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
-    await page.mouse.move(box.x + 100, box.y + 10, { steps: 8 });
+    await page.mouse.move(box.x + 100, box.y + box.height / 2, { steps: 8 });
     await page.mouse.up();
     await expect.poll(async () => (await cells(page).nth(0).boundingBox())!.width).toBeGreaterThan(before + 50);
 
@@ -408,5 +409,38 @@ test("a summary row adds up its columns: sums, counts and conditions (COUNTIF, S
   await page.getByTestId("GridTable.summaryRowItem").click();
   await expect(page.getByTestId("GridTable.summaryRow")).toBeHidden();
   await expect(page.getByTestId("PageView.status")).toHaveCount(0);
+  await trashOpenPage(page);
+});
+
+test("a cell's menu button shows the row and column its menu acts on, narrowed to what an item acts on", async ({ page }) => {
+  await createPage(page, "E2E 拡張テーブルの対象");
+  await insertGridTable(page);
+  const marked = page.locator('[data-ui="GridTable"] .kn-grid-target');
+  await expect(marked).toHaveCount(0);
+
+  // The middle cell (row 2, column 2) of the 3×3 table: its row and column.
+  await cells(page).nth(4).hover();
+  const button = cells(page).nth(4).getByTestId("GridTable.cellMenuButton");
+  await button.hover();
+  await expect(marked).toHaveCount(5);
+
+  // In the open menu, a row's item marks the row, a column's the column.
+  await button.click();
+  await page.getByTestId("GridTable.insertRowAboveItem").hover();
+  await expect(marked).toHaveCount(3);
+  for (const i of [3, 4, 5]) await expect(cells(page).nth(i)).toHaveClass(/kn-grid-target/);
+  await page.getByTestId("GridTable.deleteColumnItem").hover();
+  await expect(marked).toHaveCount(3);
+  for (const i of [1, 4, 7]) await expect(cells(page).nth(i)).toHaveClass(/kn-grid-target/);
+
+  // Gone once the menu has done its work.
+  await page.getByTestId("GridTable.insertRowBelowItem").click();
+  await expect(cells(page)).toHaveCount(12);
+  await expect(marked).toHaveCount(0);
+
+  // A column's button marks its column.
+  await cells(page).nth(1).hover();
+  await cells(page).nth(1).getByTestId("GridTable.columnButton").hover();
+  await expect(marked).toHaveCount(4);
   await trashOpenPage(page);
 });
