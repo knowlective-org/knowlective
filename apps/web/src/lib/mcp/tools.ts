@@ -72,7 +72,9 @@ const pageId = z.string().min(1).max(64).describe("The page's id");
 const markdown = z
   .string()
   .max(MAX_MARKDOWN_BYTES)
-  .describe("Markdown. \"## \" is a level-2 heading (\"# \" becomes one too: the title is the page's only H1); \"- [ ] \" makes a TODO; ```mermaid makes a diagram.");
+  .describe(
+    "Markdown. \"## \" is a level-2 heading (\"# \" becomes one too: the title is the page's only H1); \"- [ ] \" makes a TODO; ```mermaid makes a diagram; a quote starting \"> [!NOTE]\", \"> [!TIP]\" or \"> [!WARNING]\" makes a callout (text after the marker is its heading; the quote's other lines are its content, as Markdown).",
+  );
 
 const snippet = (parts: SnippetPart[] | null) => (parts ? parts.map((p) => (p.hit ? `**${p.text}**` : p.text)).join("") : null);
 
@@ -255,7 +257,7 @@ export function registerTools(server: McpServer, caller: McpCaller) {
     {
       title: "Read a page",
       description:
-        "A page's title and content: a document as Markdown (child page views as links, attachments as links that need a login), a whiteboard as its items. Also its chats (for get_chat) and its child pages.",
+        "A page's title and content: a document as Markdown (child page views as links, attachments as links that need a login, callouts as \"> [!NOTE] heading\" quotes), a whiteboard as its items. Also its chats (for get_chat) and its child pages.",
       inputSchema: z.object({ pageId }),
       annotations: readOnly,
     },
