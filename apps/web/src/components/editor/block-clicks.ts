@@ -23,6 +23,8 @@ export const SELF_HANDLED_BLOCKS = new Set([
   "whiteboard",
   "toc",
   "maskedText",
+  // Its header only (emoji, heading, kind): the blocks in the box are its children.
+  "callout",
 ]);
 
 // The content of such a block the event is in, or null.

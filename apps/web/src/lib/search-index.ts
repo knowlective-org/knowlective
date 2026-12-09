@@ -100,8 +100,9 @@ export function documentText(doc: Y.Doc): string {
       const code = node.getAttribute("code") as unknown;
       if (typeof code === "string") line += code.replace(/\s+/g, " ");
     }
-    // A chat block is found by its title (its messages are added apart).
-    if (node instanceof Y.XmlElement && node.nodeName === "chat") {
+    // A chat block is found by its title (its messages are added apart), a
+    // callout by its heading (what's in it is its child blocks).
+    if (node instanceof Y.XmlElement && (node.nodeName === "chat" || node.nodeName === "callout")) {
       const title = node.getAttribute("title") as unknown;
       if (typeof title === "string" && title) line += `${title.replace(/\s+/g, " ")} `;
     }

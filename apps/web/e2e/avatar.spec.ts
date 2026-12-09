@@ -16,7 +16,7 @@ test("a picture set on the account screen is shown by the name, to people logged
   try {
     // None yet: the first character of the name.
     await openPage(page, HOME_PAGE_ID);
-    const own = page.getByTestId("Sidebar.user").getByTestId("Avatar");
+    const own = page.getByTestId("Sidebar.accountLink").getByTestId("Avatar");
     await expect(own).toHaveAttribute("data-initial", ACCOUNTS.editor.name.trim()[0]);
 
     await page.goto("account");
@@ -28,7 +28,7 @@ test("a picture set on the account screen is shown by the name, to people logged
     await section.getByTestId("AvatarSection.fileInput").setInputFiles({ name: "me.png", mimeType: "image/png", buffer: PNG });
     await expect(section.getByTestId("AvatarSection.status")).toContainText("保存しました");
     await expect(section.getByTestId("Avatar").locator("img")).toHaveCount(1);
-    const img = page.getByTestId("Sidebar.user").getByTestId("Avatar").locator("img");
+    const img = page.getByTestId("Sidebar.accountLink").getByTestId("Avatar").locator("img");
     await expect(img).toHaveCount(1);
     const src = (await img.getAttribute("src"))!;
     expect(src).toMatch(new RegExp(`/api/users/${editorId}/avatar\\?v=\\d+$`));
@@ -54,7 +54,7 @@ test("a picture set on the account screen is shown by the name, to people logged
     // Removed: the initial again.
     await section.getByTestId("AvatarSection.removeButton").click();
     await expect(section.getByTestId("Avatar").locator("img")).toHaveCount(0);
-    await expect(page.getByTestId("Sidebar.user").getByTestId("Avatar")).toHaveAttribute("data-initial", ACCOUNTS.editor.name.trim()[0]);
+    await expect(page.getByTestId("Sidebar.accountLink").getByTestId("Avatar")).toHaveAttribute("data-initial", ACCOUNTS.editor.name.trim()[0]);
     expect((await page.request.get(new URL(src, page.url()).toString())).status()).toBe(404);
   } finally {
     await withPrisma((prisma) => prisma.user.update({ where: { id: editorId }, data: { avatarEnc: null, avatarType: null, avatarUpdatedAt: null } }));
@@ -74,7 +74,7 @@ test("without a picture, a mosaic in a color of one's choice, and another patter
   try {
     await page.goto("account");
     const section = page.getByTestId("AvatarSection");
-    const own = page.getByTestId("Sidebar.user").getByTestId("Avatar");
+    const own = page.getByTestId("Sidebar.accountLink").getByTestId("Avatar");
     const mosaic = () => own.evaluate((el) => getComputedStyle(el).backgroundImage);
     // A mosaic (an SVG) with the initial on it.
     await expect(own).toHaveAttribute("data-initial", ACCOUNTS.editor.name.trim()[0]);

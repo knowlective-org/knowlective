@@ -855,6 +855,7 @@ function EditorBody({
           mermaid: format === "pdf" ? "keep" : "code",
           people: Object.fromEntries(((await pagePeople(pageId)) ?? []).map((p) => [p.id, p.name])),
           whiteboard: t("editor.slash.whiteboard"),
+          callouts: { note: t("editor.callout.kinds.note"), tip: t("editor.callout.kinds.tip"), warning: t("editor.callout.kinds.warning") },
         });
         if (format === "md") {
           const body = editor.blocksToMarkdownLossy(prepared as never[]);

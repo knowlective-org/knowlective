@@ -151,6 +151,21 @@ export const BLOCK_CONFIGS = {
     },
     content: "none",
   },
+  // A callout (callout-block.tsx): a box with an emoji and a heading, holding
+  // the blocks nested under it (its children). Read the props through
+  // lib/callout.ts (they come from the shared document).
+  callout: {
+    type: "callout",
+    propSchema: {
+      // "note" / "tip" / "warning": the box's colors and its default emoji and heading.
+      kind: { default: "note" },
+      // One emoji; "" for the kind's.
+      emoji: { default: "" },
+      // The heading; "" for the kind's name, in the viewer's language.
+      title: { default: "" },
+    },
+    content: "none",
+  },
   // A table of contents (toc-block.tsx): the page's headings, made as they
   // are shown. Nothing of them is in the block.
   toc: {

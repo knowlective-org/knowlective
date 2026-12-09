@@ -101,6 +101,9 @@ export default {
       toc: "Table of contents",
       tocSub: "The page's headings, each a link to it",
       tocAliases: "",
+      callout: "Callout",
+      calloutSub: "A colored box with an emoji: a note, a tip or a warning",
+      calloutAliases: "",
       otherGroup: "Others",
       chat: "Chat",
       chatSub: "Messages in a thread, with who wrote each one",
@@ -337,6 +340,22 @@ export default {
       doneBy: "✓ Completed by {name}, {date}",
       doneAt: "✓ Completed {date}",
       unknownUser: "(unknown user)",
+    },
+    // Callouts (callout-block.tsx).
+    callout: {
+      kinds: {
+        note: "Note",
+        tip: "Tip",
+        warning: "Warning",
+      },
+      kindLabel: "Kind",
+      titleLabel: "Heading",
+      emojiButton: "Choose the emoji",
+      emojiPicker: "Emoji",
+      emojiSearch: "Search emoji",
+      emojiNone: "No emoji found.",
+      emojiDefault: "Back to the kind's emoji",
+      addContent: "Click to write in the callout",
     },
     toc: {
       label: "Contents",

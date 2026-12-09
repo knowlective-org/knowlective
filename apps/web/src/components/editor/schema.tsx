@@ -26,6 +26,7 @@ import { maskedBlock } from "./masked-block";
 import { chatBlock } from "./chat-block";
 import { whiteboardBlock } from "./whiteboard-embed-block";
 import { tocBlock } from "./toc-block";
+import { calloutBlock } from "./callout-block";
 import { continueList, todoBlock } from "./todo-block";
 import { mentionInline } from "./mention-inline";
 import { toggleEnter } from "./toggle-enter";
@@ -92,6 +93,7 @@ export const editorSchema = withMultiColumn(BlockNoteSchema.create({
     chat: chatBlock(),
     whiteboard: whiteboardBlock(),
     toc: tocBlock(),
+    callout: calloutBlock(),
     todo: todoBlock(),
     gridTable: gridTableBlock,
     gridRow: gridRowBlock,
@@ -231,6 +233,19 @@ export function customSlashMenuItems(
       group: t("editor.slash.otherGroup"),
       icon: <span aria-hidden>☰</span>,
       onItemClick: () => insertOrUpdateBlockForSlashMenu(editor, { type: "toc" }),
+    },
+    {
+      title: t("editor.slash.callout"),
+      subtext: t("editor.slash.calloutSub"),
+      aliases: aliases("calloutAliases", ["callout", "note", "tip", "warning", "info", "alert", "admonition"]),
+      group: t("editor.slash.otherGroup"),
+      icon: <span aria-hidden>💡</span>,
+      onItemClick: () => {
+        // With a first block in the box, the caret in it.
+        const callout = insertOrUpdateBlockForSlashMenu(editor, { type: "callout", children: [{ type: "paragraph" }] } as never);
+        const child = editor.getBlock(callout.id)?.children[0];
+        if (child) editor.setTextCursorPosition(child, "start");
+      },
     },
     {
       title: t("editor.slash.gridTable"),

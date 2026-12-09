@@ -1,4 +1,5 @@
 import { parseColumns } from "./grid-types";
+import { type CalloutKind, calloutKind, shownCalloutEmoji } from "../../lib/callout";
 import type { ChildPageItem } from "@/lib/page-property-types";
 // Relative: also loaded by the custom server (server/page-markdown.ts).
 import { displayTitle } from "../../lib/page-title";
@@ -91,10 +92,15 @@ function childPageList(
 // - Whiteboard → a link to its page (the title isn't in the document: the
 //   link reads `whiteboard`)
 // - Table of contents → a list of the page's headings, indented by level
+// - Callout → its emoji and heading in bold (`callouts`: the kinds' names, in
+//   the reader's language), then its blocks
 // - TODO → a check list item, with its due date after the text (not the
 //   assignee: the document has only their id)
 // - Mention → "@name" (with `people`; "@" alone without)
 // and with links to attachments made absolute, so they work outside the site.
+// The kinds' names when the reader's language isn't given (the API).
+const CALLOUT_NAMES: Record<CalloutKind, string> = { note: "Note", tip: "Tip", warning: "Warning" };
+
 export function prepareBlocksForExport(
   blocks: ExportBlock[],
   options: {
@@ -114,6 +120,8 @@ export function prepareBlocksForExport(
     // The whole page's headings, for tables of contents (found from the
     // blocks given at the top).
     headings?: TocHeading[];
+    // A callout's heading when it has none of its own: its kind's name.
+    callouts?: Record<CalloutKind, string>;
   },
 ): ExportBlock[] {
   if (!options.headings) options = { ...options, headings: tocHeadings(blocks) };
@@ -161,6 +169,11 @@ export function prepareBlocksForExport(
         return [block("paragraph", [text("🔒 ••••••••")]), ...children];
       case "toc":
         return [...tocList(options.headings ?? [], options.people ?? {}), ...children];
+      case "callout": {
+        const kind = calloutKind(b.props?.kind);
+        const title = String(b.props?.title ?? "") || (options.callouts ?? CALLOUT_NAMES)[kind];
+        return [block("paragraph", [text(`${shownCalloutEmoji(kind, b.props?.emoji)} ${title}`, { bold: true })]), ...children];
+      }
       case "todo": {
         const content = Array.isArray(b.content) ? b.content : [];
         const due = String(b.props?.due ?? "");
