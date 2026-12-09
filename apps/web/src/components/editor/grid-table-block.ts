@@ -957,6 +957,7 @@ class GridTableView implements NodeView {
   private header: HTMLElement;
   private filter: GridFilterControls;
   private handle: HTMLElement | null = null;
+  private handleObserver: ResizeObserver | null = null;
   // The "+" on the borders, for editors (border-insert.ts).
   private insert: BorderInsert | null = null;
   // The summary row, under the rows (in the scrolling part, so its columns
@@ -995,6 +996,18 @@ class GridTableView implements NodeView {
     this.scroll.append(this.contentDOM, this.summaryRow);
     this.dom.append(this.scroll, this.filter.noMatch);
     if (editor.isEditable) this.insert = this.makeBorderInsert();
+    if (this.handle) {
+      // The ⋮⋮ level with the table's top edge, as other blocks' handles are
+      // with their first line: under the header and the filter's bar, which
+      // change height (the text's size, a filter set).
+      const handle = this.handle;
+      this.handleObserver = new ResizeObserver(() => {
+        handle.style.top = `${this.contentDOM.offsetTop}px`;
+      });
+      this.handleObserver.observe(this.header);
+      this.handleObserver.observe(this.filter.bar);
+      this.handleObserver.observe(this.dom);
+    }
     this.apply(node);
   }
 
@@ -1296,6 +1309,7 @@ class GridTableView implements NodeView {
   destroy() {
     this.filter.destroy();
     this.insert?.destroy();
+    this.handleObserver?.disconnect();
     cancelAnimationFrame(this.frame);
   }
 }
