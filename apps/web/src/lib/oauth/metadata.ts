@@ -52,7 +52,10 @@ export async function authorizationServerMetadata() {
     revocation_endpoint_auth_methods_supported: ["none"],
     scopes_supported: [...OAUTH_SCOPES],
     client_id_metadata_document_supported: true,
-    authorization_response_iss_parameter_supported: true,
+    // Not advertised, though every response to the app carries `iss`
+    // (backToApp, RFC 9207): Codex (ChatGPT's desktop app) then requires it
+    // but its callback drops it, and login fails with "Authorization server
+    // response missing required issuer". Apps that check `iss` still can.
   };
 }
 

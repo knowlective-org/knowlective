@@ -38,6 +38,7 @@ Add each change under "Unreleased" as it's made. `pnpm release <version>` turns 
 
 ### Fixed
 
+- MCP sign-in from Codex (ChatGPT's desktop app) failed after "Allow" with "Authorization server response missing required issuer". The OAuth metadata no longer advertises `authorization_response_iss_parameter_supported`: Codex then requires `iss` on the redirect but its callback drops it. Every response to the app still carries `iss` (RFC 9207), so apps that check it can.
 - An extended table's ⋮⋮ is level with the table's top edge, as other blocks' handles are with their first line (it was at the top of the header above the table, well above the table itself).
 - The headings on the right of a page: the one marked as being read could stay on a heading in a closed toggle wherever the page was scrolled (a heading out of view counted as at the top of the window). Headings in a closed toggle are now passed over, and opening or closing a toggle updates the mark.
 - Japanese input in the editor (the body and table cells): Backspace while composing committed the kana typed so far ("かん" of "かんじ") instead of taking back the last one and going on composing. Seen in Chrome and Edge.
