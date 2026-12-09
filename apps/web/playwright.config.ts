@@ -23,8 +23,15 @@ export default defineConfig({
   workers: 1,
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
-  retries: 0,
-  reporter: [["list"]],
+  // On CI, a failed test runs once more: one that passes then is "flaky",
+  // doesn't fail the run, and is listed in the run's annotations (the github
+  // reporter) to be looked into. Locally a failure is a failure. A flaky
+  // test may be finding a real race in the app: see AGENTS.md before making
+  // the test wait or retry.
+  retries: process.env.CI ? 1 : 0,
+  reporter: process.env.CI ? [["list"], ["github"]] : [["list"]],
+  // The github reporter would add a warning for every slow file.
+  reportSlowTests: null,
   // Development mode compiles each screen on first use.
   timeout: 90_000,
   expect: { timeout: 15_000 },

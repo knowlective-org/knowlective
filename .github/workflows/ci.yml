@@ -170,14 +170,16 @@ jobs:
       - name: Run the tests
         run: pnpm --filter web e2e --shard=${{ matrix.shard }}/4
 
+      # Also when the shard passed: a flaky test's failed try keeps its trace.
       - name: Keep the traces and screenshots of failed tests
-        if: failure()
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
           name: e2e-results-${{ matrix.shard }}
           path: apps/web/e2e/.results
           # The folder's name starts with a dot.
           include-hidden-files: true
+          if-no-files-found: ignore
           retention-days: 7
       - name: Service logs
         if: failure()
