@@ -182,6 +182,7 @@ export type GridTableInput = {
   rows: BlockValue[][];
   headerRow?: boolean;
   headerColumn?: boolean;
+  title?: string;
   columns?: unknown[];
 };
 
@@ -201,6 +202,7 @@ export async function createGridTable(userId: string, pageId: string, input: Gri
       rows,
       headerRow: input.headerRow ?? true,
       headerColumn: input.headerColumn ?? false,
+      title: input.title ?? "",
       columns: input.columns ?? [],
       people,
       idPrefix: tableId,

@@ -27,6 +27,7 @@ import { chatBlock } from "./chat-block";
 import { whiteboardBlock } from "./whiteboard-embed-block";
 import { tocBlock } from "./toc-block";
 import { calloutBlock } from "./callout-block";
+import { masonryBlock } from "./masonry-block";
 import { continueList, todoBlock } from "./todo-block";
 import { mentionInline } from "./mention-inline";
 import { toggleEnter } from "./toggle-enter";
@@ -94,6 +95,7 @@ export const editorSchema = withMultiColumn(BlockNoteSchema.create({
     whiteboard: whiteboardBlock(),
     toc: tocBlock(),
     callout: calloutBlock(),
+    masonry: masonryBlock(),
     todo: todoBlock(),
     gridTable: gridTableBlock,
     gridRow: gridRowBlock,
@@ -246,6 +248,14 @@ export function customSlashMenuItems(
         const child = editor.getBlock(callout.id)?.children[0];
         if (child) editor.setTextCursorPosition(child, "start");
       },
+    },
+    {
+      title: t("editor.slash.masonry"),
+      subtext: t("editor.slash.masonrySub"),
+      aliases: aliases("masonryAliases", ["masonry", "gallery", "images", "photos", "pictures", "grid"]),
+      group: t("editor.slash.otherGroup"),
+      icon: <span aria-hidden>🖼️</span>,
+      onItemClick: () => insertOrUpdateBlockForSlashMenu(editor, { type: "masonry" }),
     },
     {
       title: t("editor.slash.gridTable"),

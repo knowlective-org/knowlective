@@ -3,12 +3,13 @@ import { CALLOUT_KINDS, calloutEmoji } from "./callout";
 import { type BlockLock, lockedBlockIds } from "./block-locks";
 import { BODY_FIELD } from "./body-edit";
 import { CHECKED, type GridColumn, normalizeCheckbox, normalizeDate, normalizeNumber, parseColumns, selectedOptions, serializeColumns, shiftColumns } from "../components/editor/grid-types";
-import { MAX_GRID_COLUMNS, MAX_GRID_ROWS, gridWidths } from "../components/editor/grid-table-config";
+import { MAX_GRID_COLUMNS, MAX_GRID_ROWS, MAX_GRID_TITLE, gridWidths } from "../components/editor/grid-table-config";
 import { shiftGridFilter } from "../components/editor/grid-filter";
 import { shiftSummary } from "../components/editor/grid-summary";
 import { parseVideoUrl } from "../components/editor/video-url";
 import { safeHttpUrl } from "./safe-url";
 import { parseFocus, serializeFocus } from "./whiteboard-focus";
+import { MAX_MASONRY_COLUMNS, MIN_MASONRY_COLUMNS } from "./masonry";
 
 // Changing one block of a page's body for the public API and MCP
 // (lib/api/blocks.ts): its text, its settings (props), a block inserted beside
@@ -56,6 +57,8 @@ export type GridEdit =
       rows: GridCellInput[][];
       headerRow: boolean;
       headerColumn: boolean;
+      // The table's name ("" = none).
+      title: string;
       // The columns' rules (unchecked; parseColumns cleans them).
       columns: unknown[];
       people: string[];
@@ -141,6 +144,7 @@ export const EDITABLE_PROPS: Record<string, Record<string, Check>> = {
     emoji: (v) => (v === "" || (typeof v === "string" && calloutEmoji(v) === v) ? v : INVALID),
     title: TITLE,
   },
+  masonry: { columns: (v) => (typeof v === "number" && Number.isInteger(v) && v >= MIN_MASONRY_COLUMNS && v <= MAX_MASONRY_COLUMNS ? v : INVALID) },
   whiteboard: { pageId: idOrEmpty, focus: (v) => (v === "" ? v : typeof v === "string" && v.length <= 400_000 ? serializeFocus(parseFocus(v)) || INVALID : INVALID) },
   childPages: { title: TITLE, depth: (v) => (typeof v === "number" && Number.isInteger(v) && v >= 1 && v <= 10 ? v : INVALID), sort },
   childTable: { title: TITLE, sort, source: idOrEmpty },
@@ -153,7 +157,7 @@ export const EDITABLE_PROPS: Record<string, Record<string, Check>> = {
     ganttRange: (v) => (v === "week" || v === "month" || v === "quarter" || v === "year" || v === "threeYears" ? v : INVALID),
     source: idOrEmpty,
   },
-  gridTable: { headerRow: flag, headerColumn: flag },
+  gridTable: { headerRow: flag, headerColumn: flag, title: shortText(MAX_GRID_TITLE) },
 };
 
 const TEXT_TYPES = new Set(["paragraph", "heading", "bulletListItem", "numberedListItem", "checkListItem", "toggleListItem", "quote", "todo", "codeBlock"]);
@@ -511,6 +515,7 @@ function planCreateGrid(doc: Y.Doc, edit: Extract<GridEdit, { kind: "createGrid"
   table.setAttribute("summary", "");
   table.setAttribute("columns", columns);
   table.setAttribute("filter", "");
+  table.setAttribute("title", edit.title.replace(/\s+/g, " ").trim().slice(0, MAX_GRID_TITLE));
 
   if (edit.blockId === null) {
     return () => {

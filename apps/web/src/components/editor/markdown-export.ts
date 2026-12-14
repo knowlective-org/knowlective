@@ -85,7 +85,7 @@ function childPageList(
 //   exporting user can see (the table's columns and the board's lanes are left out);
 //   a linked view's, those of its page (`linkedChildPages`, by page id)
 // - Columns → their blocks one after another (first column first)
-// - Extended table → a table of the cells' text (their blocks' text one after
+// - Extended table → its name in bold, then a table of the cells' text (their blocks' text one after
 //   another; what has no text, such as an image, as a link to it)
 // - Masked text → a placeholder: the text is only ever opened on screen
 // - Chat → left out (its messages aren't in the document)
@@ -94,6 +94,7 @@ function childPageList(
 // - Table of contents → a list of the page's headings, indented by level
 // - Callout → its emoji and heading in bold (`callouts`: the kinds' names, in
 //   the reader's language), then its blocks
+// - Image masonry → its images one after another
 // - TODO → a check list item, with its due date after the text (not the
 //   assignee: the document has only their id)
 // - Mention → "@name" (with `people`; "@" alone without)
@@ -156,8 +157,11 @@ export function prepareBlocksForExport(
       case "columnList":
       case "column":
         return children;
-      case "gridTable":
-        return [gridTableAsTable(b, children)];
+      case "gridTable": {
+        // Its name in bold above it, as a child page table's title.
+        const title = String(b.props?.title ?? "");
+        return [...(title ? [block("paragraph", [text(title, { bold: true })])] : []), gridTableAsTable(b, children)];
+      }
       case "chat":
         return children;
       case "whiteboard": {
@@ -169,6 +173,8 @@ export function prepareBlocksForExport(
         return [block("paragraph", [text("🔒 ••••••••")]), ...children];
       case "toc":
         return [...tocList(options.headings ?? [], options.people ?? {}), ...children];
+      case "masonry":
+        return children;
       case "callout": {
         const kind = calloutKind(b.props?.kind);
         const title = String(b.props?.title ?? "") || (options.callouts ?? CALLOUT_NAMES)[kind];

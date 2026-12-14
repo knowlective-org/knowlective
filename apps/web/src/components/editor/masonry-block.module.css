@@ -1,0 +1,89 @@
+/* The masonry block's header (adding images, the columns). The images
+   themselves, the blocks nested under it, are laid out in globals.css (they're
+   in the BlockNote block's element, outside this component). */
+.masonry {
+  width: 100%;
+}
+
+.viewer {
+  display: none;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  min-height: calc(28px * var(--font-scale));
+  font-size: calc(13px * var(--font-scale));
+  color: var(--color-muted);
+}
+
+.label {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  font-weight: 600;
+}
+
+.button {
+  padding: 2px 10px;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.button:hover:not(:disabled) {
+  color: var(--color-primary);
+  background: var(--color-hover);
+}
+
+.button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.status {
+  color: var(--color-muted);
+}
+
+.columns {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  margin-left: auto;
+}
+
+.columns select {
+  padding: 1px 4px;
+  font: inherit;
+  color: inherit;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+}
+
+/* Shown while there are no images yet. */
+.dropZone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(120px * var(--font-scale));
+  margin-top: 6px;
+  padding: 12px;
+  font-size: calc(13px * var(--font-scale));
+  color: var(--color-muted);
+  text-align: center;
+  border: 2px dashed var(--color-border);
+  border-radius: 6px;
+}
+
+@media print {
+  .header,
+  .dropZone {
+    display: none;
+  }
+}

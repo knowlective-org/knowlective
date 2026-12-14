@@ -129,6 +129,7 @@ describe("changing one block", () => {
       rows: rows.map((r) => r.map((text) => ({ text }))),
       headerRow: true,
       headerColumn: false,
+      title: "",
       columns: [null, { type: "number" }],
       people: ["u1"],
       idPrefix: "t",
@@ -154,6 +155,18 @@ describe("changing one block", () => {
     const empty = docOf(textBlock("e", ""));
     assert.equal(applyBlockEdit(empty, create([["x"]], { columns: [] })), null);
     assert.deepEqual(ids(empty), ["t"]);
+    // Its name, its spaces tidied; none by default.
+    assert.equal(table.getAttribute("title"), "");
+    const named = docOf(textBlock("n", ""));
+    assert.equal(applyBlockEdit(named, create([["x"]], { columns: [], title: "  売上   一覧 " })), null);
+    assert.equal((group(named).get(0) as Y.XmlElement).getAttribute("title"), "売上 一覧");
+  });
+
+  test("an extended table's name changed as a prop, up to the editor's length", () => {
+    const doc = gridDoc([null, null]);
+    assert.equal(applyBlockEdit(doc, update("t", { props: { title: "四半期の予定" } })), null);
+    assert.equal((group(doc).get(0) as Y.XmlElement).getAttribute("title"), "四半期の予定");
+    assert.equal(checkBlockEdit(doc, update("t", { props: { title: "x".repeat(101) } }))?.code, "invalid_prop");
   });
 
   test("an extended table's rows and columns added and deleted; rules, widths, summary and filter follow", () => {

@@ -6,6 +6,7 @@ import { ReplaceAroundStep } from "@tiptap/pm/transform";
 import { type EditorState, Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
 import type { Decoration, EditorView, NodeView, ViewMutationRecord } from "@tiptap/pm/view";
 import { showAlert, showChoice, showConfirm } from "../dialog";
+import { iconElement } from "../icons";
 import { showNotice } from "../notice";
 import { BorderInsert, rowLines } from "./border-insert";
 import { clipboardTable } from "./grid-paste";
@@ -44,6 +45,7 @@ import {
   GRID_TABLE_TYPES,
   MAX_GRID_COLUMNS,
   MAX_GRID_ROWS,
+  MAX_GRID_TITLE,
   gridWidths,
 } from "./grid-table-config";
 import {
@@ -59,6 +61,7 @@ import {
 } from "./grid-summary";
 
 // The extended table in the editor (the nodes: grid-table-config.ts):
+// - its name on the left of its header (editors type it in place);
 // - for editors, a ⋯ menu on its header (header row, header column, summary
 //   row, adding a row or a column, duplicating and deleting the table) and a
 //   menu in each cell (inserting and
@@ -72,6 +75,8 @@ import {
 // extension takes any <td> under the mouse for its own table).
 
 type GridText = {
+  title: string;
+  titleLabel: string;
   tableMenu: string;
   pasteCut: string;
   handle: string;
@@ -441,7 +446,12 @@ async function convertToChildTable(view: EditorView, tablePos: () => number | un
     const { schema } = view.state;
     const block = schema.nodes.blockContainer.create(
       { id: id || newId() },
-      schema.nodes.childTable.create({ order: JSON.stringify(columnIds), hidden: JSON.stringify(BUILTIN_COLUMNS) }),
+      // The table's name becomes the child page table's title.
+      schema.nodes.childTable.create({
+        title: String(now.node.attrs.title ?? ""),
+        order: JSON.stringify(columnIds),
+        hidden: JSON.stringify(BUILTIN_COLUMNS),
+      }),
     );
     return view.state.tr.replaceWith(now.pos, now.pos + now.node.nodeSize, block).setMeta(GRID_WHOLE, true);
   };
@@ -743,7 +753,16 @@ let openMenu: { close: () => void } | null = null;
 // An item with `checked` is a setting turned on or off (✓ when on).
 // What a cell's menu item acts on, marked in the table while it's pointed at.
 type TargetKind = "row" | "column" | "both";
-type MenuItem = { label: string; ui: string; run: () => void; disabled?: boolean; checked?: boolean; target?: TargetKind };
+// `remove`: a trash button on the item's right (a select column's option).
+type MenuItem = {
+  label: string;
+  ui: string;
+  run: () => void;
+  disabled?: boolean;
+  checked?: boolean;
+  target?: TargetKind;
+  remove?: { label: string; ui: string; run: () => void };
+};
 
 // The cells a cell's menu acts on, marked (markTarget()): one set at a time.
 let targetCells: HTMLElement[] = [];
@@ -819,7 +838,23 @@ function showCellMenu(anchor: HTMLElement, items: MenuItem[], onTarget?: (kind: 
         if (b.matches(":focus-visible")) onTarget(kind);
       });
     }
-    menu.append(b);
+    if (!item.remove) {
+      menu.append(b);
+      continue;
+    }
+    const remove = item.remove;
+    const row = document.createElement("div");
+    row.className = "kn-grid-menu-row";
+    const trash = button("", remove.ui, () => {
+      close();
+      remove.run();
+    });
+    trash.className = "kn-grid-menu-remove";
+    trash.title = remove.label;
+    trash.setAttribute("aria-label", remove.label);
+    trash.append(iconElement("delete"));
+    row.append(b, trash);
+    menu.append(row);
   }
   onTarget?.("both");
   const rect = anchor.getBoundingClientRect();
@@ -957,7 +992,8 @@ class GridTableView implements NodeView {
   private header: HTMLElement;
   private filter: GridFilterControls;
   private handle: HTMLElement | null = null;
-  private handleObserver: ResizeObserver | null = null;
+  // The name on the header's left: an input for editors, text otherwise.
+  private title!: HTMLInputElement | HTMLElement;
   // The "+" on the borders, for editors (border-insert.ts).
   private insert: BorderInsert | null = null;
   // The summary row, under the rows (in the scrolling part, so its columns
@@ -996,18 +1032,6 @@ class GridTableView implements NodeView {
     this.scroll.append(this.contentDOM, this.summaryRow);
     this.dom.append(this.scroll, this.filter.noMatch);
     if (editor.isEditable) this.insert = this.makeBorderInsert();
-    if (this.handle) {
-      // The ⋮⋮ level with the table's top edge, as other blocks' handles are
-      // with their first line: under the header and the filter's bar, which
-      // change height (the text's size, a filter set).
-      const handle = this.handle;
-      this.handleObserver = new ResizeObserver(() => {
-        handle.style.top = `${this.contentDOM.offsetTop}px`;
-      });
-      this.handleObserver.observe(this.header);
-      this.handleObserver.observe(this.filter.bar);
-      this.handleObserver.observe(this.dom);
-    }
     this.apply(node);
   }
 
@@ -1098,13 +1122,19 @@ class GridTableView implements NodeView {
     return handle;
   }
 
-  // The header above the table, on its right (as a child page table's): its
-  // filter, and for editors a ⋯ opening its menu. Under it, the filter's bar.
+  // The header above the table (as a child page table's): its name on the
+  // left; on the right its filter, and for editors a ⋯ opening its menu.
+  // Under it, the filter's bar.
   private makeHeader(text: GridText): HTMLElement {
     const header = document.createElement("div");
     header.className = "kn-grid-header";
     header.contentEditable = "false";
-    header.append(this.filter.menu);
+    this.title = this.editable ? this.makeTitleInput(text) : document.createElement("span");
+    if (!this.editable) {
+      this.title.className = "kn-grid-title";
+      this.title.dataset.ui = "GridTable.title";
+    }
+    header.append(this.title, this.filter.menu);
     if (!this.editable) return header;
     const menuButton = button("⋯", "GridTable.menuButton", () => this.openTableMenu(menuButton, text));
     menuButton.className = "kn-grid-menu-button";
@@ -1113,6 +1143,41 @@ class GridTableView implements NodeView {
     menuButton.setAttribute("aria-haspopup", "menu");
     header.append(menuButton);
     return header;
+  }
+
+  // The name, typed in place and saved on Enter or leaving the field (one
+  // change, not one per key); Esc puts back what was there.
+  private makeTitleInput(text: GridText): HTMLInputElement {
+    const input = document.createElement("input");
+    input.className = "kn-grid-title-input";
+    input.dataset.ui = "GridTable.titleInput";
+    input.placeholder = text.title;
+    input.maxLength = MAX_GRID_TITLE;
+    input.setAttribute("aria-label", text.titleLabel);
+    let cancelled = false;
+    input.addEventListener("keydown", (event) => {
+      if (event.isComposing) return;
+      if (event.key === "Enter") {
+        event.preventDefault();
+        input.blur();
+      } else if (event.key === "Escape") {
+        event.preventDefault();
+        cancelled = true;
+        input.blur();
+      }
+    });
+    input.addEventListener("blur", () => {
+      const saved = String(this.node.attrs.title ?? "");
+      const next = input.value.replace(/\s+/g, " ").trim();
+      if (cancelled || next === saved) {
+        input.value = saved;
+      } else {
+        const pos = this.getPos();
+        if (pos !== undefined) setTableAttr(this.view, pos, "title", next);
+      }
+      cancelled = false;
+    });
+    return input;
   }
 
   private openTableMenu(anchor: HTMLElement, text: GridText) {
@@ -1180,6 +1245,14 @@ class GridTableView implements NodeView {
     this.dom.dataset.id = String(node.attrs.id ?? "");
     this.dom.dataset.headerRow = String(node.attrs.headerRow === true);
     this.dom.dataset.headerColumn = String(node.attrs.headerColumn === true);
+    // The name (not over what's being typed in it).
+    const title = String(node.attrs.title ?? "");
+    if (this.title instanceof HTMLInputElement) {
+      if (document.activeElement !== this.title) this.title.value = title;
+    } else {
+      this.title.textContent = title;
+      this.title.hidden = !title;
+    }
     const widths = gridWidths(node.attrs.widths, columnCount(node));
     this.contentDOM.style.setProperty("--kn-grid-columns", columnsTemplate(widths));
     this.summaryRow.style.setProperty("--kn-grid-columns", columnsTemplate(widths));
@@ -1309,7 +1382,6 @@ class GridTableView implements NodeView {
   destroy() {
     this.filter.destroy();
     this.insert?.destroy();
-    this.handleObserver?.disconnect();
     cancelAnimationFrame(this.frame);
   }
 }

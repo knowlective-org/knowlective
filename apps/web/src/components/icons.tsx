@@ -114,6 +114,32 @@ const ICONS = {
 
 export type IconName = keyof typeof ICONS;
 
+// The same icon as a DOM element, for controls drawn outside React (the
+// extended table's menus).
+export function iconElement(name: IconName, size = 16): SVGSVGElement {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 20 20");
+  svg.setAttribute("width", String(size));
+  svg.setAttribute("height", String(size));
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("focusable", "false");
+  svg.dataset.icon = name;
+  for (const p of ICONS[name] as IconPath[]) {
+    const path = document.createElementNS(ns, "path");
+    path.setAttribute("d", p.d);
+    path.setAttribute("fill", p.fill ? "currentColor" : "none");
+    if (p.fill) path.setAttribute("fill-opacity", "0.3");
+    path.setAttribute("stroke", "currentColor");
+    path.setAttribute("stroke-width", String(p.w ?? 1.6));
+    if (p.dash) path.setAttribute("stroke-dasharray", p.dash);
+    path.setAttribute("stroke-linecap", "round");
+    path.setAttribute("stroke-linejoin", "round");
+    svg.append(path);
+  }
+  return svg;
+}
+
 export function Icon({ name, size = 20, className, style }: { name: IconName; size?: number | string; className?: string; style?: CSSProperties }) {
   return (
     <svg

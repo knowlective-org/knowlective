@@ -104,6 +104,9 @@ export default {
       callout: "Callout",
       calloutSub: "A colored box with an emoji: a note, a tip or a warning",
       calloutAliases: "",
+      masonry: "Image masonry",
+      masonrySub: "Images dropped on it laid out in columns, at their own shapes, without gaps",
+      masonryAliases: "",
       otherGroup: "Others",
       chat: "Chat",
       chatSub: "Messages in a thread, with who wrote each one",
@@ -121,6 +124,8 @@ export default {
     // The extended table's controls (drawn outside React: read through
     // blockNoteDictionary(), as knowlective_grid).
     gridTable: {
+      title: "Extended table",
+      titleLabel: "Name of the table",
       tableMenu: "Table menu",
       pasteCut: "Part of the pasted data was left out: a table has up to 200 rows and 20 columns.",
       handle: "Drag to move the table; click for its menu",
@@ -201,7 +206,9 @@ export default {
       renameOption: "Rename an option…",
       renameOptionPrompt: "New name",
       deleteOption: "Delete an option…",
-      deleteOptionConfirm: "Delete \"{name}\"? Cells that have it lose it too.",
+      deleteOptionUsed: "{n} cells have \"{name}\". Deleting it makes them \"None\".",
+      deleteOptionUsedMultiple: "{n} cells have \"{name}\". Deleting it takes it out of them; those with no other option become \"None\".",
+      removeOption: "Delete \"{name}\"",
       pickOption: "Which option?",
       choosePerson: "Choose a person",
       noPeople: "The list of people couldn't be loaded.",
@@ -342,6 +349,16 @@ export default {
       unknownUser: "(unknown user)",
     },
     // Callouts (callout-block.tsx).
+    masonry: {
+      label: "Image masonry",
+      add: "+ Add images",
+      columns: "Columns",
+      dropHint: "Drop images here, or add them with the button. They're laid out in columns at their own shapes.",
+      uploading: "Uploading {done, number} / {total, number}…",
+      imagesOnly: "Only images (PNG, JPEG, GIF, WebP, AVIF) go in an image masonry.",
+      uploadRefused: "Couldn't add the image",
+      uploadFailed: "Couldn't save the image.",
+    },
     callout: {
       kinds: {
         note: "Note",

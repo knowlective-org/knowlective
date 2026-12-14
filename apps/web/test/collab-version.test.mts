@@ -10,7 +10,7 @@ import { COLLAB_CLIENT_VERSION } from "../src/lib/collab-version";
 // record the new outline and version below.
 //   pnpm --filter web test:unit
 
-const RECORDED_VERSION = 21;
+const RECORDED_VERSION = 22;
 const RECORDED = [
   "mark backgroundColor(stringValue)",
   "mark bold()",
@@ -39,12 +39,13 @@ const RECORDED = [
   "node file(backgroundColor,caption,name,url)",
   "node gridCell(id)",
   "node gridRow(id)",
-  "node gridTable(columns,filter,headerColumn,headerRow,id,summary,widths)",
+  "node gridTable(columns,filter,headerColumn,headerRow,id,summary,title,widths)",
   "node hardBreak()",
   "node heading(backgroundColor,isToggleable,level,textAlignment,textColor)",
   "node image(backgroundColor,caption,name,previewWidth,showPreview,textAlignment,url)",
   "node linkPreview(description,image,siteName,title,url)",
   "node maskedText(sealed)",
+  "node masonry(columns)",
   "node mention(userId)",
   "node mermaid(code)",
   "node numberedListItem(backgroundColor,start,textAlignment,textColor)",
