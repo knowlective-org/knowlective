@@ -39,7 +39,7 @@ import {
   updateBlock,
 } from "@/lib/api/blocks";
 import { MAX_GRID_COLUMNS, MAX_GRID_ROWS } from "@/components/editor/grid-table-config";
-import { cellValue, columnRule, toRule } from "@/lib/api/grid-input";
+import { cellValue, columnRule, gridTitle, toRule } from "@/lib/api/grid-input";
 import { pagePeople } from "@/lib/page-people";
 import { type PageDeleteError, trashPage } from "@/lib/api/page-delete";
 import { sendPageMessage } from "@/lib/page-message";
@@ -725,12 +725,13 @@ export function registerTools(server: McpServer, caller: McpCaller) {
         rows: z.array(z.array(cellValue).max(MAX_GRID_COLUMNS)).min(1).max(MAX_GRID_ROWS).describe("The rows' cells, the header row first when headerRow; short rows are filled with empty cells"),
         headerRow: z.boolean().optional().describe("The first row as column headings (default: true)"),
         headerColumn: z.boolean().optional().describe("The first column as row titles (default: false)"),
+        title: gridTitle.optional(),
         columns: z.array(columnRule).max(MAX_GRID_COLUMNS).optional().describe("The columns' types, left to right (default: all text)"),
       }),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     },
-    async ({ pageId: id, blockId, position, rows, headerRow, headerColumn, columns }) => {
-      const result = await createGridTable(userId, id, { blockId, position, rows, headerRow, headerColumn, columns: (columns ?? []).map(toRule) });
+    async ({ pageId: id, blockId, position, rows, headerRow, headerColumn, title, columns }) => {
+      const result = await createGridTable(userId, id, { blockId, position, rows, headerRow, headerColumn, title, columns: (columns ?? []).map(toRule) });
       const problem = blockResult(result);
       return problem ? fail(problem) : json({ id, tableId: result.tableId, url: await pageUrl(id) });
     },

@@ -194,7 +194,8 @@ export function findPageTables(blocks: DocBlock[], pageId: string, people: Recor
         if (b.type === "table") {
           found.push({ id: b.id, kind: "table", title: null, heading, ...readBlockTable(b, people) });
         } else if (b.type === "gridTable") {
-          found.push({ id: b.id, kind: "extendedTable", title: null, heading, ...readGridTable(b, people) });
+          const title = typeof b.props?.title === "string" && b.props.title ? b.props.title : null;
+          found.push({ id: b.id, kind: "extendedTable", title, heading, ...readGridTable(b, people) });
         } else if (b.type === "childTable") {
           const title = typeof b.props?.title === "string" && b.props.title ? b.props.title : null;
           const source = b.props?.source === LINKED_UNSET ? null : (linkedSource(b.props?.source) ?? pageId);

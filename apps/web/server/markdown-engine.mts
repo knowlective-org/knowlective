@@ -77,6 +77,7 @@ const serverSchema = withMultiColumn(BlockNoteSchema.create({
     whiteboard: createBlockSpec(BLOCK_CONFIGS.whiteboard, plain)(),
     toc: createBlockSpec(BLOCK_CONFIGS.toc, plain)(),
     callout: createBlockSpec(BLOCK_CONFIGS.callout, plain)(),
+    masonry: createBlockSpec(BLOCK_CONFIGS.masonry, plain)(),
     todo: createBlockSpec(BLOCK_CONFIGS.todo, withText)(),
     gridTable: gridSpec("gridTable", GRID_TABLE_PROPS),
     gridRow: gridSpec("gridRow"),

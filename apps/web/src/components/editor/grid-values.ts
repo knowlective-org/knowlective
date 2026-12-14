@@ -50,7 +50,9 @@ export type GridValueText = {
   renameOption: string;
   renameOptionPrompt: string;
   deleteOption: string;
-  deleteOptionConfirm: string;
+  deleteOptionUsed: string;
+  deleteOptionUsedMultiple: string;
+  removeOption: string;
   pickOption: string;
   choosePerson: string;
   noPeople: string;
@@ -69,7 +71,8 @@ export type GridValueText = {
   pasteSkippedCells: string;
 };
 
-export type MenuItem = { label: string; ui: string; run: () => void; disabled?: boolean };
+// `remove`: a trash button on the item's right.
+export type MenuItem = { label: string; ui: string; run: () => void; disabled?: boolean; remove?: { label: string; ui: string; run: () => void } };
 type Menu = (anchor: HTMLElement, items: MenuItem[]) => void;
 
 const newId = (): string => UniqueID.options.generateID();
@@ -481,6 +484,12 @@ export function cellControl(ctx: CellContext): HTMLElement {
               : [o.name];
             write(next.join("\n"));
           },
+          // Deleting the option itself (from the column, and its cells).
+          remove: {
+            label: fill(text.removeOption, { name: o.name }),
+            ui: "GridTable.removeOptionButton",
+            run: () => void deleteOption(ctx.view, ctx.spec.tableId, ctx.spec.col, o.name, text),
+          },
         }));
         items.push({ label: text.clearValue, ui: "GridTable.clearOptionItem", run: () => write("") });
         items.push({ label: text.newOption, ui: "GridTable.newOptionItem", run: () => void addOption(ctx, names) });
@@ -610,17 +619,36 @@ export async function editOption(view: EditorView, tableId: string, col: number,
     column.options.map((o) => ({ value: o.name, label: o.name })),
   );
   if (!name) return;
-  let to: string | null = null;
-  if (mode === "rename") {
-    const typed = await showPrompt(text.renameOptionPrompt, { value: name, maxLength: MAX_OPTION_NAME });
-    to = typed === null ? "" : cleanOptionName(typed);
-    if (!to || to === name) return;
-    if (column.options.some((o) => o.name === to)) return void showAlert(text.optionExists);
-  } else if (!(await showConfirm(fill(text.deleteOptionConfirm, { name }), { danger: true }))) return;
+  if (mode === "delete") return deleteOption(view, tableId, col, name, text);
+  const typed = await showPrompt(text.renameOptionPrompt, { value: name, maxLength: MAX_OPTION_NAME });
+  const to = typed === null ? "" : cleanOptionName(typed);
+  if (!to || to === name) return;
+  if (column.options.some((o) => o.name === to)) return void showAlert(text.optionExists);
+  changeOption(view, tableId, col, name, to);
+}
+
+// Deletes one of a select column's options (the trash button by it in a
+// cell's list, or the column's menu). When cells have it, they're told it
+// goes from them — "None" where nothing else is chosen — and OK deletes it.
+export async function deleteOption(view: EditorView, tableId: string, col: number, name: string, text: GridValueText) {
+  const table = findTable(view.state, tableId);
+  const column = table && parseColumns(table.node.attrs.columns, columnCount(table.node))[col];
+  if (!table || column?.type !== "select") return;
+  const used = columnCells(table.node, table.pos, col).filter((c) => cellValueText(c.node).split("\n").includes(name)).length;
+  if (used > 0) {
+    const message = fill(column.multiple ? text.deleteOptionUsedMultiple : text.deleteOptionUsed, { name, n: used });
+    if (!(await showConfirm(message, { title: text.deleteOption.replace(/…$/, ""), danger: true }))) return;
+  }
+  changeOption(view, tableId, col, name, null);
+}
+
+// Renames (`to` a name) or deletes (`to` null) one of a select column's
+// options, in the cells and everyone's filter too: one change.
+function changeOption(view: EditorView, tableId: string, col: number, name: string, to: string | null) {
   const latest = findTable(view.state, tableId);
   const now = latest && parseColumns(latest.node.attrs.columns, columnCount(latest.node))[col];
-  if (!latest || now?.type !== "select") return;
-  const options = to ? now.options.map((o) => (o.name === name ? { ...o, name: to! } : o)) : now.options.filter((o) => o.name !== name);
+  if (!latest || now?.type !== "select" || !now.options.some((o) => o.name === name)) return;
+  const options = to ? now.options.map((o) => (o.name === name ? { ...o, name: to } : o)) : now.options.filter((o) => o.name !== name);
   const next = { ...now, options };
   const tr = view.state.tr;
   // From the last cell up: replacing moves only what comes after.

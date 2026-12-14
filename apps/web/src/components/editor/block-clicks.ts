@@ -25,6 +25,8 @@ export const SELF_HANDLED_BLOCKS = new Set([
   "maskedText",
   // Its header only (emoji, heading, kind): the blocks in the box are its children.
   "callout",
+  // Its header only (adding images, the columns): the images are its children.
+  "masonry",
 ]);
 
 // The content of such a block the event is in, or null.

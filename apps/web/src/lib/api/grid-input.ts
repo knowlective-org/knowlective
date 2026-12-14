@@ -1,5 +1,5 @@
 import * as z from "zod";
-import { MAX_GRID_COLUMNS, MAX_GRID_ROWS } from "@/components/editor/grid-table-config";
+import { MAX_GRID_COLUMNS, MAX_GRID_ROWS, MAX_GRID_TITLE } from "@/components/editor/grid-table-config";
 import { apiError, apiJson } from "./http";
 import { MAX_MARKDOWN_BYTES } from "./page-content";
 import { type BlockWriteResult, MAX_CELL_LENGTH, blockProblem } from "./blocks";
@@ -35,7 +35,9 @@ export function toRule(rule: ColumnRuleInput | undefined): unknown {
   return rule.type === "select" ? { ...rule, options: rule.options.map((name) => ({ name })) } : rule;
 }
 
-export const gridRows = z.array(z.array(cellValue).max(MAX_GRID_COLUMNS)).min(1).max(MAX_GRID_ROWS);
+export const gridTitle = z.string().max(MAX_GRID_TITLE).describe("The table's name, shown above it");
+
+export const gridRows =z.array(z.array(cellValue).max(MAX_GRID_COLUMNS)).min(1).max(MAX_GRID_ROWS);
 
 export const createGridBody = z.object({
   blockId: z.string().min(1).max(64).optional(),
@@ -43,6 +45,7 @@ export const createGridBody = z.object({
   rows: gridRows,
   headerRow: z.boolean().optional(),
   headerColumn: z.boolean().optional(),
+  title: gridTitle.optional(),
   columns: z.array(columnRule).max(MAX_GRID_COLUMNS).optional(),
 });
 

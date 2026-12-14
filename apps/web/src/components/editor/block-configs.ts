@@ -113,6 +113,16 @@ export const BLOCK_CONFIGS = {
     },
     content: "none",
   },
+  // Images in columns, each at its own aspect ratio, stacked without gaps
+  // (masonry-block.tsx). The images are the blocks nested under it.
+  masonry: {
+    type: "masonry",
+    propSchema: {
+      // How many columns (lib/masonry.ts: 2–6).
+      columns: { default: 3 },
+    },
+    content: "none",
+  },
   pdf: {
     type: "pdf",
     propSchema: {

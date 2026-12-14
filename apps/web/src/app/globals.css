@@ -214,6 +214,92 @@ a {
   }
 }
 
+/* Masonry (masonry-block.tsx): the blocks nested under it (its images) in
+   columns as wide as each other, each image as wide as its column at its own
+   aspect ratio, stacked without gaps (CSS columns: each column fills from the
+   top, the images going down the first column, then the next). The number of
+   columns is the block's (data-masonry-columns on its header); two at most
+   on a narrow screen. The images' own widths and resize handles don't apply. */
+.bn-block:has(> .bn-block-content[data-content-type="masonry"]),
+.bn-block:has(> .react-renderer > .bn-block-content[data-content-type="masonry"]) {
+  --kn-masonry-columns: 3;
+  --kn-masonry-gap: 8px;
+  margin: 4px 0;
+  border-radius: 6px;
+}
+
+.bn-block:has(> .bn-block-content[data-content-type="masonry"] [data-masonry-columns="2"]),
+.bn-block:has(> .react-renderer > .bn-block-content[data-content-type="masonry"] [data-masonry-columns="2"]) {
+  --kn-masonry-columns: 2;
+}
+
+.bn-block:has(> .bn-block-content[data-content-type="masonry"] [data-masonry-columns="4"]),
+.bn-block:has(> .react-renderer > .bn-block-content[data-content-type="masonry"] [data-masonry-columns="4"]) {
+  --kn-masonry-columns: 4;
+}
+
+.bn-block:has(> .bn-block-content[data-content-type="masonry"] [data-masonry-columns="5"]),
+.bn-block:has(> .react-renderer > .bn-block-content[data-content-type="masonry"] [data-masonry-columns="5"]) {
+  --kn-masonry-columns: 5;
+}
+
+.bn-block:has(> .bn-block-content[data-content-type="masonry"] [data-masonry-columns="6"]),
+.bn-block:has(> .react-renderer > .bn-block-content[data-content-type="masonry"] [data-masonry-columns="6"]) {
+  --kn-masonry-columns: 6;
+}
+
+/* Files being dragged over it. */
+.bn-block:has(> .bn-block-content[data-content-type="masonry"] [data-dropping]),
+.bn-block:has(> .react-renderer > .bn-block-content[data-content-type="masonry"] [data-dropping]) {
+  outline: 2px dashed var(--color-primary);
+  outline-offset: 2px;
+}
+
+.bn-block:has(> .bn-block-content[data-content-type="masonry"]) > .bn-block-group,
+.bn-block:has(> .react-renderer > .bn-block-content[data-content-type="masonry"]) > .bn-block-group {
+  column-count: var(--kn-masonry-columns);
+  column-gap: var(--kn-masonry-gap);
+  margin-top: 6px;
+  margin-left: 0;
+}
+
+.bn-block:has(> .bn-block-content[data-content-type="masonry"]) > .bn-block-group > .bn-block-outer,
+.bn-block:has(> .react-renderer > .bn-block-content[data-content-type="masonry"]) > .bn-block-group > .bn-block-outer {
+  margin: 0 0 var(--kn-masonry-gap);
+  break-inside: avoid;
+}
+
+.bn-block:has(> .bn-block-content[data-content-type="masonry"]) > .bn-block-group > .bn-block-outer::before,
+.bn-block:has(> .react-renderer > .bn-block-content[data-content-type="masonry"]) > .bn-block-group > .bn-block-outer::before {
+  display: none;
+}
+
+.bn-block:has(> .bn-block-content[data-content-type="masonry"]) > .bn-block-group > .bn-block-outer > .bn-block > .bn-block-content :is(.bn-file-block-content-wrapper, .bn-visual-media-wrapper),
+.bn-block:has(> .react-renderer > .bn-block-content[data-content-type="masonry"]) > .bn-block-group > .bn-block-outer > .bn-block > .bn-block-content :is(.bn-file-block-content-wrapper, .bn-visual-media-wrapper) {
+  width: 100% !important;
+  max-width: 100% !important;
+}
+
+.bn-block:has(> .bn-block-content[data-content-type="masonry"]) > .bn-block-group > .bn-block-outer > .bn-block > .bn-block-content .bn-visual-media,
+.bn-block:has(> .react-renderer > .bn-block-content[data-content-type="masonry"]) > .bn-block-group > .bn-block-outer > .bn-block > .bn-block-content .bn-visual-media {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 4px;
+}
+
+.bn-block:has(> .bn-block-content[data-content-type="masonry"]) > .bn-block-group > .bn-block-outer > .bn-block > .bn-block-content .bn-resize-handle,
+.bn-block:has(> .react-renderer > .bn-block-content[data-content-type="masonry"]) > .bn-block-group > .bn-block-outer > .bn-block > .bn-block-content .bn-resize-handle {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .bn-block:has(> .bn-block-content[data-content-type="masonry"]) > .bn-block-group,
+  .bn-block:has(> .react-renderer > .bn-block-content[data-content-type="masonry"]) > .bn-block-group {
+    column-count: min(2, var(--kn-masonry-columns));
+  }
+}
+
 /* The extended table (grid-table-block.ts): rows of cells holding blocks, in
    columns as wide as their saved widths (scrolling sideways when they don't
    fit). The first row and column can be headings. */
@@ -385,9 +471,9 @@ a {
   background-color: var(--color-primary-light);
 }
 
-/* The header above the table, on its right (as on a child page table's
-   header): its filter (grid-filter-view.ts), and for editors the table's ⋯
-   menu. Each cell's menu button shows while
+/* The header above the table (as a child page table's header): its name on
+   the left; on the right its filter (grid-filter-view.ts), and for editors
+   the table's ⋯ menu. Each cell's menu button shows while
    the cell is pointed at or has the focus. */
 .bn-root .kn-grid-header {
   display: flex;
@@ -398,12 +484,45 @@ a {
   font-size: calc(14px * var(--font-scale));
 }
 
+/* The name: as a child page table's title (child-blocks.module.css). */
+.bn-root .kn-grid-title,
+.bn-root .kn-grid-title-input {
+  flex: 1;
+  min-width: 0;
+  margin-right: auto;
+  font-size: calc(15px * var(--font-scale));
+  font-weight: 700;
+}
+
+.bn-root .kn-grid-title-input {
+  min-width: 120px;
+  padding: 2px 4px;
+  font-family: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+}
+
+.bn-root .kn-grid-title-input::placeholder {
+  font-size: calc(12px * var(--font-scale));
+  font-weight: 600;
+  color: var(--color-muted);
+}
+
+.bn-root .kn-grid-title-input:hover,
+.bn-root .kn-grid-title-input:focus {
+  border-color: var(--color-border-strong);
+  outline: none;
+}
+
 .bn-root .kn-grid-table > [hidden] {
   display: none;
 }
 
 /* The table's ⋮⋮ (BlockNote's handle is only for its own blocks): in the
-   margin on its left, where other blocks have theirs, while it's pointed at. */
+   margin on its left, where other blocks have theirs, while it's pointed at;
+   level with the header, the table's first line (its name). */
 .bn-root .kn-grid-handle {
   position: absolute;
   top: 0;
@@ -784,6 +903,46 @@ a {
   cursor: default;
 }
 
+/* An item with a trash button on its right (a select column's options). */
+.kn-grid-menu-row {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+}
+
+.kn-grid-menu-row > button {
+  padding: 6px 10px;
+  font: inherit;
+  font-size: calc(13px * var(--font-scale));
+  text-align: left;
+  color: inherit;
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.kn-grid-menu-row > button:first-child {
+  flex: 1;
+}
+
+.kn-grid-menu-row > .kn-grid-menu-remove {
+  display: flex;
+  align-items: center;
+  padding: 4px 6px;
+  color: var(--color-muted);
+}
+
+.kn-grid-menu-row > button:hover,
+.kn-grid-menu-row > button:focus-visible {
+  background: var(--color-hover);
+}
+
+.kn-grid-menu-row > .kn-grid-menu-remove:hover,
+.kn-grid-menu-row > .kn-grid-menu-remove:focus-visible {
+  color: var(--color-danger);
+}
+
 /* In a table's filter (its other styles: child-blocks.module.css). */
 .kn-grid-filter-input[aria-invalid="true"] {
   border-color: var(--color-danger);
@@ -971,10 +1130,17 @@ html .bn-table-handle-menu .mantine-Menu-item {
 
   .bn-root [data-content-type="codeBlock"] > div > select,
   .bn-root .knowlective-code-tools,
-  .bn-root .kn-grid-header,
+  .bn-root .kn-grid-header > :not(.kn-grid-title, .kn-grid-title-input),
+  .bn-root .kn-grid-header:not(:has(.kn-grid-title:not([hidden]), .kn-grid-title-input:not(:placeholder-shown))),
+  .bn-root .kn-grid-title-input:placeholder-shown,
   .bn-root .kn-grid-cell-controls,
   .bn-root .kn-block-locked::after {
     display: none;
+  }
+
+  /* The table's name is printed; its field's frame isn't. */
+  .bn-root .kn-grid-title-input {
+    border-color: transparent;
   }
 
   .bn-root .kn-grid-row {

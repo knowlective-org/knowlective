@@ -113,8 +113,15 @@ export function documentText(doc: Y.Doc): string {
         if (typeof value === "string" && value) line += `${value.replace(/\s+/g, " ")} `;
       }
     }
-    // An extended table: its masked columns' values (sealed text) left out.
+    // An extended table: found by its name too; its masked columns' values
+    // (sealed text) left out.
     if (node instanceof Y.XmlElement && node.nodeName === "gridTable") {
+      const title = node.getAttribute("title") as unknown;
+      if (typeof title === "string" && title) {
+        if (line) lines.push(line);
+        lines.push(title.replace(/\s+/g, " "));
+        line = "";
+      }
       const rows = node.toArray().filter((r): r is Y.XmlElement => r instanceof Y.XmlElement);
       const columns = parseColumns(node.getAttribute("columns") as unknown, Math.max(0, ...rows.map((r) => r.length)));
       const headerRow = (node.getAttribute("headerRow") as unknown) !== false;
