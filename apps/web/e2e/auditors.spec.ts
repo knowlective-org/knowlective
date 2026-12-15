@@ -81,6 +81,11 @@ test("an auditor sees the admin console read-only, and its actions refuse them",
     await expect(auditor.getByTestId("AdminReadOnly.status")).toBeVisible();
     await auditor.getByTestId("AdminSidebar.navLink").filter({ hasText: "ユーザー" }).click();
     await expect(auditor.getByTestId("AdminUsersPage.userRow").filter({ hasText: ACCOUNTS.editor.email })).toBeVisible();
+    // The list's filter still works for them; the rows' menus don't.
+    await auditor.getByTestId("FilteredTable.filterInput").fill(ACCOUNTS.editor.email);
+    const editorRow = auditor.getByTestId("AdminUsersPage.userRow");
+    await expect(editorRow).toHaveCount(1);
+    await expect(editorRow.getByTestId("RowMenu.toggle")).toBeDisabled();
     // Knowledge roots: listed, but none can be deleted.
     await auditor.getByTestId("AdminSidebar.navLink").filter({ hasText: "ナレッジルート" }).click();
     await expect(auditor.getByTestId("AdminReadOnly.status")).toBeVisible();

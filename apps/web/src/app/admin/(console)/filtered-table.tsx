@@ -20,16 +20,21 @@ const fold = (s: string) => s.normalize("NFKC").toLowerCase();
 
 // A table of the admin console (the users, the groups) filtered by name and
 // paged in the browser: every row is already on the page (rendered by the
-// server), so neither the filter nor the pages navigate.
+// server), so neither the filter nor the pages navigate. For an auditor
+// (`readOnly`) only the rows' controls are disabled: put it outside
+// AdminReadOnly's disabled part (its `before` / `after`), or the filter and
+// the pages would be disabled too.
 export function FilteredTable({
   head,
   rows,
   label,
+  readOnly = false,
 }: {
   head: ReactNode;
   rows: FilteredRow[];
   // What is listed, for the pages' label.
   label: string;
+  readOnly?: boolean;
 }) {
   const t = useTranslations("admin.common");
   const [query, setQuery] = useState("");
@@ -55,12 +60,14 @@ export function FilteredTable({
         style={{ maxWidth: 320, marginTop: 0, marginBottom: 12 }}
         data-ui="FilteredTable.filterInput"
       />
-      <div className={styles.tableWrap}>
-        <table className={styles.table}>
-          <thead>{head}</thead>
-          <tbody>{slice.map((r) => r.row)}</tbody>
-        </table>
-      </div>
+      <fieldset disabled={readOnly} className={styles.readOnly} data-ui="FilteredTable.rows">
+        <div className={styles.tableWrap}>
+          <table className={styles.table}>
+            <thead>{head}</thead>
+            <tbody>{slice.map((r) => r.row)}</tbody>
+          </table>
+        </div>
+      </fieldset>
       <p className={styles.note} style={{ marginTop: 8 }} data-ui="FilteredTable.status">
         {words.length ? t("filterCount", { shown: shown.length, total: rows.length }) : t("totalCount", { total: rows.length })}
       </p>
