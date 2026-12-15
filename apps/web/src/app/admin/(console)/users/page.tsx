@@ -18,6 +18,7 @@ import styles from "@/styles/ui.module.css";
 import { revokeInvitation } from "../actions";
 import { InvitationForm } from "../invitation-form";
 import { RowMenu, type RowMenuItem } from "../row-menu";
+import { FilteredTable } from "../filtered-table";
 import { SignupSettingsForm } from "../signup-settings-form";
 import { OidcSettingsForm } from "../oidc-settings-form";
 import { ApiSettingsForm } from "../api-settings-form";
@@ -193,7 +194,82 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
   const signupRoleLabels = { USER: roleLabel("USER"), CONTENT_MANAGER: roleLabel("CONTENT_MANAGER") };
 
   return (
-    <AdminReadOnly readOnly={readOnly}>
+    <AdminReadOnly
+      readOnly={readOnly}
+      // The list stays usable for an auditor (filter, pages): outside the disabled part.
+      after={
+        isSiteAdmin && (
+          <section className={styles.section}>
+            <h2 className={styles.sectionTitle}>{t("admin.users.users")}</h2>
+            {error === "last-site-admin" && (
+              <p data-ui="AdminUsersPage.lastSiteAdminError" className={styles.error} style={{ marginBottom: 12 }}>
+                {t("admin.users.lastSiteAdmin")}
+              </p>
+            )}
+            <FilteredTable
+              label={t("admin.users.users")}
+              readOnly={readOnly}
+              head={
+                <tr>
+                  <th>{t("admin.users.name")}</th>
+                  <th>{t("admin.users.email")}</th>
+                  <th>{t("admin.users.role")}</th>
+                  <th>{t("admin.users.groups")}</th>
+                  <th>{t("admin.users.registered")}</th>
+                  <th />
+                </tr>
+              }
+              rows={users.map((u) => ({
+                id: u.id,
+                text: `${u.name ?? ""} ${u.email}`,
+                row: (
+                    <tr data-ui="AdminUsersPage.userRow" data-id={u.id} key={u.id} className={u.disabledAt ? styles.disabledRow : undefined}>
+                      <td>
+                        <span style={{ display: "inline-flex", gap: 8, alignItems: "center" }}>
+                          <Avatar
+                            userId={u.id}
+                            name={u.name ?? u.email}
+                            // The picture through the admin console (its cookie is sent only there).
+                            look={{
+                              ...avatarLook(u),
+                              url: u.avatarUpdatedAt && `/admin/users/${u.id}/avatar?v=${u.avatarUpdatedAt.getTime()}`,
+                            }}
+                            size={22}
+                          />
+                          {u.name ?? "-"}
+                        </span>
+                        {u.disabledAt && <span className={styles.badge}>{t("admin.common.disabled")}</span>}
+                      </td>
+                      <td>{u.email || <span className={styles.note}>{t("common.noEmail")}</span>}</td>
+                      <td>{roleLabel(u.siteRole)}</td>
+                      <td>{u.groups.map((g) => g.group.name).join(separator) || "-"}</td>
+                      <td>{formatDate(u.createdAt)}</td>
+                      <td>
+                        {personalRoots?.get(u.id) && u.id !== session.userId && (
+                          <Link
+                            href={`/pages/${personalRoots.get(u.id)}`}
+                            className={styles.note}
+                            style={{ textDecoration: "underline", marginRight: 12 }}
+                            data-ui="AdminUsersPage.personalRootLink"
+                            data-id={u.id}
+                          >
+                            {t("admin.users.personalRoot")}
+                          </Link>
+                        )}
+                        {u.id === session.userId ? (
+                          <span className={styles.note}>{t("admin.common.you")}</span>
+                        ) : (
+                          <RowMenu label={t("admin.common.actionsFor", { name: u.name ?? u.email })} items={userMenu(u, menuText)} />
+                        )}
+                      </td>
+                    </tr>
+                ),
+              }))}
+            />
+          </section>
+        )
+      }
+    >
       {isSiteAdmin && (
         <section className={styles.section} data-ui="AdminUsersPage.signupSection">
           <h2 className={styles.sectionTitle}>{t("admin.users.signup")}</h2>
@@ -277,75 +353,6 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
           </div>
         )}
       </section>
-
-      {isSiteAdmin && (
-        <section className={styles.section}>
-          <h2 className={styles.sectionTitle}>{t("admin.users.users")}</h2>
-          {error === "last-site-admin" && (
-            <p data-ui="AdminUsersPage.lastSiteAdminError" className={styles.error} style={{ marginBottom: 12 }}>
-              {t("admin.users.lastSiteAdmin")}
-            </p>
-          )}
-          <div className={styles.tableWrap}>
-            <table className={styles.table}>
-              <thead>
-                <tr>
-                  <th>{t("admin.users.name")}</th>
-                  <th>{t("admin.users.email")}</th>
-                  <th>{t("admin.users.role")}</th>
-                  <th>{t("admin.users.groups")}</th>
-                  <th>{t("admin.users.registered")}</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {users.map((u) => (
-                  <tr data-ui="AdminUsersPage.userRow" data-id={u.id} key={u.id} className={u.disabledAt ? styles.disabledRow : undefined}>
-                    <td>
-                      <span style={{ display: "inline-flex", gap: 8, alignItems: "center" }}>
-                        <Avatar
-                          userId={u.id}
-                          name={u.name ?? u.email}
-                          // The picture through the admin console (its cookie is sent only there).
-                          look={{
-                            ...avatarLook(u),
-                            url: u.avatarUpdatedAt && `/admin/users/${u.id}/avatar?v=${u.avatarUpdatedAt.getTime()}`,
-                          }}
-                          size={22}
-                        />
-                        {u.name ?? "-"}
-                      </span>
-                      {u.disabledAt && <span className={styles.badge}>{t("admin.common.disabled")}</span>}
-                    </td>
-                    <td>{u.email || <span className={styles.note}>{t("common.noEmail")}</span>}</td>
-                    <td>{roleLabel(u.siteRole)}</td>
-                    <td>{u.groups.map((g) => g.group.name).join(separator) || "-"}</td>
-                    <td>{formatDate(u.createdAt)}</td>
-                    <td>
-                      {personalRoots?.get(u.id) && u.id !== session.userId && (
-                        <Link
-                          href={`/pages/${personalRoots.get(u.id)}`}
-                          className={styles.note}
-                          style={{ textDecoration: "underline", marginRight: 12 }}
-                          data-ui="AdminUsersPage.personalRootLink"
-                          data-id={u.id}
-                        >
-                          {t("admin.users.personalRoot")}
-                        </Link>
-                      )}
-                      {u.id === session.userId ? (
-                        <span className={styles.note}>{t("admin.common.you")}</span>
-                      ) : (
-                        <RowMenu label={t("admin.common.actionsFor", { name: u.name ?? u.email })} items={userMenu(u, menuText)} />
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
     </AdminReadOnly>
   );
 }

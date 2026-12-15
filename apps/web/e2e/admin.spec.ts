@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { ACCOUNTS, PASSWORD, authFile } from "./accounts";
-import { freshAdminCode } from "./admin-login";
+import { freshAdminCode, openAdmin } from "./admin-login";
+import { withPrisma } from "./db";
 
 test.describe("Admin console", () => {
   test("a site admin logs in with a password, then an authenticator code", async ({ page }) => {
@@ -75,4 +76,35 @@ test.describe("Admin console", () => {
       await expect(page).toHaveURL(/\/admin\/login/);
     });
   });
+});
+test("the admin groups list is filtered by name and paged by 20 without navigating", async ({ page }) => {
+  const prefix = "E2E ページ送り";
+  const ids = await withPrisma(async (prisma) => {
+    await prisma.group.deleteMany({ where: { name: { startsWith: prefix } } });
+    return Promise.all(
+      Array.from({ length: 21 }, (_, i) =>
+        prisma.group.create({ data: { name: `${prefix} ${String(i + 1).padStart(2, "0")}` }, select: { id: true } }).then((g) => g.id),
+      ),
+    );
+  });
+  try {
+    await openAdmin(page, "/groups");
+    const rows = page.getByTestId("AdminGroupsPage.groupRow");
+    const filter = page.getByTestId("FilteredTable.filterInput");
+    await filter.fill(prefix);
+    await expect(rows).toHaveCount(20);
+    await expect(page.getByTestId("FilteredTable.status")).toContainText("中 21 件");
+    const url = page.url();
+    await page.getByTestId("Pagination.nextLink").click();
+    await expect(rows).toHaveCount(1);
+    expect(page.url()).toBe(url);
+    // A narrower filter starts again from the first page.
+    await filter.fill(`${prefix} 07`);
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first()).toContainText(`${prefix} 07`);
+    await filter.fill("一致しない名前の例");
+    await expect(page.getByTestId("FilteredTable.empty")).toBeVisible();
+  } finally {
+    await withPrisma((prisma) => prisma.group.deleteMany({ where: { id: { in: ids } } }));
+  }
 });
