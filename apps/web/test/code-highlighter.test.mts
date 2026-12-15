@@ -7,7 +7,12 @@ import { createCodeHighlighter } from "../src/components/editor/code-highlighter
 const scopes = async (lang: string, code: string) => {
   const h = await createCodeHighlighter();
   await h.loadLanguage(lang as never);
-  const { tokens } = h.codeToTokens(code, { lang, theme: "github-dark", includeExplanation: true });
+  // No time limit: with includeExplanation, Shiki tokenizes each line twice,
+  // each under the limit (500ms by default). Under load (the whole suite at
+  // once) compiling the grammar's patterns the first time can pass it, one of
+  // the two stops early, and Shiki throws reading the shorter one ("reading
+  // 'startIndex'"). The editor doesn't ask for explanations.
+  const { tokens } = h.codeToTokens(code, { lang, theme: "github-dark", includeExplanation: true, tokenizeTimeLimit: 0 });
   return tokens.flat().map((t) => ({ text: t.content, scopes: (t.explanation ?? []).flatMap((e) => e.scopes.map((s) => s.scopeName)) }));
 };
 
