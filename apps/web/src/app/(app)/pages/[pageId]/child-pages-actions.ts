@@ -10,8 +10,10 @@ import { notifyChildrenChanged } from "@/lib/collab-events";
 import { currentPageState } from "@/lib/api/page-content";
 import { hasChildViewBlock } from "@/lib/child-view-blocks";
 import { childTableFor, visibleTreeOf } from "@/lib/child-table";
+import { assignAutoNumbers } from "@/lib/auto-number";
 import {
   MAX_COLUMNS,
+  isTypedIn,
   normalizeColumnName,
   normalizeOptions,
   openColumn,
@@ -154,6 +156,8 @@ export async function addColumn(pageId: string, rawName: string, type: PropertyT
       position: (existing._max.position ?? -1) + 1,
     },
   });
+  // The pages already there are numbered now, in their order.
+  if (type === "AUTO_NUMBER") await assignAutoNumbers(pageId);
   await notifyTable(pageId);
   return { id };
 }
@@ -271,6 +275,7 @@ export async function setCellValue(childId: string, defId: string, value: string
   }
   const key = await loadDataKey(prisma);
   const column = openColumn(key, def);
+  if (!isTypedIn(column)) return { error: (await getTranslations("childPages"))("value") };
   const trimmed = column.type === "TEXT" || column.type === "LONG_TEXT" ? value.trim() : value;
   const assignees = column.type === "USER" && trimmed ? await getUsersWithPageAccess(prisma, def.pageId) : [];
   if (!validateValue(column, trimmed, (id) => assignees.some((u) => u.id === id))) {
@@ -345,7 +350,7 @@ export async function setCellValues(raw: unknown): Promise<{ error?: string; fai
     const { column, def } = entry;
     const value = column.type === "TEXT" || column.type === "LONG_TEXT" ? change.value.trim() : change.value;
     const users = column.type === "USER" && value ? await peopleOf(def.pageId) : null;
-    if (!validateValue(column, value, (id) => !!users?.has(id))) {
+    if (!isTypedIn(column) || !validateValue(column, value, (id) => !!users?.has(id))) {
       invalid++;
       continue;
     }

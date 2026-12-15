@@ -164,3 +164,28 @@ test("the heading being read follows the scroll past a heading in a toggle, open
   await expect(current).toHaveText("最初");
   await trashOpenPage(page);
 });
+
+test("a titled extended table is listed in the table of contents", async ({ page }) => {
+  await createPage(page, "E2E 目次と表のタイトル");
+  await typeInBody(page, "/目次");
+  await page.getByRole("option", { name: /目次/ }).first().click();
+  const toc = page.getByTestId("TocBlock");
+  await page.keyboard.press("Control+End");
+  await page.keyboard.type("## 表の前");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("/拡張テーブル");
+  await page.getByRole("option", { name: /拡張テーブル/ }).click();
+  const grid = page.getByTestId("GridTable");
+  await expect(grid).toBeVisible();
+
+  // An untitled table is not a heading; once named, it is one level below
+  // the heading above it.
+  const links = toc.getByTestId("TocBlock.headingLink");
+  await expect(links).toHaveText(["表の前"]);
+  const title = grid.getByTestId("GridTable.titleInput");
+  await title.fill("価格表");
+  await title.press("Tab");
+  await expect(links).toHaveText(["表の前", "価格表"]);
+  await expect(links.nth(1)).toHaveAttribute("data-level", "3");
+  await trashOpenPage(page);
+});

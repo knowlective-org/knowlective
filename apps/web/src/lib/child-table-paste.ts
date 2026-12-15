@@ -51,6 +51,8 @@ export function pastedPropertyValue(column: PropertyColumn, raw: string, people:
     case "USER":
       return text === "" ? "" : (named(people, text)?.id ?? null);
     case "MASKED":
+    case "AUTO_NUMBER":
+      // Sealed in the browser / given by the server: not pasted.
       return null;
   }
 }

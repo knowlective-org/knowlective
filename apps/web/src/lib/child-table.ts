@@ -2,6 +2,7 @@ import { PAGE_ORDER, atLeast, getUsersWithPageAccess, loadDataKey } from "shared
 import { getVisibleTree } from "@/lib/page-access";
 import { prisma } from "@/lib/db";
 import { displayName } from "@/lib/emails";
+import { assignAutoNumbers } from "@/lib/auto-number";
 import { openColumn, openValue } from "@/lib/page-properties";
 import type { ChildTableData, ChildTableRow } from "@/lib/page-property-types";
 
@@ -42,16 +43,26 @@ export async function childTableFor(userId: string | null, pageId: string): Prom
   const locked = new Set(tree.pages.filter((p) => p.lock).map((p) => p.id));
   const childIds = tree.pages.filter((p) => p.parentId === pageId).map((p) => p.id);
 
-  const [defs, children, values, assignees] = await Promise.all([
+  const readValues = () => prisma.pagePropertyValue.findMany({ where: { pageId: { in: childIds }, def: { pageId } } });
+  const [defs, children, firstValues, assignees] = await Promise.all([
     prisma.pagePropertyDef.findMany({ where: { pageId }, orderBy: [{ position: "asc" }, { createdAt: "asc" }] }),
     prisma.page.findMany({
       where: { id: { in: childIds } },
       orderBy: PAGE_ORDER,
       select: { id: true, title: true, icon: true, createdAt: true, updatedAt: true, createdById: true, updatedById: true },
     }),
-    prisma.pagePropertyValue.findMany({ where: { pageId: { in: childIds }, def: { pageId } } }),
+    readValues(),
     userId ? getUsersWithPageAccess(prisma, pageId) : [],
   ]);
+  // A page without its number in an AUTO_NUMBER column (made, moved or
+  // copied here since): given now (lib/auto-number.ts), then read again.
+  let values = firstValues;
+  const autoDefs = defs.filter((d) => d.type === "AUTO_NUMBER").map((d) => d.id);
+  if (autoDefs.length > 0) {
+    const has = new Set(values.map((v) => `${v.pageId}:${v.defId}`));
+    const missing = childIds.some((id) => autoDefs.some((defId) => !has.has(`${id}:${defId}`)));
+    if (missing && (await assignAutoNumbers(pageId))) values = await readValues();
+  }
   const key = await loadDataKey(prisma);
   const columns = defs.map((d) => openColumn(key, d));
 

@@ -12,6 +12,7 @@ import {
   GRID_OPTION_COLORS,
   type GridColumn,
   MAX_GRID_OPTIONS,
+  autoNumberFill,
   MAX_OPTION_NAME,
   cleanOptionName,
   convertTexts,
@@ -38,7 +39,7 @@ export type GridValueText = {
   numberGrouping: string;
   numberDecimals: string;
   numberDecimalsAsTyped: string;
-  types: Record<"text" | "number" | "date" | "select" | "multiSelect" | "checkbox" | "user" | "masked", string>;
+  types: Record<"text" | "number" | "date" | "select" | "multiSelect" | "checkbox" | "user" | "masked" | "autoNumber", string>;
   convertConfirm: string;
   invalid: string;
   numberInvalid: string;
@@ -193,7 +194,7 @@ type CellContent = string | { mention: string | null };
 
 // The cell's content replaced by one paragraph holding the value (lines
 // split by line breaks), keeping its first block's id.
-function cellReplacement(state: EditorState, cell: PMNode, value: CellContent): PMNode {
+function cellReplacement(state: Pick<EditorState, "schema">, cell: PMNode, value: CellContent): PMNode {
   const { schema } = state;
   let inline: PMNode[] = [];
   if (typeof value === "string") {
@@ -396,6 +397,13 @@ export function cellControl(ctx: CellContext): HTMLElement {
   const plain = onlyText(cell);
 
   switch (column.type) {
+    case "autoNumber": {
+      // Given by the editor (fillAutoNumbers()): shown, never typed in.
+      const number = el("span", "kn-grid-value-auto", "GridTable.autoNumber");
+      number.textContent = raw;
+      box.append(number);
+      break;
+    }
     case "number": {
       const input = el("input", "kn-grid-value-input", "GridTable.numberInput");
       input.type = "text";
@@ -777,6 +785,7 @@ export function pastedValue(column: GridColumn | null, text: string): string | n
       return unknown.length ? text : names.join("\n");
     }
     case "masked":
+    case "autoNumber":
       return null;
     default:
       return text;
@@ -792,7 +801,7 @@ export function pasteCellValue(view: EditorView, cellPos: number, column: GridCo
   const pasted = raw.replace(/\r\n?/g, "\n").trim();
   if (!pasted) return;
   if (column.type === "masked") return void showNotice(text.maskedPasteSkipped);
-  const value = column.type === "user" ? null : pastedValue(column, pasted);
+  const value = column.type === "user" || column.type === "autoNumber" ? null : pastedValue(column, pasted);
   if (value === null || (value === "" && column.type !== "checkbox") || !isValidText(value, column)) {
     const shown = pasted.length > 40 ? `${pasted.slice(0, 40)}…` : pasted;
     return void showNotice(fill(text.pasteNotValue, { text: shown.replace(/\s+/g, " ") }));
@@ -824,7 +833,7 @@ export function fillCells(
     let value: string | null = pasted;
     if (!header && column) {
       if (column.type === "masked") masked++;
-      value = column.type === "user" || column.type === "masked" ? null : pastedValue(column, pasted);
+      value = column.type === "user" || column.type === "masked" || column.type === "autoNumber" ? null : pastedValue(column, pasted);
       if (value !== null && ((value === "" && column.type !== "checkbox") || !isValidText(value, column))) value = null;
     }
     if (value === null) {
@@ -841,4 +850,50 @@ export function fillCells(
     return void showNotice(fill(text.pasteNotValue, { text: shown.replace(/\s+/g, " ") }));
   }
   showNotice(fill(text.pasteSkippedCells, { count: skipped }));
+}
+
+// --- Auto numbers -----------------------------------------------------------------
+
+// Numbers the cells of every autoNumber column that need one (an empty cell
+// of a new row, a duplicated row's: autoNumberFill()), and keeps the
+// column's highest. Added to `tr` (grid-table-block.ts calls it after this
+// screen's changes; another screen's arrive already numbered). Whether it
+// changed anything.
+export function fillAutoNumbers(tr: Transaction): boolean {
+  const tables: { node: PMNode; pos: number }[] = [];
+  tr.doc.descendants((node, pos) => {
+    if (node.type.name !== "gridTable") return true;
+    tables.push({ node, pos });
+    return true;
+  });
+  let changed = false;
+  // From the last table, so the earlier ones' positions hold.
+  for (const { node: table, pos: tablePos } of tables.reverse()) {
+    const width = columnCount(table);
+    const rules = parseColumns(table.attrs.columns, width);
+    if (!rules.some((r) => r?.type === "autoNumber")) continue;
+    const cells = cellsOf(table, tablePos);
+    const writes: { pos: number; cell: PMNode; value: string }[] = [];
+    let rulesChanged = false;
+    rules.forEach((rule, col) => {
+      if (rule?.type !== "autoNumber") return;
+      const column = cells.filter((c) => c.col === col && isBody(table, c.row));
+      const { set, last } = autoNumberFill(
+        column.map((c) => cellValueText(c.node)),
+        rule.last,
+      );
+      for (const { index, value } of set) writes.push({ pos: column[index].pos, cell: column[index].node, value });
+      if (last !== rule.last) {
+        rules[col] = { ...rule, last };
+        rulesChanged = true;
+      }
+    });
+    for (const { pos, cell, value } of writes.sort((a, b) => b.pos - a.pos)) {
+      const replacement = cellReplacement({ schema: tr.doc.type.schema }, cell, value);
+      tr.replaceWith(pos, pos + cell.nodeSize, replacement);
+    }
+    if (rulesChanged) tr.setNodeAttribute(tablePos, "columns", serializeColumns(rules));
+    changed ||= writes.length > 0 || rulesChanged;
+  }
+  return changed;
 }

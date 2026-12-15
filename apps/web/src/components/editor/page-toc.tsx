@@ -88,7 +88,7 @@ function PageToc({ editor, headings }: { editor: BlockNoteEditor; headings: TocH
 }
 
 function blockElement(editor: BlockNoteEditor, id: string): Element | null | undefined {
-  return editor.domElement?.querySelector(`.bn-block-outer[data-id="${CSS.escape(id)}"]`);
+  return editor.domElement?.querySelector(`:is(.bn-block-outer, .kn-grid-table)[data-id="${CSS.escape(id)}"]`);
 }
 
 // The heading being read: the last one whose top has passed the top of the

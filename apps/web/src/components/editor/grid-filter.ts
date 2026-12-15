@@ -47,6 +47,7 @@ export function conditionKind(column: GridColumn | null): GridCondition["kind"] 
     case undefined:
       return "text";
     case "number":
+    case "autoNumber":
       return "numbers";
     case "date":
       return "dates";

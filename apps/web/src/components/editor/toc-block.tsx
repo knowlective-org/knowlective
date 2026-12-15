@@ -21,7 +21,7 @@ function TocView({ editor }: { editor: BlockNoteEditor }) {
   useEditorChange(() => setHeadings(tocHeadings(editor.document)), editor);
 
   const jump = (id: string) => {
-    const target = editor.domElement?.querySelector(`.bn-block-outer[data-id="${CSS.escape(id)}"]`);
+    const target = editor.domElement?.querySelector(`:is(.bn-block-outer, .kn-grid-table)[data-id="${CSS.escape(id)}"]`);
     target?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 

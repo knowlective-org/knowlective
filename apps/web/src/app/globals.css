@@ -405,6 +405,13 @@ a {
   font-variant-numeric: tabular-nums;
 }
 
+/* An auto number column's cell: shown, not typed in (grid-values.ts). */
+.bn-root .kn-grid-value-auto {
+  padding: 2px 4px;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+
 .bn-root .kn-grid-value-check {
   width: 16px;
   height: 16px;
@@ -948,12 +955,20 @@ a {
   border-color: var(--color-danger);
 }
 
-/* Images: at most 600px wide on screen, whatever width the block holds
-   (previewWidth stays as it is; print and the PDF export use it as before). */
+/* Images: one without a width of its own (never resized: BlockNote draws it
+   fit-content, at the picture's own size) is at most 600px wide on screen.
+   One resized with the handles keeps the width it was given (up to the
+   text's width): capping it too stopped the handles from making it larger
+   than 600px. Print and the PDF export use the block's width as before. */
 @media screen {
-  .bn-root [data-content-type="image"] .bn-visual-media-wrapper {
+  .bn-root [data-content-type="image"] .bn-visual-media-wrapper[style*="fit-content"] {
     max-width: min(100%, 600px);
   }
+}
+
+/* A click on an image shows it over the whole window (editor/image-zoom.tsx). */
+.bn-root [data-content-type="image"] img.bn-visual-media {
+  cursor: zoom-in;
 }
 
 /* Columns (xl-multi-column) on a phone-width screen: one under another, each
@@ -1055,6 +1070,14 @@ html .bn-mt-suggestion-menu-item-subtitle {
 
 html .bn-mantine .bn-grid-suggestion-menu-item {
   font-size: calc(20px * var(--font-scale));
+}
+
+/* The "/" menu (the one with group labels; the "@" menu has none) twice as
+   wide as BlockNote's 350px, so the items' descriptions fit on their line.
+   Never wider than the window. */
+html .bn-mantine .bn-suggestion-menu:has(.bn-suggestion-menu-label) {
+  width: min(700px, calc(100vw - 24px));
+  max-width: min(700px, calc(100vw - 24px));
 }
 
 html .bn-toolbar .mantine-Menu-item,

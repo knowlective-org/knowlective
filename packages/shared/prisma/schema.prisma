@@ -283,6 +283,10 @@ enum PropertyType {
   // Text sealed with a passphrase in the browser (lib/secret-text.ts): the
   // value is only the sealed string, like the masked block's.
   MASKED
+  // A number given to each child page once, like a database's
+  // auto_increment: 1, 2, 3… in the order the pages came, never changed or
+  // reused (lib/auto-number.ts in web). Not typed in.
+  AUTO_NUMBER
 }
 
 // A column of the child-page table on `pageId` (applies to its children).

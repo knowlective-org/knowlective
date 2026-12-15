@@ -34,7 +34,7 @@ export const MAX_BUNDLE_BYTES = 64 * 1024 * 1024;
 
 export const TRANSFER_KINDS = ["DOCUMENT", "WHITEBOARD", "SHORTCUT", "PRESENTATION", "SLIDE"] as const;
 export type TransferKind = (typeof TRANSFER_KINDS)[number];
-export const PROPERTY_TYPES = ["TEXT", "LONG_TEXT", "DATE", "USER", "SELECT", "MASKED"] as const;
+export const PROPERTY_TYPES = ["TEXT", "LONG_TEXT", "DATE", "USER", "SELECT", "MASKED", "AUTO_NUMBER"] as const;
 export type TransferPropertyType = (typeof PROPERTY_TYPES)[number];
 
 export type TransferColumn = {

@@ -268,3 +268,34 @@ test("cells selected by dragging take a pasted value, each as its column does", 
   await expect(cellText(page, 4)).toHaveText("済");
   await trashOpenPage(page);
 });
+
+test("an auto number column numbers its rows once, and new rows go on from the highest", async ({ page }) => {
+  await createPage(page, "E2E 拡張テーブルの自動採番");
+  await insertGridTable(page);
+  await typeIn(page, 0, "No.");
+  // Its body rows are numbered at once, in order; the heading stays text.
+  await setType(page, 0, "自動採番");
+  const numbers = page.getByTestId("GridTable.autoNumber");
+  await expect(numbers).toHaveText(["1", "2"]);
+  await expect(cellText(page, 0)).toHaveText("No.");
+  // Not typed in: the cell's blocks are hidden.
+  await expect(cells(page).nth(3).locator(".kn-grid-cell-content")).toBeHidden();
+
+  // A new row gets the next number.
+  await page.getByTestId("GridTable.menuButton").click();
+  await page.getByTestId("GridTable.addRowItem").click();
+  await expect(numbers).toHaveText(["1", "2", "3"]);
+  // The last row deleted, then a row added: its number isn't given again.
+  await cells(page).last().hover();
+  await cells(page).last().getByTestId("GridTable.cellMenuButton").click();
+  await page.getByTestId("GridTable.deleteRowItem").click();
+  await expect(numbers).toHaveText(["1", "2"]);
+  await page.getByTestId("GridTable.menuButton").click();
+  await page.getByTestId("GridTable.addRowItem").click();
+  await expect(numbers).toHaveText(["1", "2", "4"]);
+
+  await expect(page.getByTestId("PageView.status")).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByTestId("GridTable.autoNumber")).toHaveText(["1", "2", "4"]);
+  await trashOpenPage(page);
+});

@@ -194,6 +194,7 @@ export default {
         checkbox: "Checkbox",
         user: "Person",
         masked: "Masked (with a passphrase)",
+        autoNumber: "Auto number",
       },
       convertConfirm: "{n} cells can't be made values of \"{type}\" and will be emptied. Change the column?",
       invalid: "Not a value of this column: {text}",
@@ -583,6 +584,7 @@ export default {
         USER: "User",
         SELECT: "Select",
         MASKED: "Masked text",
+        AUTO_NUMBER: "Auto number",
       },
       masked: {
         open: "Show",

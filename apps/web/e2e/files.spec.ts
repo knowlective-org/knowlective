@@ -213,6 +213,21 @@ test.describe("Files", () => {
     await trashOpenPage(page);
   });
 
+  test("a click on an image in the page shows it in a lightbox", async ({ page }) => {
+    await createPage(page, "E2E 画像の拡大");
+    await pasteFile(page, { name: "点.png", type: "image/png", base64: PNG });
+    const image = editorBody(page).locator('[data-content-type="image"] img');
+    await expect(image).toHaveAttribute("src", /\/api\/files\//);
+
+    await image.click();
+    const lightbox = page.getByTestId("ImageLightbox");
+    await expect(lightbox).toBeVisible();
+    await expect(lightbox.getByTestId("ImageLightbox.name")).toHaveText("点.png");
+    await page.keyboard.press("Escape");
+    await expect(lightbox).toHaveCount(0);
+    await trashOpenPage(page);
+  });
+
   test("a PDF shown page by page can be paged through", async ({ page }) => {
     await createPage(page, "E2E PDF 表示");
     await pasteFile(page, { name: "資料.pdf", type: "application/pdf", base64: twoPagePdf() });

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { authFile } from "./accounts";
-import { createPage, editorBody, trashOpenPage, typeInBody } from "./helpers";
+import { createPage, editorBody, pasteText, trashOpenPage, typeInBody } from "./helpers";
 
 test.use({ storageState: authFile("editor") });
 
@@ -72,6 +72,23 @@ test("a link to this site opens in the same tab; one to another site in a new ta
   // This site: here.
   const pages = context.pages().length;
   await internal.click();
+  await page.waitForURL(new RegExp(`pages/${target.id}`));
+  expect(context.pages().length).toBe(pages);
+  await trashOpenPage(page);
+  await page.goto(`pages/${id}`);
+  await trashOpenPage(page);
+});
+
+test("a link preview card to this site opens in the same tab, in the page being edited", async ({ page, context }) => {
+  const target = await createPage(page, "E2E カードのリンク先");
+  const { id } = await createPage(page, "E2E 同じタブのカード");
+  const href = page.url().replace(/pages\/[^/?#]+.*$/, `pages/${target.id}`);
+  await pasteText(page, href);
+  const card = page.getByTestId("LinkPreviewBlock.link");
+  await expect(card).toBeVisible();
+
+  const pages = context.pages().length;
+  await card.click();
   await page.waitForURL(new RegExp(`pages/${target.id}`));
   expect(context.pages().length).toBe(pages);
   await trashOpenPage(page);

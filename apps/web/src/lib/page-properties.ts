@@ -1,5 +1,5 @@
 import { decrypt, encrypt, type PropertyType } from "shared";
-import type { PropertyColumn, SelectOption } from "@/lib/page-property-types";
+import { AUTO_NUMBER_VALUE, type PropertyColumn, type SelectOption } from "@/lib/page-property-types";
 import { parseSealed } from "@/lib/secret-text";
 
 // Columns of the child-page table and their values. Everything a user typed
@@ -75,6 +75,9 @@ export function normalizeOptions(raw: unknown): SelectOption[] | null {
 }
 
 // A cell value as stored (empty string = clear). `isUser` checks a USER id.
+// An AUTO_NUMBER value is only ever written by the server (lib/auto-number.ts,
+// and a copy of pages keeping theirs): what people send is refused before
+// this (isTypedIn()).
 export function validateValue(
   column: PropertyColumn,
   value: string,
@@ -95,5 +98,13 @@ export function validateValue(
     case "MASKED":
       // Only a sealed string: the browser seals the text before it's sent.
       return value.length <= MAX_MASKED_LENGTH && parseSealed(value) !== null;
+    case "AUTO_NUMBER":
+      return AUTO_NUMBER_VALUE.test(value);
   }
+}
+
+// Whether people set the column's values (an AUTO_NUMBER column's come from
+// the server).
+export function isTypedIn(column: { type: PropertyType }): boolean {
+  return column.type !== "AUTO_NUMBER";
 }
