@@ -10,6 +10,7 @@ Add each change under "Unreleased" as it's made. `pnpm release <version>` turns 
 
 ### Added
 
+- The sidebar keeps the page trees as they were when another page is opened: pages expanded or collapsed stay so, and the path to the opened page is expanded as well (before, every tree but that path collapsed). Kept for the browser tab, and after a reload.
 - The table of contents on the right of a document page can be minimized to an icon (the button beside "Contents"), giving the body the width back; the icon shows it again. Remembered per browser.
 - Child page tables: an "Auto number" column. Each child page gets a number once, like a database's auto_increment: the pages already there are numbered in their order when the column is added, and pages made, moved or copied in later get the next number, however they came (the editor, the API, MCP). A page keeps its number (moved away and back, trashed and restored), and numbers aren't reused. The values can't be typed or pasted in; they sort as numbers, and the API and MCP give them as numbers.
 - Extended tables: an "Auto number" column type (the column menu's "Column type"). Its body rows are numbered 1, 2, 3… at once; a new row (added in the editor, or through the API and MCP) gets the next number, a duplicated row a new one, and a deleted row's number isn't given again. The cells can't be typed or pasted into. Open editors need a reload (the editor version changes).
