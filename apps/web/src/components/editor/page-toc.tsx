@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { BlockNoteEditor } from "@blocknote/core";
+import { Icon } from "@/components/icons";
 import { useReview } from "./review-pane";
 import { type TocHeading, tocHeadings } from "./toc";
 import styles from "./page-toc.module.css";
@@ -12,17 +13,58 @@ import styles from "./page-toc.module.css";
 // being read marked, each scrolling to its heading. Made from the headings as
 // they are, like the toc block (toc-block.tsx). Not shown while a review
 // thread is open (its pane takes the right side) or when there's no heading.
+// It can be minimized to an icon (remembered per browser, in localStorage),
+// giving the body the width back. Never server-rendered (the editor and the
+// public page's document load with ssr: false), so the first render already
+// reads localStorage (getSnapshot, not the server snapshot): no flash of the
+// expanded list. If it ever is server-rendered, set the state before drawing
+// as lib/sidebar-hidden.ts does.
 export function PageTocLayout({ editor, children }: { editor: BlockNoteEditor; children: ReactNode }) {
   const headings = useHeadings(editor);
   const review = useReview();
   const shown = headings.length > 0 && !review?.activeId;
+  const collapsed = useSyncExternalStore(watchCollapsed, readCollapsed, () => false);
 
   return (
-    <div className={shown ? styles.layout : undefined} data-ui="PageTocLayout">
+    <div className={shown ? (collapsed ? styles.layoutCollapsed : styles.layout) : undefined} data-ui="PageTocLayout">
       <div className={styles.body}>{children}</div>
-      {shown && <PageToc editor={editor} headings={headings} />}
+      {shown && <PageToc editor={editor} headings={headings} collapsed={collapsed} />}
     </div>
   );
+}
+
+const COLLAPSED_KEY = "knowlective-toc-collapsed";
+const COLLAPSED_EVENT = "knowlective-toc-collapsed";
+
+function readCollapsed(): boolean {
+  try {
+    return localStorage.getItem(COLLAPSED_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+// Follows this tab (the event) and the others (storage).
+function watchCollapsed(onChange: () => void) {
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === COLLAPSED_KEY) onChange();
+  };
+  window.addEventListener(COLLAPSED_EVENT, onChange);
+  window.addEventListener("storage", onStorage);
+  return () => {
+    window.removeEventListener(COLLAPSED_EVENT, onChange);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+
+function setCollapsed(collapsed: boolean) {
+  try {
+    if (collapsed) localStorage.setItem(COLLAPSED_KEY, "1");
+    else localStorage.removeItem(COLLAPSED_KEY);
+  } catch {
+    // Private mode and the like: not remembered.
+  }
+  window.dispatchEvent(new Event(COLLAPSED_EVENT));
 }
 
 // The editor's headings, following its changes. The body only gets into the
@@ -52,7 +94,30 @@ function headingStore(editor: BlockNoteEditor) {
   };
 }
 
-function PageToc({ editor, headings }: { editor: BlockNoteEditor; headings: TocHeading[] }) {
+function PageToc({ editor, headings, collapsed }: { editor: BlockNoteEditor; headings: TocHeading[]; collapsed: boolean }) {
+  const t = useTranslations("editor.toc");
+
+  if (collapsed) {
+    return (
+      <nav className={styles.tocCollapsed} aria-label={t("label")} data-ui="PageToc">
+        <button
+          type="button"
+          className={styles.toggleButton}
+          data-ui="PageToc.expandButton"
+          aria-label={t("expand")}
+          title={t("expand")}
+          aria-expanded={false}
+          onClick={() => setCollapsed(false)}
+        >
+          <Icon name="bulletList" size={18} />
+        </button>
+      </nav>
+    );
+  }
+  return <PageTocList editor={editor} headings={headings} />;
+}
+
+function PageTocList({ editor, headings }: { editor: BlockNoteEditor; headings: TocHeading[] }) {
   const t = useTranslations("editor.toc");
   const current = useCurrentHeading(editor, headings);
 
@@ -62,7 +127,22 @@ function PageToc({ editor, headings }: { editor: BlockNoteEditor; headings: TocH
 
   return (
     <nav className={styles.toc} aria-label={t("label")} data-ui="PageToc">
-      <div className={styles.title}>{t("label")}</div>
+      <div className={styles.titleRow}>
+        <div className={styles.title}>{t("label")}</div>
+        <button
+          type="button"
+          className={styles.toggleButton}
+          data-ui="PageToc.collapseButton"
+          aria-label={t("collapse")}
+          title={t("collapse")}
+          aria-expanded
+          onClick={() => setCollapsed(true)}
+        >
+          <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden>
+            <path d="M8 6l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+      </div>
       <div role="list">
         {headings.map((h) => (
           <div key={h.id} role="listitem" style={{ paddingLeft: `${(h.level - 2) * 12}px` }}>

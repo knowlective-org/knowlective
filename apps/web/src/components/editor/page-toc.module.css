@@ -20,34 +20,81 @@
   border-left: 1px solid var(--color-border);
 }
 
+/* Minimized: just the button that shows it again. */
+.tocCollapsed {
+  position: sticky;
+  top: 64px;
+  display: none;
+  padding: 4px 0;
+}
+
 @media screen and (min-width: 1100px) {
-  .layout {
+  .layout,
+  .layoutCollapsed {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 220px;
     gap: 8px;
     align-items: start;
   }
 
-  .toc {
+  .layoutCollapsed {
+    grid-template-columns: minmax(0, 1fr) 32px;
+  }
+
+  .toc,
+  .tocCollapsed {
     display: block;
   }
 }
 
 @media screen and (min-width: 840px) {
-  :global(html[data-sidebar="hidden"]) .layout {
+  :global(html[data-sidebar="hidden"]) .layout,
+  :global(html[data-sidebar="hidden"]) .layoutCollapsed {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 220px;
     gap: 8px;
     align-items: start;
   }
 
-  :global(html[data-sidebar="hidden"]) .toc {
+  :global(html[data-sidebar="hidden"]) .layoutCollapsed {
+    grid-template-columns: minmax(0, 1fr) 32px;
+  }
+
+  :global(html[data-sidebar="hidden"]) .toc,
+  :global(html[data-sidebar="hidden"]) .tocCollapsed {
     display: block;
   }
 }
 
-.title {
+.titleRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
   margin-bottom: 6px;
+}
+
+.toggleButton {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  align-items: center;
+  width: 28px;
+  min-height: 28px;
+  padding: 0;
+  color: var(--color-muted);
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.toggleButton:hover {
+  color: var(--color-primary);
+  background: var(--color-border);
+}
+
+.title {
   font-size: calc(12px * var(--font-scale));
   font-weight: 600;
   color: var(--color-muted);

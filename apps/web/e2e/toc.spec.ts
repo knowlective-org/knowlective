@@ -74,6 +74,17 @@ test("a document page shows its headings on the right on a wide screen, not when
   await expect(target).toBeInViewport();
   await expect(links.nth(1)).toHaveAttribute("aria-current", "location");
 
+  // Minimized to an icon, remembered after a reload, and shown again.
+  await toc.getByTestId("PageToc.collapseButton").click();
+  await expect(links).toHaveCount(0);
+  const expand = toc.getByTestId("PageToc.expandButton");
+  await expect(expand).toBeVisible();
+  await page.reload();
+  await expect(editorBody(page)).toContainText("本文 0");
+  await expect(expand).toBeVisible();
+  await expand.click();
+  await expect(links).toHaveText(["最初", "次"]);
+
   // Narrow screens and print: not shown.
   await page.emulateMedia({ media: "print" });
   await expect(toc).toBeHidden();
