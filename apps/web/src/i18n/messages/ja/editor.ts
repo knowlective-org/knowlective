@@ -374,6 +374,8 @@ const ja: MessageShape<typeof en> = {
     },
     toc: {
       label: "目次",
+      collapse: "目次を最小化",
+      expand: "目次を表示",
       empty: "ページに見出し（H2〜H6）を入れると、ここに一覧が出ます。",
     },
     linkedView: {

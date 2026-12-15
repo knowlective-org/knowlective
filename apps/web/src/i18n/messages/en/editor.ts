@@ -377,6 +377,8 @@ export default {
     },
     toc: {
       label: "Contents",
+      collapse: "Minimize the contents",
+      expand: "Show the contents",
       empty: "Headings (H2–H6) added to the page are listed here.",
     },
     // Linked views (lib/linked-views.ts): a child page table, board or

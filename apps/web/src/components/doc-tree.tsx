@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type DragEvent, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { type DragEvent, useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { createChildPage } from "@/app/(app)/actions";
 import { deletePage } from "@/app/(app)/pages/[pageId]/page-actions";
@@ -11,6 +11,7 @@ import { useDisplayTitle } from "@/i18n/use-display-title";
 import { showAlert, showConfirm } from "./dialog";
 import { getDraggedPage, setDraggedPage, useConfirmAndMovePage } from "./move-page";
 import { withBasePath } from "@/lib/base-path";
+import { markSidebarHydrated, rememberExpanded, rememberedExpanded, sidebarHydrated } from "@/lib/sidebar-expanded";
 import { Icon } from "./icons";
 import styles from "./doc-tree.module.css";
 
@@ -48,11 +49,15 @@ export type DocTreeNode = {
 
 // The visible part of one knowledge root's page tree. It starts at the
 // entry pages (the root page, and/or subtrees shared without their parent).
-// Only the path to the current page starts expanded.
+// The path to the current page starts expanded, and so do the pages expanded
+// before in this tab (lib/sidebar-expanded.ts): opening a page leaves the
+// other trees as they were.
 //
 // Pages can be dragged: onto the upper/lower edge of a row to go before/after
 // it, onto the middle to become its last child. The server checks every move
 // (lib/page-move.ts); a change of parent is confirmed first.
+const noSubscription = () => () => {};
+
 export function DocTree({
   nodes,
   entryIds,
@@ -122,20 +127,46 @@ export function DocTree({
   // Pages whose "N more" row was opened: all their child pages are listed.
   const [showAll, setShowAll] = useState<Set<string>>(() => new Set());
 
-  const [expanded, setExpanded] = useState<Set<string>>(() => {
-    // Only the path to the open page starts expanded (plus the page itself,
-    // to show its children); trees not containing it start collapsed.
+  // The path to the open page (plus the page itself, to show its children).
+  const pathOf = (pageId: string | null) => {
     const open = new Set<string>();
-    if (!currentPageId || !byId.has(currentPageId)) return open;
-    open.add(currentPageId);
-    // Walk up from the current page; the depth cap also stops a corrupted cycle.
-    let cursor = byId.get(currentPageId)?.parentId ?? null;
+    if (!pageId || !byId.has(pageId)) return open;
+    open.add(pageId);
+    // Walk up from the page; the depth cap also stops a corrupted cycle.
+    let cursor = byId.get(pageId)?.parentId ?? null;
     for (let i = 0; cursor && i <= maxDepth; i++) {
       open.add(cursor);
       cursor = byId.get(cursor)?.parentId ?? null;
     }
     return open;
+  };
+  // Hydrating, the tree is drawn as the server drew it (the path only; there
+  // is no sessionStorage there); the pages expanded before are added on the
+  // render just after (`afterHydration` turns true).
+  const [hydrating] = useState(() => !sidebarHydrated());
+  const [expanded, setExpanded] = useState<Set<string>>(() => {
+    const open = pathOf(currentPageId);
+    if (!hydrating) for (const id of rememberedExpanded()) if (byId.has(id)) open.add(id);
+    return open;
   });
+  const afterHydration = useSyncExternalStore(noSubscription, () => true, () => false);
+  const [merged, setMerged] = useState(!hydrating);
+  if (!merged && afterHydration) {
+    setMerged(true);
+    setExpanded((prev) => new Set([...prev, ...[...rememberedExpanded()].filter((id) => byId.has(id))]));
+  }
+  useEffect(markSidebarHydrated, []);
+  // Another page opened without the tree being drawn again: its path opens too.
+  const [pathFor, setPathFor] = useState(currentPageId);
+  if (pathFor !== currentPageId) {
+    setPathFor(currentPageId);
+    setExpanded((prev) => new Set([...prev, ...pathOf(currentPageId)]));
+  }
+  // Kept for the tab, for the next page's sidebar.
+  // (Not before the remembered pages are added: that would forget them.)
+  useEffect(() => {
+    if (merged) rememberExpanded(byId.keys(), expanded);
+  }, [byId, expanded, merged]);
 
   const router = useRouter();
   const [moving, startMoving] = useTransition();
