@@ -196,6 +196,8 @@ test("while a site admin allows it, an auditor views personal roots from the use
       return { id: user.id, rootPageId: root.rootPageId! };
     });
     await openAdmin(auditor, "/users", "auditor");
+    // Made during the runs, it may be past the list's first page: filtered to.
+    await auditor.getByTestId("FilteredTable.filterInput").fill("e2e-disabled@example.com");
     await auditor.locator(`[data-ui="AdminUsersPage.personalRootLink"][data-id="${gone.id}"]`).click();
     await auditor.waitForURL((url) => url.pathname.endsWith(`/pages/${gone.rootPageId}`));
     await expect(auditor.getByTestId("PageView.personalNotice")).toContainText("E2E 無効化済み さんのマイページ");

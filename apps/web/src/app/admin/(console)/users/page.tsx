@@ -18,6 +18,7 @@ import styles from "@/styles/ui.module.css";
 import { revokeInvitation } from "../actions";
 import { InvitationForm } from "../invitation-form";
 import { RowMenu, type RowMenuItem } from "../row-menu";
+import { FilteredTable } from "../filtered-table";
 import { SignupSettingsForm } from "../signup-settings-form";
 import { OidcSettingsForm } from "../oidc-settings-form";
 import { ApiSettingsForm } from "../api-settings-form";
@@ -286,20 +287,22 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
               {t("admin.users.lastSiteAdmin")}
             </p>
           )}
-          <div className={styles.tableWrap}>
-            <table className={styles.table}>
-              <thead>
-                <tr>
-                  <th>{t("admin.users.name")}</th>
-                  <th>{t("admin.users.email")}</th>
-                  <th>{t("admin.users.role")}</th>
-                  <th>{t("admin.users.groups")}</th>
-                  <th>{t("admin.users.registered")}</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {users.map((u) => (
+          <FilteredTable
+            label={t("admin.users.users")}
+            head={
+              <tr>
+                <th>{t("admin.users.name")}</th>
+                <th>{t("admin.users.email")}</th>
+                <th>{t("admin.users.role")}</th>
+                <th>{t("admin.users.groups")}</th>
+                <th>{t("admin.users.registered")}</th>
+                <th />
+              </tr>
+            }
+            rows={users.map((u) => ({
+              id: u.id,
+              text: `${u.name ?? ""} ${u.email}`,
+              row: (
                   <tr data-ui="AdminUsersPage.userRow" data-id={u.id} key={u.id} className={u.disabledAt ? styles.disabledRow : undefined}>
                     <td>
                       <span style={{ display: "inline-flex", gap: 8, alignItems: "center" }}>
@@ -340,10 +343,9 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
                       )}
                     </td>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+              ),
+            }))}
+          />
         </section>
       )}
     </AdminReadOnly>

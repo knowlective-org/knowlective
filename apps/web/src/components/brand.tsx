@@ -6,7 +6,8 @@ import styles from "./brand.module.css";
 
 // The top left of the sidebars (lib/brand.ts): the site's name in Newsreader
 // 600, or its SVG logo (named for screen readers by the site's name). Once
-// changed from the default, "powered by knowlective" goes under it.
+// changed from the default, "powered by knowlective" goes under it. A suffix
+// (the admin console's label) has a line of its own, below both.
 export function Brand({ brand, suffix }: { brand: BrandSettings; suffix?: string }) {
   const t = useTranslations("common");
   const customized = brand.mode === "IMAGE" || brand.name !== DEFAULT_BRAND_NAME;
@@ -26,13 +27,13 @@ export function Brand({ brand, suffix }: { brand: BrandSettings; suffix?: string
           {brand.name}
         </span>
       )}
-      {suffix && <span className={styles.suffix}>{suffix}</span>}
       </div>
       {customized && (
         <span className={styles.poweredBy} data-ui="Brand.poweredBy">
           {t("poweredBy")}
         </span>
       )}
+      {suffix && <span className={styles.suffix}>{suffix}</span>}
     </div>
   );
 }

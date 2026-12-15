@@ -1,25 +1,38 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import styles from "./pagination.module.css";
 
 // Page links for a long list: ‹ previous, page numbers (the first, the last and
 // those around the current one, with … between), next ›. Plain links, so it
-// works without JavaScript; `href(page)` makes each one.
+// works without JavaScript; `href(page)` makes each one. With `onSelect`
+// instead (a list paged in the browser), they are buttons that don't navigate.
 export function Pagination({
   page,
   pageCount,
   href,
+  onSelect,
   label,
 }: {
   // 1-based.
   page: number;
   pageCount: number;
-  href: (page: number) => string;
   // What is paged, for screen readers (e.g. the audit log).
   label: string;
-}) {
+} & ({ href: (page: number) => string; onSelect?: never } | { onSelect: (page: number) => void; href?: never })) {
   const t = useTranslations("pagination");
   if (pageCount <= 1) return null;
+  // A link, or a button when paged in the browser.
+  const to = (n: number, props: { className: string; rel?: string; "data-ui": string; "data-id"?: number }, text: ReactNode) =>
+    onSelect ? (
+      <button key={n} type="button" {...props} onClick={() => onSelect(n)}>
+        {text}
+      </button>
+    ) : (
+      <Link key={n} href={href!(n)} {...props}>
+        {text}
+      </Link>
+    );
   const numbers: (number | "gap")[] = [];
   for (let n = 1; n <= pageCount; n++) {
     if (n === 1 || n === pageCount || Math.abs(n - page) <= 2) numbers.push(n);
@@ -29,9 +42,7 @@ export function Pagination({
   return (
     <nav className={styles.pagination} aria-label={t("label", { label })} data-ui="Pagination">
       {page > 1 ? (
-        <Link href={href(page - 1)} className={styles.link} rel="prev" data-ui="Pagination.prevLink">
-          {t("previous")}
-        </Link>
+        to(page - 1, { className: styles.link, rel: "prev", "data-ui": "Pagination.prevLink" }, t("previous"))
       ) : (
         <span className={styles.disabled}>{t("previous")}</span>
       )}
@@ -45,15 +56,11 @@ export function Pagination({
             {n}
           </span>
         ) : (
-          <Link key={n} href={href(n)} className={styles.link} data-ui="Pagination.pageLink" data-id={n}>
-            {n}
-          </Link>
+          to(n, { className: styles.link, "data-ui": "Pagination.pageLink", "data-id": n }, n)
         ),
       )}
       {page < pageCount ? (
-        <Link href={href(page + 1)} className={styles.link} rel="next" data-ui="Pagination.nextLink">
-          {t("next")}
-        </Link>
+        to(page + 1, { className: styles.link, rel: "next", "data-ui": "Pagination.nextLink" }, t("next"))
       ) : (
         <span className={styles.disabled}>{t("next")}</span>
       )}

@@ -34,6 +34,8 @@ Add each change under "Unreleased" as it's made. `pnpm release <version>` turns 
 
 ### Changed
 
+- Admin console: the users and groups lists show 20 at a time, with page links and a name filter (users also by email address). Both work in the page, without loading another one.
+- Admin console: the "Admin console" label at the top left has a line of its own under the site's name.
 - A child page table's or extended table's title counts as a heading for the table of contents (the table of contents block, the headings on the right of the page, and the exported table of contents): a titled table is listed one level below the heading above it, and a click scrolls to the table. Untitled tables aren't listed.
 - The "/" menu is twice as wide (700px, never wider than the window), so the items' descriptions fit.
 
