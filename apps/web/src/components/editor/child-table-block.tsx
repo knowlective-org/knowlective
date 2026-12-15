@@ -752,6 +752,7 @@ function sortValue(row: ChildTableRow, key: string, data: ChildTableData, format
     const index = column.options.findIndex((o) => o.id === value);
     return index < 0 ? null : index;
   }
+  if (column.type === "AUTO_NUMBER") return Number(value);
   return value;
 }
 
@@ -1100,6 +1101,14 @@ export function Cell({
       />
     );
   }
+
+  // Given by the server (lib/auto-number.ts): never typed in.
+  if (column.type === "AUTO_NUMBER")
+    return (
+      <span className={styles.autoNumber} data-auto-number data-ui="Cell.autoNumber">
+        {value}
+      </span>
+    );
 
   if (column.type === "LONG_TEXT") {
     return editable ? <LongTextCell value={value} onSave={onSave} /> : <span className={styles.longText}>{value}</span>;

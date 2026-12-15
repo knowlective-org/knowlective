@@ -92,6 +92,26 @@ test.describe("Child page table", () => {
     await trashOpenPage(page);
   });
 
+  test("an auto number column numbers the pages once, and new pages go on from the highest", async ({ page }) => {
+    await tableWithColumn(page, "E2E 自動採番", "No.", "AUTO_NUMBER");
+    await expect(page.getByTestId("AddColumnForm.typeSelect")).toHaveCount(0);
+    // The page already there is numbered when the column is added.
+    const numbers = page.getByTestId("ChildTableBlock.row").getByTestId("Cell.autoNumber");
+    await expect(numbers).toHaveText(["1"]);
+
+    // A new page gets the next number.
+    await page.getByTestId("ChildTableBlock.newPageButton").click();
+    await page.getByTestId("ChildTableBlock.newPageInput").fill("子ページ2");
+    await page.keyboard.press("Enter");
+    await expect(page.getByTestId("ChildTableBlock.row")).toHaveCount(2);
+    await page.keyboard.press("Escape");
+    await expect(numbers).toHaveText(["1", "2"]);
+
+    await page.reload();
+    await expect(page.getByTestId("ChildTableBlock.row").getByTestId("Cell.autoNumber")).toHaveText(["1", "2"]);
+    await trashOpenPage(page);
+  });
+
   test("a long text shows its first 200 characters whole", async ({ page }) => {
     await tableWithColumn(page, "E2E 長いテキスト", "メモ", "LONG_TEXT");
     const cell = page.getByTestId("LongTextCell");

@@ -347,7 +347,7 @@ export function registerTools(server: McpServer, caller: McpCaller) {
     {
       title: "Read child pages' properties",
       description:
-        "A page's child pages (those you can see, in their order) with their values in the columns of the page's child page table (its properties): all columns, or only those named in `properties`. A select value is its option's name, a person { id, name }, a date \"YYYY-MM-DD\"; a masked value can't be read here ({ masked: true }). Each child also has createdAt / updatedAt (ISO 8601) and createdBy / updatedBy ({ id, name }). Columns sharing a name are \"name (2)\", ….",
+        "A page's child pages (those you can see, in their order) with their values in the columns of the page's child page table (its properties): all columns, or only those named in `properties`. A select value is its option's name, a person { id, name }, a date \"YYYY-MM-DD\", an auto number a number; a masked value can't be read here ({ masked: true }). Each child also has createdAt / updatedAt (ISO 8601) and createdBy / updatedBy ({ id, name }). Columns sharing a name are \"name (2)\", ….",
       inputSchema: z.object({
         pageId,
         properties: z.array(z.string().min(1).max(100)).max(30).optional().describe("Column names to return (default: all)"),
@@ -708,7 +708,7 @@ export function registerTools(server: McpServer, caller: McpCaller) {
 
   // Extended tables (gridTable): made and grown here, as Markdown can't
   // carry them. A cell's value is as update_block takes it.
-  const cellValues = "A cell: inline Markdown for a text column (<@userId> mentions someone); for a typed column its value: a number, a date (YYYY-MM-DD), option name(s), true/false, or a person's id. A masked column's cells stay empty (they're sealed in the browser).";
+  const cellValues = "A cell: inline Markdown for a text column (<@userId> mentions someone); for a typed column its value: a number, a date (YYYY-MM-DD), option name(s), true/false, or a person's id. A masked column's cells stay empty (they're sealed in the browser); an autoNumber column's too (each row gets the next number by itself).";
   const tableId = z.string().min(1).max(64).describe("The extended table's block id (type gridTable, from list_blocks)");
 
   server.registerTool(

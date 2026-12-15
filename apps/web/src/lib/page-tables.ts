@@ -145,6 +145,7 @@ function gridValue(cell: DocBlock[], rule: GridColumn | null, people: Record<str
   // Text that isn't a value of the column (from before it had the rule, or
   // written by an old screen) is returned as it is.
   if (!isValidText(text, rule)) return text;
+  if (rule.type === "autoNumber") return Number(text);
   if (rule.type === "number") {
     const n = Number(text);
     // As a number only when that keeps every digit.

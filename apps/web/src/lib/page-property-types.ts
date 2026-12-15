@@ -2,8 +2,9 @@
 // (browser) — keep dependency-free.
 
 // MASKED: text sealed with a passphrase in the browser (lib/secret-text.ts);
-// the server only ever has the sealed string.
-export type PropertyType = "TEXT" | "LONG_TEXT" | "DATE" | "USER" | "SELECT" | "MASKED";
+// the server only ever has the sealed string. AUTO_NUMBER: 1, 2, 3… given
+// by the server to each child page once (lib/auto-number.ts), not typed in.
+export type PropertyType = "TEXT" | "LONG_TEXT" | "DATE" | "USER" | "SELECT" | "MASKED" | "AUTO_NUMBER";
 
 export type SelectOption = { id: string; name: string; color: string };
 
@@ -15,7 +16,10 @@ export type PropertyColumn = {
 };
 
 // Every type, in the order offered (named by editor.childTable.types).
-export const PROPERTY_TYPES: PropertyType[] = ["TEXT", "LONG_TEXT", "DATE", "USER", "SELECT", "MASKED"];
+export const PROPERTY_TYPES: PropertyType[] = ["TEXT", "LONG_TEXT", "DATE", "USER", "SELECT", "MASKED", "AUTO_NUMBER"];
+
+// An AUTO_NUMBER value as stored: a whole number from 1.
+export const AUTO_NUMBER_VALUE = /^[1-9]\d{0,14}$/;
 
 // The most text a MASKED value holds (before it's sealed; as a TEXT value).
 export const MAX_MASKED_TEXT_LENGTH = 2000;

@@ -11,6 +11,7 @@ import "@blocknote/mantine/style.css";
 import { PageEditorContext, type PageEditorContextValue } from "@/components/editor/page-context";
 import { editorSchema } from "@/components/editor/schema";
 import { useFilePaths } from "@/components/editor/file-paths";
+import { useImageZoom } from "@/components/editor/image-zoom";
 import { PageTocLayout } from "@/components/editor/page-toc";
 import type { BlockNoteEditor } from "@blocknote/core";
 import { useLocale } from "next-intl";
@@ -44,6 +45,7 @@ export function StaticDocument({ pageId, state, dataUi, toc = false }: { pageId:
     [doc, locale],
   );
   useFilePaths(editor);
+  const imageZoom = useImageZoom(editor);
   const context = useMemo<PageEditorContextValue>(() => ({ pageId, userId: null, onChildrenChanged: () => () => {} }), [pageId]);
 
   return (
@@ -58,6 +60,7 @@ export function StaticDocument({ pageId, state, dataUi, toc = false }: { pageId:
           <BlockNoteView editor={editor} editable={false} theme="light" />
         )}
       </PageEditorContext.Provider>
+      {imageZoom}
     </div>
   );
 }

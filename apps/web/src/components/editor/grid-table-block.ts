@@ -26,6 +26,7 @@ import {
   editOption,
   gridValuesPlugin,
   lockColumn,
+  fillAutoNumbers,
   fillCells,
   findTable,
   pasteCellValue,
@@ -513,7 +514,11 @@ function gridStructurePlugin(): Plugin {
         }
         return true;
       });
-      if (!found || !tr.docChanged) return null;
+      if (!found) return null;
+      // New rows' cells in auto number columns (and a duplicated row's) get
+      // their numbers.
+      fillAutoNumbers(tr);
+      if (!tr.docChanged) return null;
       return tr.setMeta(gridKey, true).setMeta(GRID_WHOLE, true);
     },
   });
@@ -1640,6 +1645,7 @@ class GridCellView implements NodeView {
       { key: "checkbox", column: { type: "checkbox" } },
       { key: "user", column: { type: "user" } },
       { key: "masked", column: { type: "masked" } },
+      { key: "autoNumber", column: { type: "autoNumber", last: now?.type === "autoNumber" ? now.last : 0 } },
     ];
     const same = (column: GridColumn | null) =>
       column?.type === now?.type && (column?.type !== "select" || (now?.type === "select" && column.multiple === now.multiple));

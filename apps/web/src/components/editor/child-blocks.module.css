@@ -391,6 +391,14 @@
   white-space: pre-wrap;
 }
 
+/* An AUTO_NUMBER cell: read-only, numbers lined up. */
+.autoNumber {
+  display: block;
+  padding: 2px 4px;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+
 .cellInput,
 .cellSelect {
   width: 100%;

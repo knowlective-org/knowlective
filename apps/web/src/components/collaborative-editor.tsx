@@ -64,6 +64,7 @@ import { PageProperties } from "./editor/page-properties";
 import { customSlashMenuItems, editorSchema, mentionMenuItems, withTodoForChecklist } from "./editor/schema";
 import { pagePeople } from "./editor/page-people";
 import { useFilePaths } from "./editor/file-paths";
+import { useImageZoom } from "./editor/image-zoom";
 import { showAlert, showChoice, showConfirm } from "./dialog";
 import { CollabConnection } from "./collab-connection";
 import { TitleField } from "./title-field";
@@ -731,6 +732,8 @@ function EditorBody({
 
   // A click on a file path in the text copies it (a browser won't open it).
   useFilePaths(editor);
+  // A click on an image shows it over the whole window.
+  const imageZoom = useImageZoom(editor);
 
   // Files dropped outside the blocks (the title, the margins, below the last
   // block) go at the end of the page, the way a paste does: BlockNote only
@@ -935,6 +938,7 @@ function EditorBody({
           </PageTocLayout>
         </ReviewProvider>
       </PageEditorContext.Provider>
+      {imageZoom}
       {exportingPdf && (
         <p className={styles.exportStatus} role="status" data-ui="EditorBody.status">
           {t("editor.makingPdf")}

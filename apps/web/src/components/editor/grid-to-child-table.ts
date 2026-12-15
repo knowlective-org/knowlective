@@ -17,7 +17,7 @@ import { CHECKED, type GridColumn, normalizeDate } from "./grid-types";
 // the server (convertGridToChildTable()). No dependencies (unit tests:
 // test/grid-to-child-table.test.ts).
 
-export type ChildColumnType = "TEXT" | "LONG_TEXT" | "DATE" | "SELECT" | "USER" | "MASKED";
+export type ChildColumnType = "TEXT" | "LONG_TEXT" | "DATE" | "SELECT" | "USER" | "MASKED" | "AUTO_NUMBER";
 export type ChildOption = { id: string; name: string; color: string };
 export type ChildColumnPlan = { name: string; type: ChildColumnType; options: ChildOption[] };
 export type ChildTablePlan = { columns: ChildColumnPlan[]; rows: { title: string; values: string[] }[] };
@@ -85,6 +85,9 @@ function columnFor(
       return { type: "USER", options: [], read: (c) => c.user ?? "" };
     case "masked":
       return { type: "MASKED", options: [], read: (c) => c.text.trim() };
+    case "autoNumber":
+      // The rows keep their numbers; the child pages added later go on from the highest.
+      return { type: "AUTO_NUMBER", options: [], read: (c) => (/^[1-9]\d{0,14}$/.test(c.text.trim()) ? c.text.trim() : "") };
     case "checkbox": {
       const options = [{ id: "o1", name: CHECKED, color: OPTION_COLORS[3] }];
       return { type: "SELECT", options, read: (c) => (c.text.trim() === CHECKED ? "o1" : "") };

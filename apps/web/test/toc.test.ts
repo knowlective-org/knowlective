@@ -37,6 +37,28 @@ describe("table of contents", () => {
     );
   });
 
+  test("child page tables' and extended tables' titles are headings, a level below the heading before them", () => {
+    const titled = [
+      { id: "t1", type: "childTable", props: { title: "  Tasks " }, children: [] },
+      heading("h", 3, "Section"),
+      { id: "t2", type: "gridTable", props: { title: "Prices" }, children: [] },
+      { id: "t3", type: "childTable", props: { title: "" }, children: [] },
+      heading("h6", 6, "Deep"),
+      { id: "t4", type: "gridTable", props: { title: "Deepest" }, children: [] },
+      { id: "t5", type: "childBoard", props: { title: "Not a table" }, children: [] },
+    ];
+    assert.deepEqual(
+      tocHeadings(titled as never).map((h) => [h.id, h.level, h.text]),
+      [
+        ["t1", 2, "Tasks"],
+        ["h", 3, "Section"],
+        ["t2", 4, "Prices"],
+        ["h6", 6, "Deep"],
+        ["t4", 6, "Deepest"],
+      ],
+    );
+  });
+
   test("exported as a bulleted list of the headings, nested by level", () => {
     const out = prepareBlocksForExport(blocks as never, { origin: "https://x", pageId: "p", childPages: [], untitled: "Untitled" });
     const toc = out.slice(out.findIndex((b) => b.type === "bulletListItem"));

@@ -11,11 +11,13 @@
 //   checkbox "✓", or nothing
 //   user     a mention of the person (the inline "mention")
 //   masked   the sealed text (lib/secret-text.ts; never the plain text)
+//   autoNumber "1", "2", … given to each row once by the editor, like a
+//            database's auto_increment (autoNumberFill()): not typed in
 // Kept in the table's `columns` prop as JSON, one entry per column (null:
 // text). From the shared document: read back checked (parseColumns).
 // No dependencies (unit tests: test/grid-types.test.ts).
 
-export const GRID_COLUMN_TYPES = ["number", "date", "select", "checkbox", "user", "masked"] as const;
+export const GRID_COLUMN_TYPES = ["number", "date", "select", "checkbox", "user", "masked", "autoNumber"] as const;
 export type GridColumnTypeName = (typeof GRID_COLUMN_TYPES)[number];
 
 export type GridOption = { name: string; color: string };
@@ -27,7 +29,10 @@ export type GridColumn =
   | { type: "select"; multiple: boolean; options: GridOption[] }
   | { type: "checkbox" }
   | { type: "user" }
-  | { type: "masked" };
+  | { type: "masked" }
+  // `last`: the highest number given so far (not given again, even when its
+  // row is gone).
+  | { type: "autoNumber"; last: number };
 
 export const MAX_GRID_OPTIONS = 50;
 export const MAX_DECIMALS = 6;
@@ -53,6 +58,8 @@ function readColumn(raw: unknown): GridColumn | null {
     case "user":
     case "masked":
       return { type: c.type };
+    case "autoNumber":
+      return { type: "autoNumber", last: typeof c.last === "number" && Number.isSafeInteger(c.last) && c.last >= 0 ? c.last : 0 };
     case "select": {
       const seen = new Set<string>();
       const options: GridOption[] = [];
@@ -179,6 +186,8 @@ export function isValidText(text: string, column: GridColumn): boolean {
       return normalizeDate(text) === text;
     case "checkbox":
       return text === "" || text === CHECKED;
+    case "autoNumber":
+      return text === "" || AUTO_NUMBER.test(text);
     case "select": {
       if (text === "") return true;
       const { names, unknown } = selectedOptions(text, column);
@@ -205,6 +214,10 @@ export function convertTexts(
       return { values: texts.map(normalizeDate), column };
     case "checkbox":
       return { values: texts.map(normalizeCheckbox), column };
+    case "autoNumber":
+      // Whole numbers from 1 are kept; the empty cells are numbered after
+      // (autoNumberFill()), so are those emptied.
+      return { values: texts.map((t) => (t.trim() === "" ? "" : AUTO_NUMBER.test(t.trim()) ? t.trim() : null)), column };
     case "select": {
       const options = [...column.options];
       for (const text of texts) {
@@ -227,4 +240,30 @@ export function convertTexts(
     default:
       return { values: texts.map((t) => (t.trim() === "" ? "" : null)), column };
   }
+}
+
+// --- Auto numbers ------------------------------------------------------------------
+
+const AUTO_NUMBER = /^[1-9]\d{0,14}$/;
+
+// The numbers an autoNumber column's cells get (`texts`: its body cells', in
+// the rows' order). A cell keeps its number; an empty one, one that isn't a
+// number, or the second of two with the same number (a row duplicated or
+// pasted) gets the next, after the highest ever given (`last`, and those in
+// the column): numbers aren't reused. `set`: which cells change, and to
+// what; `last`: the column's highest from now on.
+export function autoNumberFill(texts: readonly string[], last: number): { set: { index: number; value: string }[]; last: number } {
+  let max = last;
+  for (const t of texts) if (AUTO_NUMBER.test(t)) max = Math.max(max, Number(t));
+  const seen = new Set<string>();
+  const set: { index: number; value: string }[] = [];
+  texts.forEach((t, index) => {
+    if (AUTO_NUMBER.test(t) && !seen.has(t)) {
+      seen.add(t);
+      return;
+    }
+    max += 1;
+    set.push({ index, value: String(max) });
+  });
+  return { set, last: max };
 }

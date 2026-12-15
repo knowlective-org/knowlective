@@ -2,7 +2,7 @@ import * as Y from "yjs";
 import { CALLOUT_KINDS, calloutEmoji } from "./callout";
 import { type BlockLock, lockedBlockIds } from "./block-locks";
 import { BODY_FIELD } from "./body-edit";
-import { CHECKED, type GridColumn, normalizeCheckbox, normalizeDate, normalizeNumber, parseColumns, selectedOptions, serializeColumns, shiftColumns } from "../components/editor/grid-types";
+import { CHECKED, type GridColumn, autoNumberFill, normalizeCheckbox, normalizeDate, normalizeNumber, parseColumns, selectedOptions, serializeColumns, shiftColumns } from "../components/editor/grid-types";
 import { MAX_GRID_COLUMNS, MAX_GRID_ROWS, MAX_GRID_TITLE, gridWidths } from "../components/editor/grid-table-config";
 import { shiftGridFilter } from "../components/editor/grid-filter";
 import { shiftSummary } from "../components/editor/grid-summary";
@@ -279,6 +279,9 @@ function typedValue(text: string, rule: GridColumn, people: string[]): { text: s
       if (id === "") return { text: "" };
       return people.includes(id) ? { userId: id } : null;
     }
+    case "autoNumber":
+      // Given here (fillAutoNumbers()), not sent: only an empty cell.
+      return text.trim() === "" ? { text: "" } : null;
     default:
       return null;
   }
@@ -294,6 +297,8 @@ function planCell(cell: Y.XmlElement, edit: Extract<BlockEdit, { kind: "update" 
   const info = cellInfo(cell);
   if (!info) return { code: "block_not_found" };
   if (info.rule?.type === "masked") return { code: "masked_cell" };
+  // Numbered by the editor (and fillAutoNumbers()): not written.
+  if (info.rule?.type === "autoNumber") return { code: "invalid_value" };
   if (info.rule) {
     const value = typedValue(edit.content.text, info.rule, edit.people);
     if (!value) return { code: "invalid_value" };
@@ -489,6 +494,61 @@ function rowNodes(
   return out;
 }
 
+// A cell's text: a line per block (and per line break), as the editor reads
+// it (grid-values.ts cellValueText()) for the plain cells of typed columns.
+function cellText(cell: Y.XmlElement): string {
+  return (cell.toArray() as Y.XmlElement[])
+    .map((block) => {
+      const content = contentOf(block);
+      if (!content) return "";
+      return content
+        .toArray()
+        .map((n) =>
+          n instanceof Y.XmlText
+            ? n
+                .toDelta()
+                .map((d: { insert?: unknown }) => (typeof d.insert === "string" ? d.insert : ""))
+                .join("")
+            : n instanceof Y.XmlElement && n.nodeName === "hardBreak"
+              ? "\n"
+              : "",
+        )
+        .join("");
+    })
+    .join("\n")
+    .replace(/\n+$/, "");
+}
+
+// The table's auto number columns' cells that need a number (new rows')
+// get the next ones, as the editor gives them (grid-values.ts
+// fillAutoNumbers(), autoNumberFill()). On the live table, after a change.
+function fillAutoNumbers(table: Y.XmlElement, nextId: () => string) {
+  const width = tableWidth(table);
+  const rules = parseColumns(table.getAttribute("columns"), width);
+  if (!rules.some((r) => r?.type === "autoNumber")) return;
+  const rows = (table.toArray() as Y.XmlElement[]).slice(hasHeaderRow(table) ? 1 : 0);
+  let changed = false;
+  rules.forEach((rule, col) => {
+    if (rule?.type !== "autoNumber") return;
+    const cells = rows.map((row) => (col < row.length ? (row.get(col) as Y.XmlElement) : null));
+    const { set, last } = autoNumberFill(
+      cells.map((cell) => (cell ? cellText(cell) : "")),
+      rule.last,
+    );
+    for (const { index, value } of set) {
+      const cell = cells[index];
+      if (!cell) continue;
+      cell.delete(0, cell.length);
+      cell.insert(0, [valueBlock(nextId(), { text: value })]);
+    }
+    if (last !== rule.last) {
+      rules[col] = { ...rule, last };
+      changed = true;
+    }
+  });
+  if (changed) table.setAttribute("columns", serializeColumns(rules));
+}
+
 // The table to change, if it can be changed.
 function editableTable(found: Found, locks: Map<string, BlockLock>): Y.XmlElement | BlockEditError {
   const { node, ancestors } = found;
@@ -530,6 +590,7 @@ function planCreateGrid(doc: Y.Doc, edit: Extract<GridEdit, { kind: "createGrid"
       const only = blocks.get(0);
       if (blocks.length === 1 && only instanceof Y.XmlElement && isEmptyParagraph(only)) blocks.delete(0, 1);
       blocks.insert(blocks.length, [table]);
+      fillAutoNumbers(table, ids(`${edit.idPrefix}-n`));
     };
   }
   const found = findBlock(doc, edit.blockId);
@@ -542,6 +603,7 @@ function planCreateGrid(doc: Y.Doc, edit: Extract<GridEdit, { kind: "createGrid"
   return () => {
     const index = parent.toArray().indexOf(node);
     parent.insert(edit.position === "before" ? index : index + 1, [table]);
+    fillAutoNumbers(table, ids(`${edit.idPrefix}-n`));
   };
 }
 
@@ -559,7 +621,10 @@ function planGridRows(found: Found, edit: Extract<GridEdit, { kind: "gridRows" }
   const width = tableWidth(table);
   const rows = rowNodes(edit.rows, width, parseColumns(table.getAttribute("columns"), width), header, at, edit.people, ids(edit.idPrefix));
   if (!Array.isArray(rows)) return rows;
-  return () => table.insert(at, rows);
+  return () => {
+    table.insert(at, rows);
+    fillAutoNumbers(table, ids(`${edit.idPrefix}-n`));
+  };
 }
 
 function planGridColumn(found: Found, edit: Extract<GridEdit, { kind: "gridColumn" }>, locks: Map<string, BlockLock>): Plan {
@@ -595,6 +660,7 @@ function planGridColumn(found: Found, edit: Extract<GridEdit, { kind: "gridColum
     const rules = parseColumns(shiftColumns(table.getAttribute("columns"), width, at, 1), width + 1);
     rules[at] = rule;
     table.setAttribute("columns", serializeColumns(rules));
+    fillAutoNumbers(table, ids(`${edit.idPrefix}-n`));
   };
 }
 

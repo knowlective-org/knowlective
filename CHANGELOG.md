@@ -10,6 +10,10 @@ Add each change under "Unreleased" as it's made. `pnpm release <version>` turns 
 
 ### Added
 
+- Child page tables: an "Auto number" column. Each child page gets a number once, like a database's auto_increment: the pages already there are numbered in their order when the column is added, and pages made, moved or copied in later get the next number, however they came (the editor, the API, MCP). A page keeps its number (moved away and back, trashed and restored), and numbers aren't reused. The values can't be typed or pasted in; they sort as numbers, and the API and MCP give them as numbers.
+- Extended tables: an "Auto number" column type (the column menu's "Column type"). Its body rows are numbered 1, 2, 3… at once; a new row (added in the editor, or through the API and MCP) gets the next number, a duplicated row a new one, and a deleted row's number isn't given again. The cells can't be typed or pasted into. Open editors need a reload (the editor version changes).
+- Clicking an image in a page shows it over the page (the same lightbox as the chat's images: zoom, ← → through the page's images, Esc to close). In the editor the click still selects the image as well, for its toolbar.
+
 - Image masonry block (slash menu "Image masonry"): images dropped on it (or added with its button) are laid out in 2–6 columns, each at its own aspect ratio, without gaps. Its images are ordinary image blocks inside it, so they can be moved, removed and captioned as anywhere; the order runs down each column, then to the next. Narrow screens show at most two columns. Exported as its images one after another. Open editors need a reload (the editor version changes).
 - Extended tables: a name, shown above the table where the ⋮⋮ is (editors type it in place; it's left out in print when empty). It's searched, exported as a bold line before the table, kept when converting to a child page table, and can be given through the API and MCP (`title` on `create_extended_table` / `POST /api/v1/pages/<id>/tables`, and `update_block`).
 - Extended tables: an options column's option can be deleted with the trash icon beside it in a cell's list. When cells have it, a dialog says how many and that they will become "None"; OK deletes it and empties them, Cancel keeps it. The column menu's "Delete option…" does the same.
@@ -30,6 +34,9 @@ Add each change under "Unreleased" as it's made. `pnpm release <version>` turns 
 
 ### Changed
 
+- A child page table's or extended table's title counts as a heading for the table of contents (the table of contents block, the headings on the right of the page, and the exported table of contents): a titled table is listed one level below the heading above it, and a click scrolls to the table. Untitled tables aren't listed.
+- The "/" menu is twice as wide (700px, never wider than the window), so the items' descriptions fit.
+
 - In the sidebar's footer, one's own avatar and name open the account screen; the separate account icon is gone.
 - The extended table's buttons are easier to see and to hit: the column's and the cell's menu buttons are larger, with drawn dots (no longer cut off above the first row), and the "+" on a table's borders is larger. Pointing at a cell's menu button marks the row and column its menu acts on (in the open menu, just the row or the column of the item pointed at); a column's button marks its column.
 - Emails name the site by its name (Admin → Overview), not "knowlective": the subject and text of invitations, registration, password reset, confirmation codes, address changes and the test email.
@@ -41,6 +48,9 @@ Add each change under "Unreleased" as it's made. `pnpm release <version>` turns 
 - Export as PDF: smaller text (10.5pt body, headings scaled to match).
 
 ### Fixed
+
+- Images could no longer be made larger than 600px with their resize handles: the cap on an image's width on screen (600px) applied to resized images too. It now applies only to images that were never resized.
+- Links in a page being edited that aren't in its text (a link preview card, a chat message's link, a video embed's link) opened a new tab even when they led to this site; they now open in the same tab, as elsewhere.
 
 - Japanese input: "・" turned into "/" with F10 (or another conversion to half-width) gave "・/" in a page, the "/" added after the "・" instead of replacing it, and the slash menu opened. It now gives "/" (and opens the menu, as typing "/" does). The same for "@".
 - MCP sign-in from Codex (ChatGPT's desktop app) failed after "Allow" with "Authorization server response missing required issuer". The OAuth metadata no longer advertises `authorization_response_iss_parameter_supported`: Codex then requires `iss` on the redirect but its callback drops it. Every response to the app still carries `iss` (RFC 9207), so apps that check it can.

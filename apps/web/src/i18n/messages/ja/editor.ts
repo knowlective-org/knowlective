@@ -192,6 +192,7 @@ const ja: MessageShape<typeof en> = {
         checkbox: "チェックボックス",
         user: "ユーザー",
         masked: "鍵（合言葉で隠す）",
+        autoNumber: "自動採番",
       },
       convertConfirm: "{n} 個のセルは「{type}」の値にできないため、空になります。変更しますか？",
       invalid: "この列の値ではありません：{text}",
@@ -576,6 +577,7 @@ const ja: MessageShape<typeof en> = {
         USER: "ユーザー",
         SELECT: "選択肢",
         MASKED: "マスク（合言葉で暗号化）",
+        AUTO_NUMBER: "自動採番",
       },
       masked: {
         open: "表示",

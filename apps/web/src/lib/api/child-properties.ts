@@ -12,7 +12,7 @@ import type { PropertyColumn } from "@/lib/page-property-types";
 // by" / "updated by" columns show them.
 
 type Person = { id: string; name: string | null };
-type Value = string | Person | { masked: true } | null;
+type Value = string | number | Person | { masked: true } | null;
 
 export type ChildProperties = {
   columns: { name: string; type: PropertyColumn["type"]; options?: string[] }[];
@@ -76,6 +76,8 @@ function valueOf(column: PropertyColumn, raw: string | undefined, userNames: Rec
       return { id: raw, name: userNames[raw] ?? null };
     case "MASKED":
       return { masked: true };
+    case "AUTO_NUMBER":
+      return Number(raw);
     default:
       return raw;
   }

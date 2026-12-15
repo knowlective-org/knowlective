@@ -18,7 +18,7 @@ export const columnRule = z
       grouping: z.boolean().optional().describe("Thousands separators (default: true)"),
       decimals: z.number().int().min(0).max(6).nullable().optional().describe("Decimals shown (default: as typed)"),
     }),
-    z.object({ type: z.enum(["date", "checkbox", "user", "masked"]) }),
+    z.object({ type: z.enum(["date", "checkbox", "user", "masked", "autoNumber"]) }),
     z.object({
       type: z.literal("select"),
       multiple: z.boolean().optional().describe("More than one option per cell"),
