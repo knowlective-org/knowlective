@@ -73,6 +73,7 @@ Add each change under "Unreleased" as it's made. `pnpm release <version>` turns 
 
 - The Docker image no longer carries the node-gyp (and the `tar` package it uses) bundled in pnpm, which only builds native modules while installing packages, done before the image is finished. That `tar` (7.x) has a denial of service in extracting archives (CVE-2026-140252), fixed only in `tar` 8, which node-gyp can't use yet. Recovery commands (`pnpm admin:recover` and the like) work as before.
 - DOMPurify, which Mermaid uses to sanitize diagrams, is updated to 3.5.1 (GHSA-hrxw-jjj6-2g2j, GHSA-qm7q-q8h9-jg8q: a `SAFE_FOR_TEMPLATES` bypass, an option this app doesn't use).
+- semver, used by sharp, onnxruntime-node and others, is updated to 6.3.2 / 7.8.6 (GHSA-rfgr-cjwv-66j6: a regular expression denial of service in parsing version ranges).
 
 ## [0.8.4] - 2026-12-01
 
