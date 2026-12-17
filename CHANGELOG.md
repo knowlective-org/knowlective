@@ -10,6 +10,7 @@ Add each change under "Unreleased" as it's made. `pnpm release <version>` turns 
 
 ### Added
 
+- Summary rows (extended tables and child page tables): COUNTIF and SUMIF conditions can be regular expressions — `=~/pattern/flags` for cells that match, `!~/pattern/flags` for cells that don't (flags i, m, s, u). Patterns that could take exponential time (backreferences, a repeated group holding a quantifier or an alternation such as `(a+)+`, or more than three unbounded quantifiers) are refused and, like a malformed one, match no cell.
 - The sidebar keeps the page trees as they were when another page is opened: pages expanded or collapsed stay so, and the path to the opened page is expanded as well (before, every tree but that path collapsed). Kept for the browser tab, and after a reload.
 - The table of contents on the right of a document page can be minimized to an icon (the button beside "Contents"), giving the body the width back; the icon shows it again. Remembered per browser.
 - Child page tables: an "Auto number" column. Each child page gets a number once, like a database's auto_increment: the pages already there are numbered in their order when the column is added, and pages made, moved or copied in later get the next number, however they came (the editor, the API, MCP). A page keeps its number (moved away and back, trashed and restored), and numbers aren't reused. The values can't be typed or pasted in; they sort as numbers, and the API and MCP give them as numbers.

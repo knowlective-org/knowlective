@@ -5,6 +5,7 @@ import {
   matchesCriteria,
   parseSummary,
   roundSummary,
+  safeRegexPattern,
   serializeSummary,
   shiftSummary,
   summaryValue,
@@ -67,6 +68,39 @@ describe("grid table summary", () => {
     assert.equal(matchesCriteria("axb", "a.b"), false);
     assert.equal(matchesCriteria("abc", "a?c"), true);
     assert.equal(matchesCriteria("b", ">a"), true);
+  });
+
+  test("regular expressions: =~/…/ matches, !~/…/ doesn't", () => {
+    assert.equal(matchesCriteria("ABC-123", "=~/^[A-Z]+-\\d+$/"), true);
+    assert.equal(matchesCriteria("abc-123", "=~/^[A-Z]+-\\d+$/"), false);
+    assert.equal(matchesCriteria("abc-123", "=~/^[a-z]+-\\d+$/i"), true);
+    assert.equal(matchesCriteria("完了済み", "=~/完了/"), true);
+    assert.equal(matchesCriteria("完了済み", "!~/完了/"), false);
+    assert.equal(matchesCriteria("保留", "!~/完了/"), true);
+    // Full-width digits read as digits (NFKC, as the other conditions).
+    assert.equal(matchesCriteria("１２３", "=~/^\\d{3}$/"), true);
+    // A slash inside the pattern, and surrounding spaces.
+    assert.equal(matchesCriteria("2026/12/17", "  =~/^\\d{4}/\\d{2}/  "), true);
+    const rows = [["完了"], ["未完了"], ["保留"], [""]];
+    assert.equal(summaryValue({ fn: "countif", criteria: "=~/^完了$/" }, rows, 0), 1);
+    assert.equal(summaryValue({ fn: "countif", criteria: "!~/完了/" }, rows, 0), 2);
+    assert.equal(summaryValue({ fn: "sumif", criteria: "=~/完了/", range: 1 }, [["5", "完了"], ["7", "未完了"], ["9", "保留"]], 0), 12);
+  });
+
+  test("a malformed or refused expression matches no cell, either way", () => {
+    for (const criteria of ["=~/[/", "=~/a/g", "=~/a/ii", "=~/a", "=~abc", "=~/(a+)+$/", "!~/(a+)+$/", "=~/(a|aa)*$/", "=~/(\\w)\\1/"]) {
+      assert.equal(matchesCriteria("aaaa", criteria), false, criteria);
+      assert.equal(matchesCriteria("", criteria), false, criteria);
+    }
+  });
+
+  test("patterns that can backtrack exponentially are refused", () => {
+    for (const ok of ["^\\d+-\\d+-\\d+$", "完了|保留", "^(完了|保留)$", "(ab)+", "(a+)?", "[(+*]+", "^\\d+(\\.\\d+)?%?$", "a{2,3}"]) assert.equal(safeRegexPattern(ok), true, ok);
+    for (const bad of ["(a+)+", "(a*)*b", "(a|aa)+", "((ab)*c)+", "(a{1,9})+", "(\\w+\\s?)*$", "(x)\\1", "(?<n>x)\\k<n>", ".*.*.*.*x", "(a", "a)"]) assert.equal(safeRegexPattern(bad), false, bad);
+    // What it accepts stays quick on a long cell that doesn't match.
+    const started = Date.now();
+    matchesCriteria("a".repeat(5000) + "!", "=~/^.*.*a*$/");
+    assert.ok(Date.now() - started < 1000);
   });
 
   test("specs from the shared document are checked", () => {

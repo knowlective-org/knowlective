@@ -176,7 +176,7 @@ export default {
         sumif: "Sum if (SUMIF)",
       },
       summaryCriteria: "Condition",
-      summaryCriteriaHint: "As in a spreadsheet: 完了, >=10, <>保留, * for any text, empty for empty cells",
+      summaryCriteriaHint: "As in a spreadsheet: 完了, >=10, <>保留, * for any text, empty for empty cells, =~/regex/ (!~/regex/ for not matching)",
       summaryRange: "Test the condition on column",
       summaryThisColumn: "This column",
       summaryColumn: "Column {n}",

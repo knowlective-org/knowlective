@@ -174,7 +174,7 @@ const ja: MessageShape<typeof en> = {
         sumif: "条件に合う合計（SUMIF）",
       },
       summaryCriteria: "条件",
-      summaryCriteriaHint: "表計算と同じ書き方：完了、>=10、<>保留、* は任意の文字、空欄は空のセル",
+      summaryCriteriaHint: "表計算と同じ書き方：完了、>=10、<>保留、* は任意の文字、空欄は空のセル、=~/正規表現/（!~/正規表現/ は合わないもの）",
       summaryRange: "条件を調べる列",
       summaryThisColumn: "この列",
       summaryColumn: "{n} 列目",
