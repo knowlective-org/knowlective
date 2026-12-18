@@ -607,3 +607,102 @@
     cursor: auto;
   }
 }
+
+/* The view tabs of a child page table (child-views.tsx), under its title. */
+.viewTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  margin: 0 0 6px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.viewTabList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.viewTab {
+  margin-bottom: -1px;
+  padding: 4px 10px;
+  font: inherit;
+  font-size: calc(13px * var(--font-scale));
+  color: var(--color-muted);
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+}
+
+.viewTab:hover {
+  color: inherit;
+  background: var(--color-hover);
+}
+
+.viewTab[aria-selected="true"] {
+  color: inherit;
+  font-weight: 600;
+  border-bottom-color: var(--color-primary);
+}
+
+.viewLayoutButton {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 4px 8px;
+  font: inherit;
+  font-size: calc(13px * var(--font-scale));
+  color: inherit;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.viewLayoutButton:hover {
+  background: var(--color-hover);
+}
+
+.viewLayoutHint {
+  font-size: calc(11px * var(--font-scale));
+  color: var(--color-muted);
+}
+
+@media print {
+  .viewTabs {
+    display: none;
+  }
+}
+
+/* The items of a view's "⋯" menu (child-views.tsx). */
+.viewMenuItem {
+  padding: 4px 8px;
+  font: inherit;
+  font-size: calc(13px * var(--font-scale));
+  color: inherit;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.viewMenuItem:hover:not(:disabled) {
+  background: var(--color-hover);
+}
+
+.viewMenuItem:disabled {
+  color: var(--color-muted);
+  cursor: default;
+}
+
+.viewMenuField {
+  padding: 0 8px;
+}
+
+.viewMenuItem.dangerButton {
+  color: var(--color-danger);
+}

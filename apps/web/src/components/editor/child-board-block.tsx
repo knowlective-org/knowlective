@@ -3,7 +3,7 @@
 import { PageLink } from "./page-link";
 import { useRouter } from "next/navigation";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createReactBlockSpec } from "@blocknote/react";
 import {
   addStatusColumn,
@@ -87,8 +87,13 @@ function useRun() {
 // A sub-group's board: its value of the sub-group column ("" = none) and name.
 type SubGroup = { value: string; name: string; color?: string };
 
-function ChildBoard({
+// A board view of a child page table (child-views.tsx) uses the same
+// component: `viewKey` names the view's own filter for each viewer, `tabs` is
+// its view tabs, shown under the title.
+export function ChildBoard({
   blockId,
+  viewKey,
+  tabs,
   title,
   groupBy,
   subGroupBy,
@@ -100,6 +105,8 @@ function ChildBoard({
   onFilter,
 }: {
   blockId: string;
+  viewKey?: string;
+  tabs?: ReactNode;
   title: string;
   groupBy: string;
   subGroupBy: string;
@@ -116,7 +123,7 @@ function ChildBoard({
   // leaves its columns (the lanes) alone.
   const { linked, sourceId } = useLinkedView(source);
   const parentId = sourceId || pageId;
-  const { data, reload } = useChildrenData(loadChildTable, sourceId);
+  const { data, reload } = useChildrenData(loadChildTable, sourceId, !!viewKey);
   const linkedPlaceholder = useLinkedPlaceholder("childBoard", data?.page);
   const canEditColumns = !!data?.canEditColumns && !linked;
   // Card moves shown before the server has confirmed them: "<page id>:<column
@@ -147,7 +154,7 @@ function ChildBoard({
   );
   // The filter and sort: the viewer's own (as the child page table's: saved
   // on their account, keyed by this block), else the block's.
-  const filter = useChildFilter({ pageId, blockId, shared: savedFilter, onShared: onFilter, columns: filterColumns, data, format });
+  const filter = useChildFilter({ pageId, blockId: viewKey ?? blockId, shared: savedFilter, onShared: onFilter, columns: filterColumns, data, format });
   const { view, setView, filterRows } = filter;
   const rows = useMemo(
     // Sorted first: each lane keeps this order.
@@ -168,7 +175,7 @@ function ChildBoard({
     <div className={styles.header}>
       <BlockTitle
         value={title}
-        placeholder={linked ? linkedPlaceholder : t("childBoard.placeholder")}
+        placeholder={linked ? linkedPlaceholder : t(viewKey ? "childTable.placeholder" : "childBoard.placeholder")}
         editable={editable}
         onSave={(next) => onChange({ title: next })}
         uiName="ChildBoardBlock"
@@ -226,6 +233,7 @@ function ChildBoard({
     return (
       <div className={styles.block} contentEditable={false} data-ui="ChildBoardBlock">
         {header}
+        {tabs}
         {sourceId === "" ? (
           <LinkedUnsetNote />
         ) : data === undefined ? (
@@ -348,6 +356,7 @@ function ChildBoard({
     return (
       <div className={styles.block} contentEditable={false} data-ui="ChildBoardBlock">
         {header}
+        {tabs}
         {viewBar}
         {filter.count > 0 && rows.length === 0 && data.rows.length > 0 && (
           <p className={styles.muted} data-ui="ChildBoardBlock.noMatchStatus">
@@ -371,6 +380,7 @@ function ChildBoard({
   return (
     <div className={styles.block} contentEditable={false} data-ui="ChildBoardBlock">
       {header}
+      {tabs}
       {viewBar}
       {shownGroups.map((group) => {
         const rows = rowsIn(group.value);

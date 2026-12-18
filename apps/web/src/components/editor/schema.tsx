@@ -16,7 +16,7 @@ import type { Messages } from "@/i18n/messages/en";
 import { childPagesBlock } from "./child-pages-block";
 import { childBoardBlock } from "./child-board-block";
 import { childCalendarBlock } from "./child-calendar-block";
-import { childTableBlock } from "./child-table-block";
+import { childTableBlock } from "./child-views";
 import { linkPreviewBlock } from "./link-preview-block";
 import { mermaidBlock } from "./mermaid-block";
 import { pdfBlock } from "./pdf-block";

@@ -11,6 +11,7 @@
 // (test/child-table-paste.test.ts).
 
 import { normalizeDate } from "../components/editor/grid-types";
+import { parseDateText } from "./date-values";
 import type { PropertyColumn, UserRef } from "./page-property-types";
 
 const MAX_TEXT = 2000;
@@ -46,6 +47,8 @@ export function pastedPropertyValue(column: PropertyColumn, raw: string, people:
       return text.length <= MAX_LONG_TEXT ? text : null;
     case "DATE":
       return normalizeDate(text);
+    case "DATETIME":
+      return parseDateText("DATETIME", text);
     case "SELECT":
       return text === "" ? "" : (named(column.options, text)?.id ?? null);
     case "USER":

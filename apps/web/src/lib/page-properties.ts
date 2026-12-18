@@ -1,6 +1,7 @@
 import { decrypt, encrypt, type PropertyType } from "shared";
 import { AUTO_NUMBER_VALUE, type PropertyColumn, type SelectOption } from "@/lib/page-property-types";
 import { parseSealed } from "@/lib/secret-text";
+import { isDateValue } from "@/lib/date-values";
 
 // Columns of the child-page table and their values. Everything a user typed
 // (column names, SELECT options, values) is encrypted with the data key;
@@ -91,6 +92,8 @@ export function validateValue(
       return value.length <= MAX_LONG_TEXT_LENGTH;
     case "DATE":
       return /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value));
+    case "DATETIME":
+      return isDateValue("DATETIME", value);
     case "USER":
       return isUser(value);
     case "SELECT":

@@ -2,6 +2,7 @@ import { createHmac } from "node:crypto";
 import * as Y from "yjs";
 import { filterPeople, mapFilterPeople } from "../../components/editor/grid-filter";
 import { filtersPeople, mapFiltersPeople } from "../table-view";
+import { mapViewsPeople, viewsPeople } from "../child-views";
 import { TITLE_FIELD } from "../page-title";
 import { BLOCK_LOCKS_FIELD } from "../block-locks";
 import { SLIDE_FIELD, TEXT_FIELDS, WHITEBOARD_FIELD } from "../whiteboard";
@@ -34,7 +35,7 @@ export const MAX_BUNDLE_BYTES = 64 * 1024 * 1024;
 
 export const TRANSFER_KINDS = ["DOCUMENT", "WHITEBOARD", "SHORTCUT", "PRESENTATION", "SLIDE"] as const;
 export type TransferKind = (typeof TRANSFER_KINDS)[number];
-export const PROPERTY_TYPES = ["TEXT", "LONG_TEXT", "DATE", "USER", "SELECT", "MASKED", "AUTO_NUMBER"] as const;
+export const PROPERTY_TYPES = ["TEXT", "LONG_TEXT", "DATE", "DATETIME", "USER", "SELECT", "MASKED", "AUTO_NUMBER"] as const;
 export type TransferPropertyType = (typeof PROPERTY_TYPES)[number];
 
 export type TransferColumn = {
@@ -176,6 +177,8 @@ export function peopleIn(doc: Y.Doc): string[] {
         if (isTransferId(id)) found.add(id);
       }
       for (const id of FILTERS[node.nodeName]?.people(node.getAttribute("filter")) ?? []) if (isTransferId(id)) found.add(id);
+      // A child page table's other views have filters of their own.
+      if (node.nodeName === "childTable") for (const id of viewsPeople(node.getAttribute("views"))) if (isTransferId(id)) found.add(id);
     }
     for (const child of node.toArray()) visit(child as Y.XmlElement | Y.XmlText);
   };
@@ -209,6 +212,11 @@ function copyNode(node: Y.XmlElement | Y.XmlText, mapString: (s: string) => stri
       const person = (id: string) => (remap.people.has(id) ? (remap.people.get(id) ?? null) : id);
       // (Child page views' name the columns' ids too.)
       element.setAttribute(key, FILTERS[node.nodeName].map(deepMap(value, mapString), person) as string);
+      continue;
+    }
+    if (key === "views" && node.nodeName === "childTable") {
+      const person = (id: string) => (remap.people.has(id) ? (remap.people.get(id) ?? null) : id);
+      element.setAttribute(key, mapViewsPeople(deepMap(value, mapString), person) as string);
       continue;
     }
     element.setAttribute(key, deepMap(value, mapString) as string);

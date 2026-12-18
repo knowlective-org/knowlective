@@ -263,6 +263,8 @@ const ja: MessageShape<typeof en> = {
     defaultStatus: "ステータス",
     defaultDate: "日付",
     defaultEndDate: "終了日",
+    defaultStart: "開始",
+    defaultEnd: "終了",
     defaultStatusOptions: {
       todo: "未着手",
       doing: "進行中",

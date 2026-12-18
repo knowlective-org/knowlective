@@ -14,7 +14,6 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
-import { createReactBlockSpec } from "@blocknote/react";
 import {
   addColumn,
   deleteColumn,
@@ -54,12 +53,12 @@ import { MaskProvider, MaskedCell, MaskedColumnToggle } from "./masked-cell";
 import { useChildrenData, usePageEditor } from "./page-context";
 import styles from "./child-blocks.module.css";
 import { showAlert, showConfirm } from "@/components/dialog";
-import { BLOCK_CONFIGS } from "./block-configs";
 import { beginSaving } from "@/lib/saving-status";
 import { useFontScale } from "@/lib/use-font-scale";
 import { LinkedSource, LinkedUnsetNote, useLinkedPlaceholder, useLinkedView } from "./linked-view";
 import { SummaryRow } from "./child-table-summary-row";
 import { parseChildSummary, serializeChildSummary } from "@/lib/child-table-summary";
+import { dateText } from "@/lib/date-values";
 
 // Child page table: one row per child page. Columns (and their values) live
 // in the database, shared by every table on the same page; this block only
@@ -75,31 +74,7 @@ import { parseChildSummary, serializeChildSummary } from "@/lib/child-table-summ
 
 export type Sort = { key: string; dir: "asc" | "desc" } | null;
 
-export const childTableBlock = createReactBlockSpec(
-  BLOCK_CONFIGS.childTable,
-  {
-    render: ({ block, editor }) => (
-      <ChildTable
-        blockId={block.id}
-        title={block.props.title}
-        order={parseKeys(block.props.order)}
-        hidden={parseKeys(block.props.hidden)}
-        sort={parseSort(block.props.sort)}
-        filter={block.props.filter}
-        source={block.props.source}
-        summary={block.props.summary}
-        editable={editor.isEditable}
-        onChange={(props) => editor.updateBlock(block, { props })}
-        onFilter={(filter) => {
-          editor.updateBlock(block, { props: { filter } });
-          return (editor.getBlock(block.id)?.props as { filter?: string } | undefined)?.filter === filter;
-        }}
-      />
-    ),
-  },
-);
-
-function parseKeys(raw: string): string[] {
+export function parseKeys(raw: string): string[] {
   try {
     const value: unknown = JSON.parse(raw);
     return Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : [];
@@ -130,8 +105,13 @@ function resolveOrder(saved: string[], available: string[]): string[] {
   return [...ordered, ...available.filter((k) => !ordered.includes(k))];
 }
 
-function ChildTable({
+// A table view of a child page table (child-views.tsx) is this component:
+// `viewKey` names the view's own filter and sort for each viewer, `tabs` is
+// the block's view tabs, shown under the title.
+export function ChildTable({
   blockId,
+  viewKey,
+  tabs,
   title,
   order,
   hidden,
@@ -144,6 +124,8 @@ function ChildTable({
   onFilter,
 }: {
   blockId: string;
+  viewKey?: string;
+  tabs?: ReactNode;
   title: string;
   order: string[];
   hidden: string[];
@@ -161,7 +143,7 @@ function ChildTable({
   // leaves its columns alone.
   const { linked, sourceId } = useLinkedView(source);
   const parentId = sourceId || pageId;
-  const { data, reload } = useChildrenData(loadChildTable, sourceId);
+  const { data, reload } = useChildrenData(loadChildTable, sourceId, !!viewKey);
   const linkedPlaceholder = useLinkedPlaceholder("childTable", data?.page);
   const [menu, setMenu] = useState<string | null>(null);
   // Column being dragged by its grip, and where it would land (index into
@@ -200,7 +182,7 @@ function ChildTable({
   );
   // The viewer's own filters and sort, over the table's. Sorting by a header
   // is always their own; an editor can then make it the table's sort.
-  const filter = useChildFilter({ pageId, blockId, shared: savedFilter, onShared: onFilter, columns: filterable, data, format });
+  const filter = useChildFilter({ pageId, blockId: viewKey ?? blockId, shared: savedFilter, onShared: onFilter, columns: filterable, data, format });
   const { view, setView, filterRows } = filter;
   const sort = view.sort === null ? savedSort : parseSort(view.sort);
   const setSort = (next: Sort) => setView({ ...view, sort: next ? `${next.key}:${next.dir}` : "" });
@@ -368,21 +350,21 @@ function ChildTable({
   );
   if (sourceId === "") {
     return (
-      <Frame title={title} placeholder={placeholder} header={linkedSource}>
+      <Frame title={title} placeholder={placeholder} header={linkedSource} tabs={tabs}>
         <LinkedUnsetNote />
       </Frame>
     );
   }
   if (data === undefined) {
     return (
-      <Frame title={title} placeholder={placeholder} header={linkedSource}>
+      <Frame title={title} placeholder={placeholder} header={linkedSource} tabs={tabs}>
         <p className={styles.muted}>{t("loading")}</p>
       </Frame>
     );
   }
   if (data === null) {
     return (
-      <Frame title={title} placeholder={placeholder} header={linkedSource}>
+      <Frame title={title} placeholder={placeholder} header={linkedSource} tabs={tabs}>
         <p className={styles.muted} data-ui="ChildTableBlock.status">
           {linked ? t("linkedView.cannotShow") : t("childTable.cannotShow")}
         </p>
@@ -549,6 +531,7 @@ function ChildTable({
           )}
         </div>
 
+        {tabs}
         <ViewBar
           uiName="ChildTableBlock"
           filter={filter}
@@ -714,13 +697,26 @@ function ChildTable({
   );
 }
 
-function Frame({ title, placeholder, header, children }: { title: string; placeholder: string; header: ReactNode; children: ReactNode }) {
+function Frame({
+  title,
+  placeholder,
+  header,
+  tabs,
+  children,
+}: {
+  title: string;
+  placeholder: string;
+  header: ReactNode;
+  tabs?: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <div className={styles.block} contentEditable={false} data-ui="ChildTableBlock">
       <div className={styles.header}>
         <BlockTitle value={title} placeholder={placeholder} editable={false} onSave={() => {}} uiName="ChildTableBlock" />
         {header}
       </div>
+      {tabs}
       {children}
     </div>
   );
@@ -1088,6 +1084,20 @@ export function Cell({
   if (column.type === "DATE") {
     if (!editable) return <>{value}</>;
     return <input type="date" max={DATE_MAX} className={styles.cellInput} value={value} onChange={(e) => onSave(e.target.value)} />;
+  }
+
+  if (column.type === "DATETIME") {
+    if (!editable) return <>{dateText(value)}</>;
+    return (
+      <input
+        type="datetime-local"
+        max={`${DATE_MAX}T23:59`}
+        className={styles.cellInput}
+        value={value}
+        onChange={(e) => onSave(e.target.value)}
+        data-ui="Cell.dateTimeInput"
+      />
+    );
   }
 
   if (column.type === "MASKED") {

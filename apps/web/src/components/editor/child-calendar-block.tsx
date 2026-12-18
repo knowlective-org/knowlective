@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createReactBlockSpec } from "@blocknote/react";
 import { addDateColumn, loadCalendarTable, setCellValue } from "@/app/(app)/pages/[pageId]/child-pages-actions";
 import { createChildPageInPlace } from "@/app/(app)/actions";
@@ -18,7 +18,8 @@ import { type ColumnView, FilterMenu, type Format, ViewBar, useChildFilter } fro
 import { type Month, addMonths, localDay, monthOf, monthWeeks, todayKey } from "./calendar";
 import { CalendarAddInput } from "./calendar-add-input";
 import { ChildGantt, type GanttSpan } from "./child-gantt";
-import { GANTT_RANGES, type GanttRange, isGanttRange, pageSpan } from "./gantt";
+import { GANTT_RANGES, type GanttRange, addDays, daysBetween, isGanttRange, pageSpan } from "./gantt";
+import { type DateType, dayOf, isDateType, timeOf, withDay } from "@/lib/date-values";
 import { BLOCK_CONFIGS } from "./block-configs";
 import styles from "./child-calendar-block.module.css";
 
@@ -61,8 +62,13 @@ export const childCalendarBlock = createReactBlockSpec(BLOCK_CONFIGS.childCalend
   ),
 });
 
-function ChildCalendar({
+// Calendar and timeline views of a child page table (child-views.tsx) use
+// the same component: `viewKey` names the view's own filter for each viewer,
+// `tabs` is its view tabs, shown under the title.
+export function ChildCalendar({
   blockId,
+  viewKey,
+  tabs,
   title,
   dateBy,
   endBy,
@@ -75,6 +81,8 @@ function ChildCalendar({
   onFilter,
 }: {
   blockId: string;
+  viewKey?: string;
+  tabs?: ReactNode;
   title: string;
   dateBy: string;
   endBy: string;
@@ -92,7 +100,7 @@ function ChildCalendar({
   // leaves its columns alone.
   const { linked, sourceId } = useLinkedView(source);
   const parentId = sourceId || pageId;
-  const { data, reload } = useChildrenData(loadCalendarTable, sourceId);
+  const { data, reload } = useChildrenData(loadCalendarTable, sourceId, !!viewKey);
   const linkedPlaceholder = useLinkedPlaceholder("childCalendar", data?.page);
   const t = useTranslations("editor");
   const failed = t("save.failed");
@@ -118,7 +126,7 @@ function ChildCalendar({
     [locale],
   );
 
-  const dateColumns = data?.columns.filter((c) => c.type === "DATE") ?? [];
+  const dateColumns = data?.columns.filter((c) => isDateType(c.type)) ?? [];
   // The column chosen; else the first date column; else nothing (a built-in
   // one only when chosen).
   const builtin = (BUILTIN_DATES as readonly string[]).includes(dateBy) ? (dateBy as (typeof BUILTIN_DATES)[number]) : null;
@@ -126,7 +134,12 @@ function ChildCalendar({
   const settable = !!column && editable;
   // The end dates' column: the one chosen, else the next date column.
   const others = dateColumns.filter((c) => c.id !== column?.id);
-  const endColumn = endBy === "none" ? null : (others.find((c) => c.id === endBy) ?? others[0] ?? null);
+  // The calendar shows a page on each day to its end only when the end was
+  // chosen (a calendar view's): a calendar block that had two date columns
+  // before keeps showing a page on its first day only.
+  const endColumn =
+    endBy === "none" || (layout === "calendar" && !endBy) ? null : (others.find((c) => c.id === endBy) ?? (layout === "gantt" ? others[0] : null) ?? null);
+  const typeOf = (c: { type: string } | null): DateType => (c?.type === "DATETIME" ? "DATETIME" : "DATE");
 
   const filterColumns = useMemo<ColumnView[]>(
     () => [
@@ -136,17 +149,18 @@ function ChildCalendar({
     ],
     [data, t],
   );
-  const filter = useChildFilter({ pageId, blockId, shared: savedFilter, onShared: onFilter, columns: filterColumns, data, format });
+  const filter = useChildFilter({ pageId, blockId: viewKey ?? blockId, shared: savedFilter, onShared: onFilter, columns: filterColumns, data, format });
   const { filterRows } = filter;
   const rows = useMemo(() => (data ? filterRows(data.rows) : []), [data, filterRows]);
 
+  // The values as stored (or as moved here): a day, or a day and a time.
+  const startValue = (row: ChildTableRow): string => (column ? (moved[row.id] ?? row.values[column.id] ?? "") : "");
+  const endValue = (row: ChildTableRow): string => (endColumn ? (movedEnd[row.id] ?? row.values[endColumn.id] ?? "") : "");
   const dateOf = (row: ChildTableRow): string => {
     if (builtin) return localDay(row[builtin]);
-    if (!column) return "";
-    const value = moved[row.id] ?? row.values[column.id] ?? "";
-    return /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : "";
+    return dayOf(startValue(row));
   };
-  const endOf = (row: ChildTableRow): string => (endColumn ? (movedEnd[row.id] ?? row.values[endColumn.id] ?? "") : "");
+  const endOf = (row: ChildTableRow): string => dayOf(endValue(row));
   const spanOf = (row: ChildTableRow): GanttSpan | null => {
     const end = endOf(row);
     const span = pageSpan(dateOf(row), end);
@@ -161,33 +175,57 @@ function ChildCalendar({
     const endChanged = !!endColumn && !!end && endOf(row) !== end;
     if (!startChanged && !endChanged) return;
     filter.keep(row.id);
-    if (startChanged) setMoved((m) => ({ ...m, [row.id]: start }));
-    if (endChanged) setMovedEnd((m) => ({ ...m, [row.id]: end }));
+    // The days as values of their columns (a DATETIME keeps its time).
+    const startTo = withDay(typeOf(column), startValue(row), start);
+    const endTo = endColumn ? withDay(typeOf(endColumn), endValue(row), end) : "";
+    if (startChanged) setMoved((m) => ({ ...m, [row.id]: startTo }));
+    if (endChanged) setMovedEnd((m) => ({ ...m, [row.id]: endTo }));
     const write = async (columnId: string, value: string) => {
       const result = await setCellValue(row.id, columnId, value).catch(() => ({ error: failed }));
       return result.error ?? null;
     };
     // One after the other: the second isn't tried if the first is refused.
-    const error = (startChanged ? await write(column.id, start) : null) ?? (endChanged ? await write(endColumn!.id, end) : null);
+    const error = (startChanged ? await write(column.id, startTo) : null) ?? (endChanged ? await write(endColumn!.id, endTo) : null);
     if (error) await showAlert(error);
     await reload();
     const without = (m: Record<string, string>) => Object.fromEntries(Object.entries(m).filter(([id]) => id !== row.id));
     setMoved(without);
     setMovedEnd(without);
   };
+  // Each page on its day, or on every day from its start to its end (as far
+  // as MAX_SPAN_DAYS) when the calendar has ends.
   const byDay = new Map<string, ChildTableRow[]>();
   const undated: ChildTableRow[] = [];
   for (const row of rows) {
     const date = dateOf(row);
-    if (!date) undated.push(row);
-    else byDay.set(date, [...(byDay.get(date) ?? []), row]);
+    if (!date) {
+      undated.push(row);
+      continue;
+    }
+    const end = endColumn ? endOf(row) : "";
+    const days = end > date ? Math.min(daysBetween(date, end), MAX_SPAN_DAYS) : 0;
+    for (let i = 0; i <= days; i++) {
+      const day = addDays(date, i);
+      byDay.set(day, [...(byDay.get(day) ?? []), row]);
+    }
   }
 
-  const setDate = async (row: ChildTableRow, date: string) => {
-    if (!column || !row.canEdit || dateOf(row) === date) return;
+  // `from`: the day the card was dragged from. A page with an end moves as a
+  // whole, by as many days as the card was moved.
+  const setDate = async (row: ChildTableRow, date: string, from?: string) => {
+    if (!column || !row.canEdit) return;
+    const start = dateOf(row);
+    const end = endOf(row);
+    if (date && start && endColumn && end >= start) {
+      const shift = daysBetween(from && from !== UNDATED ? from : start, date);
+      if (shift !== 0) await setSpan(row, addDays(start, shift), addDays(end, shift));
+      return;
+    }
+    if (start === date) return;
     filter.keep(row.id);
-    setMoved((m) => ({ ...m, [row.id]: date }));
-    const result = await setCellValue(row.id, column.id, date).catch(() => ({ error: failed }));
+    const value = withDay(typeOf(column), startValue(row), date);
+    setMoved((m) => ({ ...m, [row.id]: value }));
+    const result = await setCellValue(row.id, column.id, value).catch(() => ({ error: failed }));
     if (result.error) await showAlert(result.error);
     await reload();
     setMoved((m) => Object.fromEntries(Object.entries(m).filter(([id]) => id !== row.id)));
@@ -200,8 +238,9 @@ function ChildCalendar({
       return;
     }
     filter.keep(result.id);
-    setMoved((m) => ({ ...m, [result.id]: date }));
-    const set = await setCellValue(result.id, column.id, date).catch(() => ({ error: failed }));
+    const value = withDay(typeOf(column), "", date);
+    setMoved((m) => ({ ...m, [result.id]: value }));
+    const set = await setCellValue(result.id, column.id, value).catch(() => ({ error: failed }));
     if (set.error) await showAlert(set.error);
     await reload();
     setMoved((m) => Object.fromEntries(Object.entries(m).filter(([id]) => id !== result.id)));
@@ -218,7 +257,7 @@ function ChildCalendar({
     <div className={styles.header}>
       <BlockTitle
         value={title}
-        placeholder={linked ? linkedPlaceholder : t("childCalendar.placeholder")}
+        placeholder={linked ? linkedPlaceholder : t(viewKey ? "childTable.placeholder" : "childCalendar.placeholder")}
         editable={editable}
         onSave={(next) => onChange({ title: next })}
         uiName="ChildCalendarBlock"
@@ -227,7 +266,7 @@ function ChildCalendar({
         <LinkedSource blockId={blockId} source={source} page={data?.page} editable={editable} onChoose={(next) => onChange({ source: next })} />
       )}
       {data && (column || builtin) && <FilterMenu uiName="ChildCalendarBlock" filter={filter} columns={filterColumns} data={data} />}
-      {editable && data && (column || builtin) && (
+      {editable && data && (column || builtin) && !viewKey && (
         <div className={styles.segments} role="group" aria-label={t("childCalendar.layout")}>
           {(["calendar", "gantt"] as const).map((value) => (
             <button
@@ -276,7 +315,7 @@ function ChildCalendar({
           ))}
         </select>
       )}
-      {editable && data && (column || builtin) && layout === "gantt" && others.length > 0 && (
+      {editable && data && (column || builtin) && others.length > 0 && (
         <select
           className={styles.inlineSelect}
           data-ui="ChildCalendarBlock.endBySelect"
@@ -301,7 +340,7 @@ function ChildCalendar({
           onClick={async () => {
             setCreating(true);
             try {
-              const result = await addDateColumn(pageId, "end").catch(() => ({ error: failed }));
+              const result = await addDateColumn(pageId, "end", typeOf(column)).catch(() => ({ error: failed }));
               if ("error" in result) await showAlert(result.error);
               else onChange({ endBy: result.id });
               await reload();
@@ -320,6 +359,7 @@ function ChildCalendar({
     return (
       <div className={styles.block} contentEditable={false} data-ui="ChildCalendarBlock">
         {header}
+        {tabs}
         {sourceId === "" ? (
           <LinkedUnsetNote />
         ) : data === undefined ? (
@@ -364,6 +404,7 @@ function ChildCalendar({
   return (
     <div className={styles.block} contentEditable={false} data-ui="ChildCalendarBlock">
       {header}
+      {tabs}
       <ViewBar uiName="ChildCalendarBlock" filter={filter} shown={rows.length} total={data.rows.length} editable={editable} />
       {layout === "calendar" && <MonthNav month={month} onMonth={setMonth} />}
       {filter.count > 0 && rows.length === 0 && data.rows.length > 0 && (
@@ -394,6 +435,8 @@ function ChildCalendar({
           // New pages go under the page whose child pages these are (for a
           // linked view, with EDIT there).
           canAdd={settable && (!linked || data.canEditColumns)}
+          timeOf={(row) => (column?.type === "DATETIME" ? timeOf(startValue(row)) : "")}
+          startOf={dateOf}
           onMove={setDate}
           onAdd={addPage}
         />
@@ -425,6 +468,8 @@ function MonthNav({ month, onMonth }: { month: Month; onMonth: (m: Month) => voi
 }
 
 const UNDATED = "none";
+// The most days a page is shown on in the month view (its end may be far).
+const MAX_SPAN_DAYS = 366;
 
 function Grid({
   month,
@@ -434,6 +479,8 @@ function Grid({
   saving,
   settable,
   canAdd,
+  timeOf: timeOfRow,
+  startOf,
   onMove,
   onAdd,
 }: {
@@ -445,7 +492,10 @@ function Grid({
   // Dates can be set (a date column, and the viewer can edit the page).
   settable: boolean;
   canAdd: boolean;
-  onMove: (row: ChildTableRow, date: string) => Promise<void>;
+  // The time of day a page starts at ("" for none), shown on its first day.
+  timeOf: (row: ChildTableRow) => string;
+  startOf: (row: ChildTableRow) => string;
+  onMove: (row: ChildTableRow, date: string, from?: string) => Promise<void>;
   onAdd: (date: string, title: string) => Promise<void>;
 }) {
   const t = useTranslations("editor.childCalendar");
@@ -475,10 +525,13 @@ function Grid({
   useEffect(() => {
     const el = root.current;
     if (!el) return;
-    const dayOf = (target: EventTarget | null) => (target as HTMLElement | null)?.closest<HTMLElement>("[data-day]") ?? null;
+    const dayCell = (target: EventTarget | null) => (target as HTMLElement | null)?.closest<HTMLElement>("[data-day]") ?? null;
     let dragged: string | null = null;
+    // The day the card was on (a page spanning days shows on each).
+    let draggedFrom: string | null = null;
     const end = () => {
       dragged = null;
+      draggedFrom = null;
       setDragging(null);
       setOver(null);
     };
@@ -490,13 +543,14 @@ function Grid({
         return;
       }
       dragged = card.dataset.card ?? null;
+      draggedFrom = dayCell(card)?.dataset.day ?? null;
       e.dataTransfer.effectAllowed = "move";
       e.dataTransfer.setData("application/x-knowlective-card", dragged ?? "");
       setDragging(dragged);
     };
     const onDragOver = (e: DragEvent) => {
       e.stopPropagation();
-      const day = dayOf(e.target);
+      const day = dayCell(e.target);
       if (!dragged || !day) return;
       e.preventDefault();
       if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
@@ -505,13 +559,14 @@ function Grid({
     const onDrop = (e: DragEvent) => {
       e.stopPropagation();
       e.preventDefault();
-      const day = dayOf(e.target);
+      const day = dayCell(e.target);
       const id = dragged;
+      const from = draggedFrom ?? undefined;
       end();
       if (!id || !day) return;
       const row = live.current.data.rows.find((r) => r.id === id);
       const date = day.dataset.day === UNDATED ? "" : (day.dataset.day ?? "");
-      if (row) void live.current.onMove(row, date);
+      if (row) void live.current.onMove(row, date, from);
     };
     const onDragEnd = (e: DragEvent) => {
       e.stopPropagation();
@@ -534,22 +589,27 @@ function Grid({
     };
   }, []);
 
-  const card = (row: ChildTableRow) => (
+  const card = (row: ChildTableRow, day?: string) => {
+    const time = day !== undefined && day === startOf(row) ? timeOfRow(row) : "";
+    return (
     <div
       key={row.id}
       role="listitem"
       className={dragging === row.id ? styles.cardDragging : styles.card}
+      data-continued={(day !== undefined && day !== startOf(row)) || undefined}
       draggable={settable && row.canEdit}
       data-card={row.id}
       data-ui="ChildCalendarBlock.card"
       data-id={row.id}
     >
       <PageLink href={`/pages/${row.id}`} className={styles.cardLink} draggable={false} data-ui="ChildCalendarBlock.cardLink">
+        {time && <span className={styles.cardTime}>{time}</span>}
         {row.icon ? `${row.icon} ` : ""}
         {displayTitle(row.title)}
       </PageLink>
     </div>
-  );
+    );
+  };
 
   return (
     <div ref={root} data-ui="ChildCalendarBlock.calendar" aria-busy={saving}>
@@ -595,7 +655,7 @@ function Grid({
                   </div>
                   {/* Not ul / li: the editor styles those as its own lists. */}
                   <div className={styles.cards} role="list">
-                    {cards.map(card)}
+                    {cards.map((row) => card(row, day.date))}
                   </div>
                   {adding === day.date && (
                     <CalendarAddInput

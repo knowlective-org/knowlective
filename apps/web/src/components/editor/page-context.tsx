@@ -71,11 +71,24 @@ export function usePageEditor(): PageEditorContextValue {
 // `sourceId`: another page's children (a linked view, lib/linked-views.ts;
 // the collab server sends their changes here too); "" loads nothing (a
 // linked view whose page isn't chosen yet).
-export function useChildrenData<T>(load: (pageId: string) => Promise<T | null>, sourceId?: string) {
+// `cached`: start from what was last loaded here for the page (then load it
+// again), for the views of a child page table (child-views.tsx), which make
+// their component anew on each switch of tab.
+const lastLoaded = new WeakMap<object, Map<string, unknown>>();
+function remember(load: object, pageId: string, value: unknown) {
+  if (!lastLoaded.has(load)) lastLoaded.set(load, new Map());
+  lastLoaded.get(load)!.set(pageId, value);
+}
+
+export function useChildrenData<T>(load: (pageId: string) => Promise<T | null>, sourceId?: string, cached = false) {
   const { pageId: ownId, onChildrenChanged } = usePageEditor();
   const pageId = sourceId ?? ownId;
   // What was loaded, and for which page (another one chosen: loading again).
-  const [loaded, setLoaded] = useState<{ pageId: string; value: T | null } | null>(null);
+  const [loaded, setLoadedState] = useState<{ pageId: string; value: T | null } | null>(() => {
+    const kept = cached ? lastLoaded.get(load)?.get(pageId) : undefined;
+    return kept === undefined ? null : { pageId, value: kept as T | null };
+  });
+
   const data = loaded?.pageId === pageId ? loaded.value : undefined;
   const loadRef = useRef(load);
   // The page to load now: a request already under way when another page is
@@ -114,7 +127,8 @@ export function useChildrenData<T>(load: (pageId: string) => Promise<T | null>, 
               const answered = s.waiting.splice(0);
               const id = idRef.current;
               const result = await loadRef.current(id).catch(() => undefined);
-              if (s.alive && result !== undefined) setLoaded({ pageId: id, value: result });
+              if (result !== undefined) remember(loadRef.current, id, result);
+              if (s.alive && result !== undefined) setLoadedState({ pageId: id, value: result });
               answered.forEach((done) => done());
             } while (s.again && s.alive);
           } finally {
