@@ -278,6 +278,8 @@ enum PropertyType {
   // Several lines (Enter starts a new line in the cell).
   LONG_TEXT
   DATE
+  // A day and a time of day: "YYYY-MM-DDTHH:mm" (lib/date-values.ts in web).
+  DATETIME
   USER
   SELECT
   // Text sealed with a passphrase in the browser (lib/secret-text.ts): the

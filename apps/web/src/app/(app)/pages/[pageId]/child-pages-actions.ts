@@ -200,11 +200,23 @@ export async function addStatusColumn(pageId: string): Promise<{ id: string } | 
 }
 
 // The column a child page calendar starts with when the page has no date
-// column yet: "Date", named in the language of whoever adds it.
-export async function addDateColumn(pageId: string, purpose?: "end"): Promise<{ id: string } | { error: string }> {
+// column yet: "Date", named in the language of whoever adds it ("End date"
+// for a Gantt chart's ends). A calendar or timeline view added to a child
+// page table makes its own "Start" and "End" (`purpose`), by the day (DATE)
+// or with the time of day (DATETIME), as whoever adds it chose.
+const DATE_COLUMN_NAMES = { date: "defaultDate", end: "defaultEndDate", start: "defaultStart", finish: "defaultEnd" } as const;
+
+export async function addDateColumn(
+  pageId: string,
+  purpose: keyof typeof DATE_COLUMN_NAMES = "date",
+  type: "DATE" | "DATETIME" = "DATE",
+): Promise<{ id: string } | { error: string }> {
   const user = await requireUser();
   const access = typeof pageId === "string" ? await getPageAccess(prisma, user.id, pageId) : null;
   if (!canEditPage(access)) return { error: await notAllowed() };
+  if (!Object.hasOwn(DATE_COLUMN_NAMES, purpose ?? "date") || (type !== "DATE" && type !== "DATETIME")) {
+    return { error: (await getTranslations("childPages"))("columnType") };
+  }
   const existing = await prisma.pagePropertyDef.aggregate({ where: { pageId }, _count: true, _max: { position: true } });
   const t = await getTranslations("childPages");
   if (existing._count >= MAX_COLUMNS) return { error: t("tooManyColumns", { max: MAX_COLUMNS }) };
@@ -214,8 +226,8 @@ export async function addDateColumn(pageId: string, purpose?: "end"): Promise<{ 
     data: {
       id,
       pageId,
-      type: "DATE",
-      name: sealColumnName(key, id, t(purpose === "end" ? "defaultEndDate" : "defaultDate")),
+      type,
+      name: sealColumnName(key, id, t(DATE_COLUMN_NAMES[purpose ?? "date"])),
       options: null,
       position: (existing._max.position ?? -1) + 1,
     },

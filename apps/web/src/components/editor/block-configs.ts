@@ -43,6 +43,10 @@ export const BLOCK_CONFIGS = {
       // The summary row (lib/child-table-summary.ts: JSON, what each column
       // shows by its key), or "" for none.
       summary: { default: "" },
+      // The view tabs (lib/child-views.ts: JSON, each view's layout and
+      // settings; the first table's are the props above), or "" for the
+      // table alone.
+      views: { default: "" },
     },
     content: "none",
   },

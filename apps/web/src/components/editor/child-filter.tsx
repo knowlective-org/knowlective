@@ -7,6 +7,7 @@ import { showAlert } from "@/components/dialog";
 import { showNotice } from "@/components/notice";
 import type { ChildTableData, ChildTableRow, PropertyColumn } from "@/lib/page-property-types";
 import { beginSaving } from "@/lib/saving-status";
+import { dateText, dayOf, isDateType } from "@/lib/date-values";
 import {
   type CellReader,
   EMPTY_VIEW,
@@ -121,6 +122,7 @@ export function cellReader(row: ChildTableRow, data: ChildTableData, format: For
       if (c.type === "SELECT") return c.options.find((o) => o.id === value)?.name ?? "";
       if (c.type === "USER") return value ? (data.userNames[value] ?? "") : "";
       if (c.type === "MASKED") return "";
+      if (c.type === "DATETIME") return dateText(value);
       return value;
     },
     value(key) {
@@ -134,7 +136,8 @@ export function cellReader(row: ChildTableRow, data: ChildTableData, format: For
     },
     date(key) {
       if (key === "createdAt" || key === "updatedAt") return localDate(row[key]);
-      return row.values[key] ?? "";
+      // A DATETIME by its day (filters choose days).
+      return dayOf(row.values[key] ?? "");
     },
   };
 }
@@ -300,7 +303,7 @@ function filterKindOf(column: ColumnView): FilterKind {
     return column.key === "createdAt" || column.key === "updatedAt" ? "dates" : "people";
   }
   const type = column.custom.type;
-  return type === "SELECT" ? "values" : type === "USER" ? "people" : type === "DATE" ? "dates" : "text";
+  return type === "SELECT" ? "values" : type === "USER" ? "people" : isDateType(type) ? "dates" : "text";
 }
 
 // One row per column: words for text,

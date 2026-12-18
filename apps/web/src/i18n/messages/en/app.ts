@@ -264,6 +264,8 @@ export default {
     defaultStatus: "Status",
     defaultDate: "Date",
     defaultEndDate: "End date",
+    defaultStart: "Start",
+    defaultEnd: "End",
     defaultStatusOptions: {
       todo: "Not started",
       doing: "In progress",

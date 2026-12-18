@@ -388,6 +388,17 @@ test("a summary row adds up its columns: sums, counts and conditions (COUNTIF, S
   await page.getByTestId("GridTable.summaryApplyButton").click();
   await expect(summaryCell(1).getByTestId("GridTable.summaryValue")).toHaveText("1,700");
 
+  // A condition by a regular expression, and one by its opposite.
+  await summaryCell(0).click();
+  await page.getByTestId("GridTable.summaryFunctionSelect").selectOption("countif");
+  await page.getByTestId("GridTable.summaryCriteriaInput").fill("=~/^(りんご|ぶどう)$/");
+  await page.getByTestId("GridTable.summaryApplyButton").click();
+  await expect(summaryCell(0).getByTestId("GridTable.summaryValue")).toHaveText("2");
+  await summaryCell(0).click();
+  await page.getByTestId("GridTable.summaryCriteriaInput").fill("!~/ご$/");
+  await page.getByTestId("GridTable.summaryApplyButton").click();
+  await expect(summaryCell(0).getByTestId("GridTable.summaryValue")).toHaveText("2");
+
   // It follows the cells as they change.
   await clickInEditor(cellText(page, 8));
   await page.keyboard.press("End");

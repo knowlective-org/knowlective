@@ -7,6 +7,8 @@
 // Conditions (COUNTIF, SUMIF) are written as in a spreadsheet: "完了", ">=10",
 // "<>保留", "<5", "=" (empty), "<>" (not empty); "*" and "?" are wildcards in
 // text. A number compares as a number with cells holding numbers.
+// "=~/pattern/flags" matches cells by a regular expression ("!~/…/" those
+// that don't): see regexCriteria().
 
 export const SUMMARY_FUNCTIONS = ["sum", "average", "count", "counta", "min", "max", "countif", "sumif"] as const;
 export type SummaryFunction = (typeof SUMMARY_FUNCTIONS)[number];
@@ -91,8 +93,108 @@ function wildcard(pattern: string): RegExp {
   return new RegExp(`^${escaped}$`, "s");
 }
 
+// "=~/pattern/flags" and "!~/pattern/flags": flags i, m, s and u only.
+const REGEX_CRITERIA = /^(=~|!~)\/([\s\S]*)\/([a-z]*)$/;
+// The most of a cell's text a pattern is tried on.
+export const MAX_REGEX_INPUT = 1000;
+// Unbounded quantifiers (*, +, {n,}, {n,m}) in a pattern, at most.
+const MAX_UNBOUNDED = 3;
+
+// The pattern is written by anyone who can edit the page and run in every
+// viewer's browser (a shared document's), so one that can take exponential
+// time (catastrophic backtracking) is refused: no backreferences, and no
+// repeated group holding a quantifier or an alternation ("(a+)+", "(a|aa)*").
+// With at most MAX_UNBOUNDED unbounded quantifiers on at most
+// MAX_REGEX_INPUT characters, what's left stays polynomial. A heuristic (as
+// safe-regex's), not a proof; the input cap bounds the rest.
+export function safeRegexPattern(pattern: string): boolean {
+  if (/\\(?:[1-9]|k<)/.test(pattern)) return false;
+  type Group = { quantified: boolean; alternation: boolean };
+  const stack: Group[] = [{ quantified: false, alternation: false }];
+  let unbounded = 0;
+  let closed: Group | null = null; // the group just closed, if the last atom was one
+  for (let i = 0; i < pattern.length; i++) {
+    const c = pattern[i];
+    const top = stack[stack.length - 1];
+    if (c === "\\") {
+      i++;
+      closed = null;
+      continue;
+    }
+    if (c === "[") {
+      // A character class: up to its closing "]" (escapes skipped).
+      for (i++; i < pattern.length && pattern[i] !== "]"; i++) if (pattern[i] === "\\") i++;
+      closed = null;
+      continue;
+    }
+    if (c === "(") {
+      stack.push({ quantified: false, alternation: false });
+      closed = null;
+      continue;
+    }
+    if (c === ")") {
+      if (stack.length === 1) return false;
+      closed = stack.pop()!;
+      const parent = stack[stack.length - 1];
+      parent.quantified ||= closed.quantified;
+      parent.alternation ||= closed.alternation;
+      continue;
+    }
+    if (c === "|") {
+      top.alternation = true;
+      closed = null;
+      continue;
+    }
+    const brace = c === "{" ? /^\{(\d+)(,(\d*))?\}/.exec(pattern.slice(i)) : null;
+    if (c === "*" || c === "+" || c === "?" || brace) {
+      const isUnbounded = c === "*" || c === "+" || (brace !== null && brace[2] !== undefined && (brace[3] === "" || Number(brace[3]) > Number(brace[1])));
+      if (brace) i += brace[0].length - 1;
+      if (pattern[i + 1] === "?") i++; // lazy
+      if (isUnbounded && ++unbounded > MAX_UNBOUNDED) return false;
+      if (closed && (closed.quantified || closed.alternation) && c !== "?") return false;
+      top.quantified = true;
+      closed = null;
+      continue;
+    }
+    closed = null;
+  }
+  return stack.length === 1;
+}
+
+// Compiled once per condition (a table's summary row tests it on every cell).
+const regexCache = new Map<string, { negate: boolean; re: RegExp | null } | null>();
+
+// A "=~/…/" or "!~/…/" condition: its expression, null when it's malformed or
+// refused (it then matches no cell, either way); undefined when the
+// condition isn't one.
+export function regexCriteria(criteria: string): { negate: boolean; re: RegExp | null } | undefined {
+  const trimmed = criteria.trim();
+  if (!trimmed.startsWith("=~") && !trimmed.startsWith("!~")) return undefined;
+  const cached = regexCache.get(trimmed);
+  if (cached) return cached;
+  const m = REGEX_CRITERIA.exec(trimmed);
+  let re: RegExp | null = null;
+  if (m && /^[imsu]*$/.test(m[3]) && new Set(m[3]).size === m[3].length && safeRegexPattern(m[2])) {
+    try {
+      re = new RegExp(m[2], m[3]);
+    } catch {
+      re = null;
+    }
+  }
+  const result = { negate: trimmed.startsWith("!~"), re };
+  if (regexCache.size > 200) regexCache.clear();
+  regexCache.set(trimmed, result);
+  return result;
+}
+
 // Whether a cell's text meets a condition (as a spreadsheet's COUNTIF).
 export function matchesCriteria(cell: string, criteria: string): boolean {
+  const regex = regexCriteria(criteria);
+  if (regex) {
+    if (!regex.re) return false;
+    const found = regex.re.test(cell.normalize("NFKC").trim().slice(0, MAX_REGEX_INPUT));
+    return regex.negate ? !found : found;
+  }
   const m = /^(<>|>=|<=|=|>|<)?([\s\S]*)$/.exec(criteria.normalize("NFKC").trim())!;
   const op = m[1] ?? "=";
   const target = m[2].trim();

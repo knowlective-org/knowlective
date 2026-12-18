@@ -10,6 +10,10 @@ Add each change under "Unreleased" as it's made. `pnpm release <version>` turns 
 
 ### Added
 
+- Child page tables: views, as a database's. Tabs under the table's title show the same child pages, columns and values as a table, a board, a calendar, a timeline, a list or a gallery ("+ View"), each with its own filter, sort and settings for everyone (and each viewer's own filter and sort over them, as before). Editors rename, change the layout of, duplicate, reorder and delete views from the "⋯" beside the tabs; the first table stays and keeps its settings. The view shown is each viewer's own, remembered per browser. Adding a calendar or a timeline to a page without two date columns asks whether its start and end hold days or days and times, and adds "Start" and "End" columns of that kind (not from a linked view). A calendar view shows a page on every day from its start to its end, and moves it as a whole. Open editors need a reload (the editor version changes).
+- Child page tables: a "Date and time" column, holding a day and a time of day (the wall clock, without a time zone). Calendars, timelines and date filters work by its day; moving a page on a calendar or timeline keeps its time, and the calendar shows the time on the page's card. Pasted text such as "2026/12/1 9:30" is read as one. The API and MCP give it as "YYYY-MM-DDTHH:mm".
+
+- Summary rows (extended tables and child page tables): COUNTIF and SUMIF conditions can be regular expressions — `=~/pattern/flags` for cells that match, `!~/pattern/flags` for cells that don't (flags i, m, s, u). Patterns that could take exponential time (backreferences, a repeated group holding a quantifier or an alternation such as `(a+)+`, or more than three unbounded quantifiers) are refused and, like a malformed one, match no cell.
 - The sidebar keeps the page trees as they were when another page is opened: pages expanded or collapsed stay so, and the path to the opened page is expanded as well (before, every tree but that path collapsed). Kept for the browser tab, and after a reload.
 - The table of contents on the right of a document page can be minimized to an icon (the button beside "Contents"), giving the body the width back; the icon shows it again. Remembered per browser.
 - Child page tables: an "Auto number" column. Each child page gets a number once, like a database's auto_increment: the pages already there are numbered in their order when the column is added, and pages made, moved or copied in later get the next number, however they came (the editor, the API, MCP). A page keeps its number (moved away and back, trashed and restored), and numbers aren't reused. The values can't be typed or pasted in; they sort as numbers, and the API and MCP give them as numbers.
@@ -72,6 +76,7 @@ Add each change under "Unreleased" as it's made. `pnpm release <version>` turns 
 
 - The Docker image no longer carries the node-gyp (and the `tar` package it uses) bundled in pnpm, which only builds native modules while installing packages, done before the image is finished. That `tar` (7.x) has a denial of service in extracting archives (CVE-2026-140252), fixed only in `tar` 8, which node-gyp can't use yet. Recovery commands (`pnpm admin:recover` and the like) work as before.
 - DOMPurify, which Mermaid uses to sanitize diagrams, is updated to 3.5.1 (GHSA-hrxw-jjj6-2g2j, GHSA-qm7q-q8h9-jg8q: a `SAFE_FOR_TEMPLATES` bypass, an option this app doesn't use).
+- semver, used by sharp, onnxruntime-node and others, is updated to 6.3.2 / 7.8.6 (GHSA-rfgr-cjwv-66j6: a regular expression denial of service in parsing version ranges).
 
 ## [0.8.4] - 2026-12-01
 
