@@ -1,7 +1,7 @@
 import { type APIRequestContext, type Browser, expect, test } from "@playwright/test";
 import { authFile } from "./accounts";
 import { withPrisma } from "./db";
-import { addPageFromTree, attachFile, createPage, editorBody, expectPageUnavailable, openPage, trashOpenPage } from "./helpers";
+import { addPageFromTree, attachFile, createPage, editorBody, expectPageUnavailable, openPage, pasteFile, trashOpenPage } from "./helpers";
 
 // Who gets what: every screen and route of a page, as each kind of account —
 // not logged in, outsider (no group), viewer, editor, and the admin (who
@@ -653,5 +653,84 @@ test.describe("Access matrix", () => {
     await call(page.request);
     expect(await copies()).toBe(1);
     await trashOpenPage(page);
+  });
+  test("editing an image, called directly: what was drawn only for who can edit the page, recorded only for who uploaded it", async ({ page, browser, baseURL }) => {
+    await openPage(page, pageId);
+    const png = await page.evaluate(async () => {
+      const canvas = new OffscreenCanvas(200, 120);
+      const ctx = canvas.getContext("2d")!;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, 200, 120);
+      const bytes = new Uint8Array(await (await canvas.convertToBlob({ type: "image/png" })).arrayBuffer());
+      return btoa(String.fromCharCode(...bytes));
+    });
+    await pasteFile(page, { name: "一覧の絵.png", type: "image/png", base64: png });
+    const image = editorBody(page).locator('[data-content-type="image"] img');
+    await expect(image).toHaveAttribute("src", /\/api\/files\//);
+    const original = new URL((await image.getAttribute("src"))!, baseURL).pathname.replace(/^.*(\/api\/files\/)/, "$1");
+
+    // The actions' ids, from the requests the admin's editor makes.
+    const actions = new Map<string, string>();
+    page.on("request", (request) => {
+      const id = request.headers()["next-action"];
+      if (!id) return;
+      const args = JSON.parse(request.postData() ?? "null") as unknown[] | null;
+      if (!Array.isArray(args) || args[0] !== pageId) return;
+      if (args.length === 2 && args[1] === original) actions.set("load", id);
+      if (args.length === 4) actions.set("save", id);
+    });
+    await image.hover();
+    await page.getByTestId("ImageEditButton").click();
+    const editor = page.getByTestId("ImageEditor");
+    const box = (await editor.getByTestId("ImageEditor.stage").boundingBox())!;
+    await page.mouse.move(box.x + 20, box.y + 20);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 60, box.y + 50);
+    await page.mouse.move(box.x + 100, box.y + 80);
+    await page.mouse.up();
+    await editor.getByTestId("ImageEditor.saveButton").click();
+    await expect(editor).toHaveCount(0);
+    await expect(page.getByTestId("PageView.status")).toHaveCount(0);
+    await expect.poll(() => actions.size).toBe(2);
+
+    const origin = new URL(baseURL!).origin;
+    const call = async (request: APIRequestContext, action: string, args: unknown[]) => {
+      const response = await request.post(`pages/${pageId}`, {
+        headers: { Origin: origin, "Next-Action": action, Accept: "text/x-component", "Content-Type": "text/plain;charset=UTF-8" },
+        data: JSON.stringify(args),
+        maxRedirects: 0,
+      });
+      return response.text();
+    };
+    // What to edit (the image it was drawn on, and what was drawn): only for
+    // those who can edit the page.
+    const edited = new URL((await image.getAttribute("src"))!, baseURL).pathname.replace(/^.*(\/api\/files\/)/, "$1");
+    for (const account of ACCOUNTS) {
+      const context = await contextFor(browser, account);
+      const answer = await call(context.request, actions.get("load")!, [pageId, edited]);
+      expect(answer.includes('"source":"/api/files/'), `${account} load`).toBe(account === "editor" || account === "admin");
+      expect(answer.includes('"kind":"rect"'), `${account} load`).toBe(account === "editor" || account === "admin");
+      await context.close();
+    }
+
+    // Recording an edit for an image the admin has just uploaded: refused for
+    // everyone else (the editor too: it isn't theirs)…
+    const upload = await page.request.post(`api/files?pageId=${encodeURIComponent(pageId)}`, {
+      multipart: { file: { name: "一覧の絵2.png", mimeType: "image/png", buffer: Buffer.from(png, "base64") } },
+    });
+    expect(upload.status()).toBe(201);
+    const fresh = ((await upload.json()) as { url: string }).url;
+    const recorded = () =>
+      withPrisma(async (prisma) => (await prisma.fileObject.findUniqueOrThrow({ where: { id: fresh.split("/").pop()! } })).editSourceId);
+    const edit = { v: 1, w: 200, h: 120, crop: null, items: [] };
+    for (const account of ["guest", "outsider", "viewer", "editor"] as const) {
+      const context = await contextFor(browser, account);
+      await call(context.request, actions.get("save")!, [pageId, fresh, original, edit]);
+      expect(await recorded(), account).toBeNull();
+      await context.close();
+    }
+    // …and the very same request works for the admin.
+    await call(page.request, actions.get("save")!, [pageId, fresh, original, edit]);
+    expect(await recorded()).toBe(original.split("/").pop());
   });
 });

@@ -1,0 +1,270 @@
+/* The image editor (image-editor.tsx): a modal <dialog> over the whole
+   window, as the image lightbox: a bar of tools above the image on a dark
+   backdrop. */
+
+.editor {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  color: var(--color-primary);
+  background: transparent;
+  border: 0;
+}
+
+.editor[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.editor::backdrop {
+  background: rgba(0, 0, 0, 0.82);
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  align-items: center;
+  margin: 12px 12px 0;
+  padding: 6px 8px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+}
+
+.group {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+}
+
+.end {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-left: auto;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0 4px;
+  color: inherit;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.button:hover:not(:disabled) {
+  background: var(--color-hover);
+}
+
+.button[aria-pressed="true"] {
+  background: var(--color-selected);
+  border-color: var(--color-border-strong);
+}
+
+.button:disabled {
+  color: color-mix(in srgb, var(--color-muted) 55%, transparent);
+  cursor: default;
+}
+
+/* A color: its swatch, ringed when chosen. A fill's is a little square. */
+.swatch {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.fillSwatch {
+  border-radius: 4px;
+}
+
+.swatch[aria-checked="true"] {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* No fill: a white square struck through. */
+.noFill {
+  background: linear-gradient(to top right, transparent 45%, var(--color-danger) 45% 55%, transparent 55%), var(--color-background);
+  border-radius: 4px;
+}
+
+.select {
+  min-height: 30px;
+  font: inherit;
+  font-size: calc(13px * var(--font-scale));
+  color: inherit;
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+}
+
+.textButton,
+.saveButton {
+  min-height: 32px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: calc(14px * var(--font-scale));
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.textButton:hover:not(:disabled) {
+  background: var(--color-hover);
+}
+
+.saveButton {
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+.saveButton:disabled,
+.textButton:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.note,
+.error {
+  margin: 8px 12px 0;
+  padding: 6px 10px;
+  font-size: calc(13px * var(--font-scale));
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+}
+
+.error {
+  color: var(--color-danger);
+  border-color: var(--color-danger);
+}
+
+.frame {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  padding: 16px;
+  overflow: hidden;
+}
+
+.stage {
+  position: relative;
+  flex-shrink: 0;
+  margin: auto;
+}
+
+/* A checkerboard behind the image, for transparent pixels. */
+.canvas {
+  display: block;
+  background: repeating-conic-gradient(var(--color-hover) 0% 25%, var(--color-background) 0% 50%) 0 0 / 16px 16px;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+
+.overlay[data-tool="select"] {
+  cursor: default;
+}
+
+.overlay[data-tool="text"] {
+  cursor: text;
+}
+
+.outline {
+  fill: none;
+  stroke: var(--color-primary);
+  stroke-width: 1.5px;
+  stroke-dasharray: 4 3;
+}
+
+.handle {
+  fill: var(--color-background);
+  stroke: var(--color-primary);
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+}
+
+.cropShade {
+  fill: rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+}
+
+.cropOutline {
+  fill: none;
+  stroke: var(--color-background);
+  stroke-width: 2px;
+  stroke-dasharray: 6 4;
+  pointer-events: none;
+}
+
+/* The text being typed, over where it's drawn (its line height and no
+   padding, as image-edit-draw.ts draws it). */
+.textField {
+  position: absolute;
+  min-width: 4em;
+  margin: 0;
+  padding: 0;
+  line-height: 1.25;
+  white-space: pre;
+  resize: none;
+  overflow: hidden;
+  border: 0;
+  outline: 1.5px dashed var(--color-primary);
+  outline-offset: 2px;
+  field-sizing: content;
+}
+
+/* The edit button over an image in the page (image-edit-button.tsx). */
+.editButton {
+  position: fixed;
+  z-index: 20;
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 8px;
+  font: inherit;
+  font-size: calc(13px * var(--font-scale));
+  color: var(--color-primary);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: 6px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  cursor: pointer;
+}
+
+.editButton:hover {
+  background: var(--color-hover);
+}
+
+@media print {
+  .editButton {
+    display: none;
+  }
+}

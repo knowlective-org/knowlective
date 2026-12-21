@@ -27,6 +27,8 @@ import type { BlockLock } from "@/lib/block-locks";
 import { HEADING_LEVELS, editorSchema, type KnowlectiveEditor } from "./schema";
 import { useReview } from "./review-pane";
 import { type TableContentLike, tableToGrid } from "./table-to-grid";
+import { EDIT_IMAGE_EVENT } from "./image-edit-button";
+import { fileIdOf } from "@/lib/file-url";
 
 // The block types a text block can be turned into: BlockNote's list, without
 // the heading levels the schema doesn't allow (the page title is the only H1;
@@ -94,6 +96,7 @@ function BlockMenu() {
     <DragHandleMenu>
       <BlockTypeItem />
       <ToGridTableItem />
+      <EditImageItem />
       <ReviewItem />
       <CopyBlockItem />
       <DuplicateBlockItem />
@@ -243,6 +246,24 @@ function ToGridTableItem() {
   return (
     <Components.Generic.Menu.Item className="bn-menu-item" data-ui="BlockMenu.toGridTableItem" onClick={convert}>
       {t("toGridTable")}
+    </Components.Generic.Menu.Item>
+  );
+}
+
+// An image edited (image-edit-button.tsx, which checks the rest: the page's
+// own attachment, the locks).
+function EditImageItem() {
+  const Components = useComponentsContext()!;
+  const { editor, block } = useMenuBlock();
+  const t = useTranslations("editor.imageEdit");
+  if (block === undefined || block.type !== "image" || !editor.isEditable || !fileIdOf((block.props as { url?: string }).url)) return null;
+  return (
+    <Components.Generic.Menu.Item
+      className="bn-menu-item"
+      data-ui="BlockMenu.editImageItem"
+      onClick={() => window.dispatchEvent(new CustomEvent(EDIT_IMAGE_EVENT, { detail: { blockId: block.id } }))}
+    >
+      {t("menuItem")}
     </Components.Generic.Menu.Item>
   );
 }
