@@ -79,7 +79,15 @@ export function ImageEditor({
   const svg = useRef<SVGSVGElement>(null);
   const textField = useRef<HTMLTextAreaElement>(null);
 
-  const [edit, setEditState] = useState<ImageEdit>(initial);
+  const [edit, setShownEdit] = useState<ImageEdit>(initial);
+  // The edit as last changed, for the pointer's events: a drag's steps come
+  // faster than they're drawn, so its end can't go by the edit last drawn
+  // (it would lose the steps not drawn yet).
+  const latest = useRef(initial);
+  const setEditState = useCallback((next: ImageEdit) => {
+    latest.current = next;
+    setShownEdit(next);
+  }, []);
   const [past, setPast] = useState<ImageEdit[]>([]);
   const [future, setFuture] = useState<ImageEdit[]>([]);
   const [tool, setTool] = useState<Tool>("rect");
@@ -127,13 +135,16 @@ export function ImageEditor({
   }, [image, edit, typing, shown]);
 
   // Changes: `record` false for the steps of a drag (recorded once, at its end).
-  const setEdit = useCallback((next: ImageEdit, before?: ImageEdit) => {
-    setEditState(next);
-    if (before) {
-      setPast((p) => [...p.slice(-99), before]);
-      setFuture([]);
-    }
-  }, []);
+  const setEdit = useCallback(
+    (next: ImageEdit, before?: ImageEdit) => {
+      setEditState(next);
+      if (before) {
+        setPast((p) => [...p.slice(-99), before]);
+        setFuture([]);
+      }
+    },
+    [setEditState],
+  );
 
   const undo = () => {
     const previous = past.at(-1);
@@ -152,10 +163,10 @@ export function ImageEditor({
     setSelected(null);
   };
 
-  const itemOf = (id: string | null) => (id ? edit.items.find((i) => i.id === id) : undefined);
+  const itemOf = (id: string | null, from = edit) => (id ? from.items.find((i) => i.id === id) : undefined);
   const selectedItem = itemOf(selected);
 
-  const update = (id: string, change: (item: EditItem) => EditItem, base = edit, record = true) => {
+  const update = (id: string, change: (item: EditItem) => EditItem, base = latest.current, record = true) => {
     const next = { ...base, items: base.items.map((i) => (i.id === id ? change(i) : i)) };
     setEdit(next, record ? base : undefined);
   };
@@ -182,10 +193,11 @@ export function ImageEditor({
   };
 
   const finishTyping = () => {
+    const edit = latest.current;
     const typing = typingRef.current;
     if (!typing) return;
     typingRef.current = null;
-    const item = itemOf(typing.id);
+    const item = itemOf(typing.id, edit);
     const text = item?.kind === "text" ? item.text : "";
     if (!text.trim()) {
       // Nothing typed: as if it had never been there.
@@ -206,6 +218,7 @@ export function ImageEditor({
   };
 
   const onPointerDown = (e: ReactPointerEvent<SVGSVGElement>) => {
+    const edit = latest.current;
     if (e.button !== 0 || saving) return;
     if (typing) {
       // The field's blur finishes it.
@@ -275,6 +288,7 @@ export function ImageEditor({
   };
 
   const onPointerMove = (e: ReactPointerEvent<SVGSVGElement>) => {
+    const edit = latest.current;
     const d = drag.current;
     if (!d) return;
     const point = at(e);
@@ -342,6 +356,7 @@ export function ImageEditor({
   };
 
   const onPointerUp = () => {
+    const edit = latest.current;
     const d = drag.current;
     drag.current = null;
     if (!d) return;
@@ -352,7 +367,7 @@ export function ImageEditor({
       return;
     }
     if (d.mode === "create") {
-      const item = itemOf(d.id);
+      const item = itemOf(d.id, edit);
       const tiny =
         !item ||
         (isLine(item)
