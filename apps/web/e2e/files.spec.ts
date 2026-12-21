@@ -387,10 +387,11 @@ test.describe("Editing an image", () => {
     const editor = page.getByTestId("ImageEditor");
     await expect(editor).toBeVisible();
     const stage = editor.getByTestId("ImageEditor.stage");
-    const box = (await stage.boundingBox())!;
     // The picture is small: shown at its own size, so stage pixels are its pixels.
-    expect(Math.round(box.width)).toBe(240);
+    expect(Math.round((await stage.boundingBox())!.width)).toBe(240);
     const drag = async (from: [number, number], to: [number, number]) => {
+      // Where the picture is now, as a person aims at it.
+      const box = (await stage.boundingBox())!;
       await page.mouse.move(box.x + from[0], box.y + from[1]);
       await page.mouse.down();
       await page.mouse.move(box.x + (from[0] + to[0]) / 2, box.y + (from[1] + to[1]) / 2);
@@ -404,6 +405,7 @@ test.describe("Editing an image", () => {
     await editor.locator('[data-ui="ImageEditor.fillColorButton"][data-id="yellow"]').click();
     // Text.
     await editor.locator('[data-ui="ImageEditor.toolButton"][data-id="text"]').click();
+    const box = (await stage.boundingBox())!;
     await page.mouse.click(box.x + 30, box.y + 110);
     await expect(editor.getByTestId("ImageEditor.textInput")).toBeFocused();
     await page.keyboard.type("注意");
@@ -413,6 +415,8 @@ test.describe("Editing an image", () => {
     await editor.locator('[data-ui="ImageEditor.toolButton"][data-id="mosaic"]').click();
     await drag([145, 25], [195, 75]);
     await expect(editor.getByTestId("ImageEditor.status")).toContainText("モザイク");
+    // The note is over the room, not above it: the picture stays where it was.
+    expect((await stage.boundingBox())!.y).toBeCloseTo(box.y, 0);
     // A crop: 10 px off each side.
     await editor.locator('[data-ui="ImageEditor.toolButton"][data-id="crop"]').click();
     await drag([10, 10], [230, 150]);

@@ -716,12 +716,12 @@ export function ImageEditor({
           </button>
         </div>
       </div>
-      {(error || edit.items.some((i) => i.kind === "mosaic")) && (
-        <p className={error ? styles.error : styles.note} role={error ? "alert" : "status"} data-ui={error ? "ImageEditor.error" : "ImageEditor.status"}>
-          {error ?? t("mosaicNote")}
-        </p>
-      )}
       <div ref={frame} className={styles.frame}>
+        {(error || edit.items.some((i) => i.kind === "mosaic")) && (
+          <p className={error ? styles.error : styles.note} role={error ? "alert" : "status"} data-ui={error ? "ImageEditor.error" : "ImageEditor.status"}>
+            {error ?? t("mosaicNote")}
+          </p>
+        )}
         {scale > 0 && (
           <div className={styles.stage} style={{ width: w, height: h }}>
             <canvas ref={canvas} width={edit.w} height={edit.h} className={styles.canvas} style={{ width: w, height: h }} data-ui="ImageEditor.canvas" />

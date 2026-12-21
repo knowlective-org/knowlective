@@ -144,9 +144,18 @@
   cursor: default;
 }
 
+/* Over the top of the image's room, so the image doesn't move when one
+   shows (in the middle of drawing). */
 .note,
 .error {
-  margin: 8px 12px 0;
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  z-index: 1;
+  max-width: calc(100% - 24px);
+  margin: 0;
+  transform: translateX(-50%);
+  pointer-events: none;
   padding: 6px 10px;
   font-size: calc(13px * var(--font-scale));
   background: var(--color-surface);
@@ -160,6 +169,7 @@
 }
 
 .frame {
+  position: relative;
   display: flex;
   flex: 1;
   min-height: 0;
