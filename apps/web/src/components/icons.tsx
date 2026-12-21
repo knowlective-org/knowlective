@@ -110,6 +110,13 @@ const ICONS = {
   next: [{ d: "M7.5 4l6 6-6 6" }],
   close: [{ d: "M5 5l10 10M15 5 5 15" }],
   openExternal: [{ d: "M11 3h6v6M17 3l-8 8M14 12v5H3V6h5" }],
+  // Image editing
+  editImage: [{ d: "M13.5 3.5l3 3-8.5 8.5H5v-3ZM11.5 5.5l3 3M3.5 17.5h13" }],
+  arrowTool: [{ d: "M4 16 15.5 4.5M9.5 4.5h6v6" }],
+  mosaic: [{ d: "M3.5 3.5h13v13h-13Z" }, { d: "M3.5 3.5h4.3v4.3H3.5ZM12.2 3.5h4.3v4.3h-4.3ZM7.8 7.8h4.4v4.4H7.8ZM3.5 12.2h4.3v4.3H3.5ZM12.2 12.2h4.3v4.3h-4.3Z", fill: true, w: 0.01 }],
+  crop: [{ d: "M5.5 2.5v12h12M2.5 5.5h12v12" }],
+  undo: [{ d: "M7 5.5 4 8.5l3 3M4 8.5h8.5a3.5 3.5 0 0 1 0 7H9" }],
+  redo: [{ d: "M13 5.5l3 3-3 3M16 8.5H7.5a3.5 3.5 0 0 0 0 7H11" }],
 } satisfies Record<string, IconPath[]>;
 
 export type IconName = keyof typeof ICONS;

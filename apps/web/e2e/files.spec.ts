@@ -360,3 +360,137 @@ test.describe("Files", () => {
     await trashOpenPage(page);
   });
 });
+// Editing an image (image-editor.tsx): frames, text, a mosaic and a crop,
+// baked into a new attachment the block then shows, and opened again with
+// what was drawn (but not the mosaic: that's in the image). Not for viewers.
+test.describe("Editing an image", () => {
+  test("frames, text, a mosaic and a crop are saved into the image, and can be edited again", async ({ page, browser }) => {
+    const { id: pageId } = await createPage(page, "E2E 画像の編集");
+    // A white 240×160 picture with a black square in it.
+    const png = await page.evaluate(async () => {
+      const canvas = new OffscreenCanvas(240, 160);
+      const ctx = canvas.getContext("2d")!;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, 240, 160);
+      ctx.fillStyle = "#000000";
+      ctx.fillRect(150, 30, 40, 40);
+      const bytes = new Uint8Array(await (await canvas.convertToBlob({ type: "image/png" })).arrayBuffer());
+      return btoa(String.fromCharCode(...bytes));
+    });
+    await pasteFile(page, { name: "絵.png", type: "image/png", base64: png });
+    const image = editorBody(page).locator('[data-content-type="image"] img');
+    await expect(image).toHaveAttribute("src", /\/api\/files\//);
+    const original = await image.getAttribute("src");
+
+    await image.hover();
+    await page.getByTestId("ImageEditButton").click();
+    const editor = page.getByTestId("ImageEditor");
+    await expect(editor).toBeVisible();
+    const stage = editor.getByTestId("ImageEditor.stage");
+    // The picture is small: shown at its own size, so stage pixels are its pixels.
+    expect(Math.round((await stage.boundingBox())!.width)).toBe(240);
+    const drag = async (from: [number, number], to: [number, number]) => {
+      // Where the picture is now, as a person aims at it.
+      const box = (await stage.boundingBox())!;
+      await page.mouse.move(box.x + from[0], box.y + from[1]);
+      await page.mouse.down();
+      await page.mouse.move(box.x + (from[0] + to[0]) / 2, box.y + (from[1] + to[1]) / 2);
+      await page.mouse.move(box.x + to[0], box.y + to[1]);
+      await page.mouse.up();
+    };
+
+    // A rectangle (the first tool), then filled yellow while it's chosen.
+    await drag([20, 20], [100, 80]);
+    await expect(editor.getByTestId("ImageEditor.deleteButton")).toBeEnabled();
+    await editor.locator('[data-ui="ImageEditor.fillColorButton"][data-id="yellow"]').click();
+    // Text.
+    await editor.locator('[data-ui="ImageEditor.toolButton"][data-id="text"]').click();
+    const box = (await stage.boundingBox())!;
+    await page.mouse.click(box.x + 30, box.y + 110);
+    await expect(editor.getByTestId("ImageEditor.textInput")).toBeFocused();
+    await page.keyboard.type("注意");
+    await page.keyboard.press("Control+Enter");
+    await expect(editor.getByTestId("ImageEditor.textInput")).toHaveCount(0);
+    // A mosaic over the black square: it says it can't be taken off later.
+    await editor.locator('[data-ui="ImageEditor.toolButton"][data-id="mosaic"]').click();
+    await drag([145, 25], [195, 75]);
+    await expect(editor.getByTestId("ImageEditor.status")).toContainText("モザイク");
+    // The note is over the room, not above it: the picture stays where it was.
+    expect((await stage.boundingBox())!.y).toBeCloseTo(box.y, 0);
+    // A crop: 10 px off each side.
+    await editor.locator('[data-ui="ImageEditor.toolButton"][data-id="crop"]').click();
+    await drag([10, 10], [230, 150]);
+    await expect(editor.getByTestId("ImageEditor.crop")).toBeVisible();
+    // Undo and redo the crop.
+    await editor.getByTestId("ImageEditor.undoButton").click();
+    await expect(editor.getByTestId("ImageEditor.crop")).toHaveCount(0);
+    await editor.getByTestId("ImageEditor.redoButton").click();
+    await expect(editor.getByTestId("ImageEditor.crop")).toBeVisible();
+
+    await editor.getByTestId("ImageEditor.saveButton").click();
+    await expect(editor).toHaveCount(0);
+    await expect(image).not.toHaveAttribute("src", original!);
+    const edited = (await image.getAttribute("src"))!;
+    const fileId = edited.split("/").pop()!;
+
+    // The image is the crop, with the frame filled in.
+    const pixels = await page.evaluate(async (src) => {
+      const img = new Image();
+      img.src = src;
+      await img.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+      const ctx = canvas.getContext("2d")!;
+      ctx.drawImage(img, 0, 0);
+      const at = (x: number, y: number) => Array.from(ctx.getImageData(x, y, 1, 1).data);
+      // In the frame (cropped 10 px), outside everything, and the square's middle.
+      return { w: img.naturalWidth, h: img.naturalHeight, fill: at(50, 40), plain: at(200, 130), square: at(160, 40) };
+    }, edited);
+    expect([pixels.w, pixels.h]).toEqual([220, 140]);
+    expect(pixels.fill[0]).toBeGreaterThan(200);
+    expect(pixels.fill[2]).toBeLessThan(200);
+    expect(pixels.plain.slice(0, 3)).toEqual([255, 255, 255]);
+
+    // What was drawn is kept, on an image with the mosaic in it (not the original).
+    const stored = await withPrisma((prisma) =>
+      prisma.fileObject.findUniqueOrThrow({ where: { id: fileId }, select: { editSourceId: true, editEnc: true, pageId: true } }),
+    );
+    expect(stored.pageId).toBe(pageId);
+    expect(stored.editEnc).not.toBeNull();
+    expect(stored.editSourceId).toBeTruthy();
+    expect(`/api/files/${stored.editSourceId}`).not.toBe(new URL(original!, "http://x").pathname);
+    // Encrypted: the typed text isn't in it.
+    expect(Buffer.from(stored.editEnc!).includes(Buffer.from("注意"))).toBe(false);
+
+    // Opened again: the frame and the crop are there to change; the mosaic note isn't.
+    await image.hover();
+    await page.getByTestId("ImageEditButton").click();
+    await expect(editor).toBeVisible();
+    await expect(editor.getByTestId("ImageEditor.crop")).toBeVisible();
+    await expect(editor.getByTestId("ImageEditor.status")).toHaveCount(0);
+    await editor.locator('[data-ui="ImageEditor.toolButton"][data-id="select"]').click();
+    const again = (await editor.getByTestId("ImageEditor.stage").boundingBox())!;
+    await page.mouse.click(again.x + 60, again.y + 50);
+    await expect(editor.getByTestId("ImageEditor.deleteButton")).toBeEnabled();
+    // Nothing changed: closed without asking.
+    await editor.getByTestId("ImageEditor.cancelButton").click();
+    await expect(editor).toHaveCount(0);
+    await expect(page.getByTestId("AppDialog")).toHaveCount(0);
+
+    // A viewer gets no button.
+    const viewerContext = await browser.newContext({ storageState: authFile("viewer") });
+    const viewer = await viewerContext.newPage();
+    await openPage(viewer, pageId);
+    const viewerImage = editorBody(viewer).locator('[data-content-type="image"] img');
+    await expect(viewerImage).toHaveAttribute("src", edited);
+    await viewerImage.hover();
+    // The button would show at once on the pointer's move; a moment's wait
+    // keeps "no button" from passing before it could have.
+    await viewer.waitForTimeout(300);
+    await expect(viewer.getByTestId("ImageEditButton")).toHaveCount(0);
+    await viewerContext.close();
+
+    await trashOpenPage(page);
+  });
+});

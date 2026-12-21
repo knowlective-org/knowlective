@@ -1214,6 +1214,13 @@ model FileObject {
   // whoever can open this page can open it. One copy per page and source.
   // No foreign key: the source may be deleted later.
   copiedFromId    String?
+  // An image made by editing another one in the page (apps/web/src/lib/
+  // image-edit-store.ts): the image it was drawn on (one of the page's
+  // attachments; kept while this one is shown) and what was drawn
+  // (lib/image-edit.ts, encrypted with the DEK, AAD imageEditAad(id)), for
+  // editing it again. No foreign key, as copiedFromId.
+  editSourceId    String?
+  editEnc         Bytes?
 
   @@unique([pageId, copiedFromId])
   @@index([rootId])

@@ -10,6 +10,8 @@ import { deleteFileObject, getStorageConfig } from "@/lib/storage";
 // A file is deleted only after nothing has shown it for UNREFERENCED_GRACE_MS,
 // so undo, cut and paste, or restoring the page from the trash within that
 // time still find it. Uploads whose block was never saved go the same way.
+// The image an edited image was drawn on (FileObject.editSourceId,
+// lib/image-edit-store.ts) counts as shown while the edited one is.
 export const UNREFERENCED_GRACE_MS = 30 * 24 * 60 * 60 * 1000;
 
 const PASS_INTERVAL_MS = 60 * 60 * 1000;
@@ -27,16 +29,19 @@ export async function cleanUpUnreferencedFiles(now = new Date()): Promise<number
   await prisma.$executeRaw`
     UPDATE "FileObject" f SET "unreferencedAt" = NULL
     WHERE f."unreferencedAt" IS NOT NULL
-      AND EXISTS (SELECT 1 FROM "PageFileRefs" r WHERE f."id" = ANY (r."fileIds"))`;
+      AND (EXISTS (SELECT 1 FROM "PageFileRefs" r WHERE f."id" = ANY (r."fileIds"))
+        OR EXISTS (SELECT 1 FROM "FileObject" e JOIN "PageFileRefs" r ON e."id" = ANY (r."fileIds") WHERE e."editSourceId" = f."id"))`;
   await prisma.$executeRaw`
     UPDATE "FileObject" f SET "unreferencedAt" = ${now}
     WHERE f."unreferencedAt" IS NULL
-      AND NOT EXISTS (SELECT 1 FROM "PageFileRefs" r WHERE f."id" = ANY (r."fileIds"))`;
+      AND NOT (EXISTS (SELECT 1 FROM "PageFileRefs" r WHERE f."id" = ANY (r."fileIds"))
+        OR EXISTS (SELECT 1 FROM "FileObject" e JOIN "PageFileRefs" r ON e."id" = ANY (r."fileIds") WHERE e."editSourceId" = f."id"))`;
   // Checked again in the same statement: a page may have shown it since.
   const deleted = await prisma.$queryRaw<{ id: string }[]>`
     DELETE FROM "FileObject" f
     WHERE f."unreferencedAt" < ${new Date(now.getTime() - UNREFERENCED_GRACE_MS)}
-      AND NOT EXISTS (SELECT 1 FROM "PageFileRefs" r WHERE f."id" = ANY (r."fileIds"))
+      AND NOT (EXISTS (SELECT 1 FROM "PageFileRefs" r WHERE f."id" = ANY (r."fileIds"))
+        OR EXISTS (SELECT 1 FROM "FileObject" e JOIN "PageFileRefs" r ON e."id" = ANY (r."fileIds") WHERE e."editSourceId" = f."id"))
     RETURNING f."id"`;
 
   // A failure leaves an unreadable (encrypted, unreferenced) object behind.
