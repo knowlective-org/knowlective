@@ -194,3 +194,31 @@ test("a desktop notification address that isn't a push service's is refused", as
   expect(sw.ok()).toBe(true);
   expect(await sw.text()).toContain("showNotification");
 });
+
+// Turning desktop notifications on waits on the browser: Edge asks for the
+// permission quietly (only an icon in the address bar), and its push service
+// can be blocked by a network or proxy without anything in the page's network
+// log. The screen says what it waits for, and gives up on the push service
+// instead of spinning on.
+test("turning desktop notifications on says what it waits for, and stops when the push service doesn't answer", async ({ page, context }) => {
+  await context.grantPermissions(["notifications"]);
+  // A push service that never answers.
+  await page.addInitScript(() => {
+    PushManager.prototype.subscribe = () => new Promise(() => {});
+    PushManager.prototype.getSubscription = async () => null;
+  });
+  await page.clock.install();
+  await page.goto("account");
+  const desktop = page.getByTestId("DesktopNotifications");
+  await expect(desktop).toHaveAttribute("data-state", "off");
+
+  await desktop.getByTestId("DesktopNotifications.enableButton").click();
+  await expect(desktop.getByTestId("DesktopNotifications.progressStatus")).toContainText("プッシュサービスに登録しています");
+  await expect(desktop.getByTestId("DesktopNotifications.enableButton")).toBeDisabled();
+
+  await page.clock.fastForward(31_000);
+  await expect(desktop).toContainText("ブラウザーのプッシュサービスから応答がありませんでした");
+  await expect(desktop.getByTestId("DesktopNotifications.progressStatus")).toHaveCount(0);
+  await expect(desktop.getByTestId("DesktopNotifications.enableButton")).toBeEnabled();
+  await expect(desktop).toHaveAttribute("data-state", "off");
+});

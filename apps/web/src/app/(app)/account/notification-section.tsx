@@ -110,8 +110,29 @@ type DeviceState = "loading" | "unsupported" | "insecure" | "siteOff" | "blocked
 // whole site (base path included).
 async function serviceWorker(): Promise<ServiceWorkerRegistration> {
   const registration = await navigator.serviceWorker.register(withBasePath("/sw.js"), { scope: withBasePath("/") });
-  await navigator.serviceWorker.ready;
+  await within(navigator.serviceWorker.ready, WORKER_TIMEOUT_MS, "worker");
   return registration;
+}
+
+// How long the worker may take to activate, and the browser's push service to
+// answer. Neither ever settles in some cases (a worker that never activates; a
+// push service a network or proxy blocks: the browser connects to it itself,
+// so nothing shows in the page's network log), and the button would spin on.
+const WORKER_TIMEOUT_MS = 15_000;
+const PUSH_TIMEOUT_MS = 30_000;
+
+class StepTimeout extends Error {
+  constructor(readonly step: "worker" | "push") {
+    super(`${step} timed out`);
+  }
+}
+
+function within<T>(promise: Promise<T>, ms: number, step: StepTimeout["step"]): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new StepTimeout(step)), ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
 }
 
 function keyBytes(base64url: string): Uint8Array<ArrayBuffer> {
@@ -125,6 +146,9 @@ function DesktopNotifications() {
   const [publicKey, setPublicKey] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
+  // What turning on is waiting for: the permission (Edge asks quietly, with
+  // only an icon in the address bar), or the browser's push service.
+  const [waiting, setWaiting] = useState<"asking" | "subscribing" | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -153,15 +177,23 @@ function DesktopNotifications() {
     setBusy(true);
     setMessage(null);
     try {
-      if ((await Notification.requestPermission()) !== "granted") {
-        setState("blocked");
-        return;
+      if (Notification.permission !== "granted") {
+        setWaiting("asking");
+        if ((await Notification.requestPermission()) !== "granted") {
+          setState("blocked");
+          return;
+        }
       }
+      setWaiting("subscribing");
       const registration = await serviceWorker();
       // One made with another key (the server's keys were made again) can't be used.
       const old = await registration.pushManager.getSubscription();
       if (old) await old.unsubscribe();
-      const subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(publicKey) });
+      const subscription = await within(
+        registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(publicKey) }),
+        PUSH_TIMEOUT_MS,
+        "push",
+      );
       const result = await savePushSubscription(subscription.toJSON());
       if (result.error) {
         await subscription.unsubscribe();
@@ -169,9 +201,11 @@ function DesktopNotifications() {
         return;
       }
       setState("on");
-    } catch {
-      setMessage({ text: t("failed"), error: true });
+    } catch (error) {
+      const text = error instanceof StepTimeout ? t(error.step === "worker" ? "workerTimeout" : "pushTimeout") : t("failed");
+      setMessage({ text, error: true });
     } finally {
+      setWaiting(null);
       setBusy(false);
     }
   };
@@ -219,6 +253,11 @@ function DesktopNotifications() {
       </h3>
       <p className={styles.note}>{t("desktopNote")}</p>
       <p data-ui="DesktopNotifications.status">{status}</p>
+      {waiting && (
+        <p className={styles.note} role="status" data-ui="DesktopNotifications.progressStatus">
+          {t(waiting)}
+        </p>
+      )}
       <div className={styles.actions}>
         {(state === "off" || state === "blocked") && (
           <button type="button" className={styles.button} disabled={busy} onClick={() => void enable()} data-ui="DesktopNotifications.enableButton">
