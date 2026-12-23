@@ -24,6 +24,16 @@ overrides:
   # onnxruntime-node and others. Remove once they depend on fixed versions.
   semver@>=6.0.0 <6.3.2: ^6.3.2
   semver@>=7.0.0 <7.8.6: ^7.8.6
+  # mysql2 SQL injection under NO_BACKSLASH_ESCAPES (GHSA-f763-mv98-7rv9),
+  # reached only through Prisma's CLI (MySQL isn't used here). Remove once
+  # Prisma depends on a fixed version.
+  mysql2@<3.25.0: ^3.25.0
+  # parse5 denial of service on malformed surrogates (GHSA-wp8c-jm64-5g84),
+  # through @blocknote/server-util > jsdom. Remove once jsdom is 31 or later.
+  parse5@>=7.0.0 <8.1.1: ^8.1.1
+  # es-toolkit code injection through template() options (GHSA-mc5p-3gj7-h877),
+  # through mermaid. Remove once mermaid depends on a fixed version.
+  es-toolkit@>=1.26.0 <1.53.1: ^1.53.1
 patchedDependencies:
   '@blocknote/core@0.54.2': patches/@blocknote__core@0.54.2.patch
 auditConfig:

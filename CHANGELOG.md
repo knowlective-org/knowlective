@@ -10,6 +10,7 @@ Add each change under "Unreleased" as it's made. `pnpm release <version>` turns 
 
 ### Added
 
+- Admin → Users: a user can be added to groups from the list. The row's "⋯" menu has "Add to groups…", a dialog with the groups they aren't in yet (filtered by name, several at once). Each addition is in the audit log.
 - Images in a page can be edited: hover an image (or use its ⋮⋮ menu's "Edit image") to draw rectangles and ellipses (line color, fill and its opacity), arrows and lines, text, and mosaics, and to crop it. Saving bakes the drawing into a new attachment that the block shows, so exports, print, the lightbox and the API show it too; what was drawn is kept (encrypted) for editing it again, for those who can edit the page. Mosaics are baked into the image itself and can't be taken off later. For those who can edit the page, and only for the page's own attachments.
 - Child page tables: views, as a database's. Tabs under the table's title show the same child pages, columns and values as a table, a board, a calendar, a timeline, a list or a gallery ("+ View"), each with its own filter, sort and settings for everyone (and each viewer's own filter and sort over them, as before). Editors rename, change the layout of, duplicate, reorder and delete views from the "⋯" beside the tabs; the first table stays and keeps its settings. The view shown is each viewer's own, remembered per browser. Adding a calendar or a timeline to a page without two date columns asks whether its start and end hold days or days and times, and adds "Start" and "End" columns of that kind (not from a linked view). A calendar view shows a page on every day from its start to its end, and moves it as a whole. Open editors need a reload (the editor version changes).
 - Child page tables: a "Date and time" column, holding a day and a time of day (the wall clock, without a time zone). Calendars, timelines and date filters work by its day; moving a page on a calendar or timeline keeps its time, and the calendar shows the time on the page's card. Pasted text such as "2026/12/1 9:30" is read as one. The API and MCP give it as "YYYY-MM-DDTHH:mm".
@@ -58,6 +59,7 @@ Add each change under "Unreleased" as it's made. `pnpm release <version>` turns 
 
 ### Fixed
 
+- Admin console: a row's "⋯" menu, opened right after scrolling, sometimes closed again at once.
 - Turning on desktop notifications in the account screen no longer spins without end. It says what it waits for: the permission (Edge asks quietly, with only a bell icon in the address bar) or the browser's push service, which it stops waiting for after 30 seconds with a note that a network or proxy may be blocking it.
 - Images could no longer be made larger than 600px with their resize handles: the cap on an image's width on screen (600px) applied to resized images too. It now applies only to images that were never resized.
 - Links in a page being edited that aren't in its text (a link preview card, a chat message's link, a video embed's link) opened a new tab even when they led to this site; they now open in the same tab, as elsewhere.
@@ -79,6 +81,7 @@ Add each change under "Unreleased" as it's made. `pnpm release <version>` turns 
 - The Docker image no longer carries the node-gyp (and the `tar` package it uses) bundled in pnpm, which only builds native modules while installing packages, done before the image is finished. That `tar` (7.x) has a denial of service in extracting archives (CVE-2026-140252), fixed only in `tar` 8, which node-gyp can't use yet. Recovery commands (`pnpm admin:recover` and the like) work as before.
 - DOMPurify, which Mermaid uses to sanitize diagrams, is updated to 3.5.1 (GHSA-hrxw-jjj6-2g2j, GHSA-qm7q-q8h9-jg8q: a `SAFE_FOR_TEMPLATES` bypass, an option this app doesn't use).
 - semver, used by sharp, onnxruntime-node and others, is updated to 6.3.2 / 7.8.6 (GHSA-rfgr-cjwv-66j6: a regular expression denial of service in parsing version ranges).
+- mysql2 (used only by Prisma's command-line tool; this app doesn't use MySQL), parse5 (through jsdom) and es-toolkit (through Mermaid) are updated to 3.27.0, 8.1.1 and 1.54.0 (GHSA-f763-mv98-7rv9: SQL injection in a server mode; GHSA-wp8c-jm64-5g84: denial of service; GHSA-mc5p-3gj7-h877: code injection through template options).
 
 ## [0.8.4] - 2026-12-01
 
