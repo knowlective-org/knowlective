@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { showConfirm } from "@/components/dialog";
 import styles from "@/styles/ui.module.css";
+import { AddToGroupsDialog } from "./users/add-to-groups-dialog";
 
 export type RowMenuItem = {
   label: string;
@@ -15,8 +16,18 @@ export type RowMenuItem = {
 };
 
 // "⋯" menu at the end of a table row. The menu is position: fixed so the
-// table's horizontal-scroll wrapper doesn't clip it.
-export function RowMenu({ items, label }: { items: RowMenuItem[]; label: string }) {
+// table's horizontal-scroll wrapper doesn't clip it. `addToGroups` (the users
+// list) puts an item first that opens a dialog instead of posting an action.
+export function RowMenu({
+  items,
+  label,
+  addToGroups,
+}: {
+  items: RowMenuItem[];
+  label: string;
+  addToGroups?: { label: string; userId: string; who: string };
+}) {
+  const [addingToGroups, setAddingToGroups] = useState(false);
   const [pos, setPos] = useState<{ top: number; right: number } | null>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -70,6 +81,20 @@ export function RowMenu({ items, label }: { items: RowMenuItem[]; label: string 
       </button>
       {open && (
         <div ref={menuRef} data-ui="RowMenu.menu" role="menu" className={styles.menu} style={{ top: pos.top, right: pos.right }}>
+          {addToGroups && (
+            <button
+              data-ui="RowMenu.addToGroupsItem"
+              type="button"
+              role="menuitem"
+              className={styles.menuItem}
+              onClick={() => {
+                setPos(null);
+                setAddingToGroups(true);
+              }}
+            >
+              {addToGroups.label}
+            </button>
+          )}
           {items.map((item) => (
             <form
               key={item.label}
@@ -101,6 +126,16 @@ export function RowMenu({ items, label }: { items: RowMenuItem[]; label: string 
             </form>
           ))}
         </div>
+      )}
+      {addToGroups && addingToGroups && (
+        <AddToGroupsDialog
+          userId={addToGroups.userId}
+          who={addToGroups.who}
+          onClose={() => {
+            setAddingToGroups(false);
+            buttonRef.current?.focus();
+          }}
+        />
       )}
     </>
   );

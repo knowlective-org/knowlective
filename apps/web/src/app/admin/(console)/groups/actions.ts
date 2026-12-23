@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { auditTranslator } from "@/i18n/audit";
+import { groupName } from "@/i18n/group-name";
 import { prisma } from "@/lib/db";
 import { withEmail, withEmails } from "@/lib/emails";
 import { requireAdmin } from "@/lib/admin/auth";
@@ -174,6 +175,61 @@ export async function addGroupMembers(groupId: string, userIds: string[]): Promi
         groupId,
         userId: user.id,
       });
+    }
+  }
+  revalidatePath("/admin", "layout");
+  return { added: adding.length };
+}
+
+// ---- Adding one user to groups ----------------------------------------------
+// From the users list (add-to-groups-dialog.tsx), which is for site admins
+// only: they manage every group (lib/group-access.ts).
+
+export type GroupChoice = { id: string; name: string; description: string | null };
+
+// Groups whose members are chosen by hand: not all users / public.
+const MANUAL_GROUPS = { OR: [{ builtIn: null }, { builtIn: AUDITORS_GROUP }] };
+
+// The groups the user isn't in yet.
+export async function loadGroupChoices(userId: string): Promise<GroupChoice[]> {
+  await requireAdmin(["SITE_ADMIN"]);
+  if (typeof userId !== "string") return [];
+  const [groups, t] = await Promise.all([
+    prisma.group.findMany({
+      where: { ...MANUAL_GROUPS, members: { none: { userId } } },
+      orderBy: { createdAt: "asc" },
+      select: { id: true, name: true, description: true, builtIn: true },
+    }),
+    getTranslations(),
+  ]);
+  return groups.map((g) => ({ id: g.id, name: groupName(t, g), description: g.description }));
+}
+
+// Adds the user to the ticked groups (each recorded in the audit log), or to
+// none of them if one can't be used. Groups they're already in are skipped.
+export async function addUserToGroups(userId: string, groupIds: string[]): Promise<AddMembersResult> {
+  const { actor } = await requireAdmin(["SITE_ADMIN"]);
+  if (typeof userId !== "string" || !Array.isArray(groupIds) || !groupIds.every((id) => typeof id === "string")) {
+    return { error: (await getTranslations())("common.errors.invalidInput") };
+  }
+  const t = await getTranslations("admin.users.addToGroups.errors");
+  const ids = [...new Set(groupIds)];
+  if (ids.length === 0) return { error: t("pickGroup") };
+  const [user, groups, existing] = await Promise.all([
+    prisma.user.findUnique({ where: { id: userId }, select: { name: true, emailEnc: true } }),
+    prisma.group.findMany({ where: { ...MANUAL_GROUPS, id: { in: ids } }, select: { id: true, name: true } }),
+    prisma.groupMember.findMany({ where: { userId, groupId: { in: ids } }, select: { groupId: true } }),
+  ]);
+  if (!user) return { error: t("noUser") };
+  if (groups.length !== ids.length) return { error: t("noGroup") };
+  const already = new Set(existing.map((m) => m.groupId));
+  const adding = groups.filter((g) => !already.has(g.id));
+  if (adding.length > 0) {
+    await prisma.groupMember.createMany({ data: adding.map((g) => ({ groupId: g.id, userId })), skipDuplicates: true });
+    const audit = await auditTranslator();
+    const who = userLabel(await withEmail(user));
+    for (const group of adding) {
+      await recordAudit(actor, "group.member.add", audit("audit.groupMemberAdd", { who, group: group.name }), { groupId: group.id, userId });
     }
   }
   revalidatePath("/admin", "layout");

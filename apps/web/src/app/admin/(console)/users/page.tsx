@@ -256,11 +256,17 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
                             {t("admin.users.personalRoot")}
                           </Link>
                         )}
-                        {u.id === session.userId ? (
-                          <span className={styles.note}>{t("admin.common.you")}</span>
-                        ) : (
-                          <RowMenu label={t("admin.common.actionsFor", { name: u.name ?? u.email })} items={userMenu(u, menuText)} />
+                        {u.id === session.userId && (
+                          <span className={styles.note} style={{ marginRight: 12 }}>
+                            {t("admin.common.you")}
+                          </span>
                         )}
+                        <RowMenu
+                          label={t("admin.common.actionsFor", { name: u.name ?? u.email })}
+                          // On oneself, only adding to groups (as on the group's screen).
+                          items={u.id === session.userId ? [] : userMenu(u, menuText)}
+                          addToGroups={{ label: t("admin.users.addToGroups.menu"), userId: u.id, who: u.name ?? u.email }}
+                        />
                       </td>
                     </tr>
                 ),
