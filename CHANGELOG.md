@@ -59,6 +59,7 @@ Add each change under "Unreleased" as it's made. `pnpm release <version>` turns 
 
 ### Fixed
 
+- Admin console: a row's "⋯" menu, opened right after scrolling, sometimes closed again at once.
 - Turning on desktop notifications in the account screen no longer spins without end. It says what it waits for: the permission (Edge asks quietly, with only a bell icon in the address bar) or the browser's push service, which it stops waiting for after 30 seconds with a note that a network or proxy may be blocking it.
 - Images could no longer be made larger than 600px with their resize handles: the cap on an image's width on screen (600px) applied to resized images too. It now applies only to images that were never resized.
 - Links in a page being edited that aren't in its text (a link preview card, a chat message's link, a video embed's link) opened a new tab even when they led to this site; they now open in the same tab, as elsewhere.

@@ -113,7 +113,13 @@ test("a user is added to several groups from the users list; only a site admin c
   });
 
   await openAdmin(page, "/users");
-  await page.getByTestId("FilteredTable.filterInput").fill(ACCOUNTS.viewer.email);
+  // What's typed before the page has hydrated doesn't filter (and a click on
+  // a row's menu opens nothing); type it again until the list is filtered.
+  await expect(async () => {
+    await page.getByTestId("FilteredTable.filterInput").fill("");
+    await page.getByTestId("FilteredTable.filterInput").fill(ACCOUNTS.viewer.email);
+    await expect(page.getByTestId("AdminUsersPage.userRow")).toHaveCount(1, { timeout: 2000 });
+  }).toPass();
   const row = page.locator(`[data-ui="AdminUsersPage.userRow"][data-id="${viewerId}"]`);
   const checkbox = (id: string) => page.locator(`[data-ui="AddToGroupsDialog.groupCheckbox"][data-id="${id}"]`);
   const open = async () => {

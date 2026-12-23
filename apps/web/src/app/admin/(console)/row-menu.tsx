@@ -38,6 +38,13 @@ export function RowMenu({
     if (!open) return;
     menuRef.current?.querySelector<HTMLButtonElement>("button")?.focus();
     const close = () => setPos(null);
+    const openedAt = buttonRef.current?.getBoundingClientRect();
+    // A fixed menu would drift away from its row. Only if the row moved: the
+    // event of a scroll that ended before the menu opened can come after it.
+    const onScroll = () => {
+      const now = buttonRef.current?.getBoundingClientRect();
+      if (!openedAt || !now || Math.abs(now.top - openedAt.top) > 1 || Math.abs(now.left - openedAt.left) > 1) close();
+    };
     const onPointerDown = (e: PointerEvent) => {
       const t = e.target as Node;
       if (!menuRef.current?.contains(t) && !buttonRef.current?.contains(t)) close();
@@ -50,13 +57,12 @@ export function RowMenu({
     };
     document.addEventListener("pointerdown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
-    // A fixed menu would drift away from its row.
-    window.addEventListener("scroll", close, true);
+    window.addEventListener("scroll", onScroll, true);
     window.addEventListener("resize", close);
     return () => {
       document.removeEventListener("pointerdown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
-      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("scroll", onScroll, true);
       window.removeEventListener("resize", close);
     };
   }, [open]);
