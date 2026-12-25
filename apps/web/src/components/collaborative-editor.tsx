@@ -70,6 +70,7 @@ import { showAlert, showChoice, showConfirm } from "./dialog";
 import { CollabConnection } from "./collab-connection";
 import { TitleField } from "./title-field";
 import { blockLockExtension } from "./editor/block-lock";
+import { cursorLabels } from "./editor/cursor-labels";
 import { showNotice } from "./notice";
 import styles from "./collaborative-editor.module.css";
 import { cursorColorFor } from "@/lib/cursor-color";
@@ -600,6 +601,8 @@ function EditorBody({
       extensions: [
         // Ctrl-dragging a block copies it, dropped in the margins too.
         dragCopyExtension(),
+        // Names on others' cursors stay in view near a right edge.
+        cursorLabels,
         // An editor that missed a remote change doesn't write deleted blocks back.
         syncGuardExtension(),
         // Backspace while composing Japanese doesn't commit the kana.
