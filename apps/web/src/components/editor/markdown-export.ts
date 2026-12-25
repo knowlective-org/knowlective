@@ -95,6 +95,8 @@ function childPageList(
 // - Callout → its emoji and heading in bold (`callouts`: the kinds' names, in
 //   the reader's language), then its blocks
 // - Image masonry → its images one after another
+// - Text template → a code block without a language, which keeps its text as
+//   it is (left out while empty)
 // - TODO → a check list item, with its due date after the text (not the
 //   assignee: the document has only their id)
 // - Mention → "@name" (with `people`; "@" alone without)
@@ -175,6 +177,10 @@ export function prepareBlocksForExport(
         return [...tocList(options.headings ?? [], options.people ?? {}), ...children];
       case "masonry":
         return children;
+      case "textTemplate": {
+        const content = Array.isArray(b.content) ? b.content : [];
+        return content.length ? [block("codeBlock", content, { props: { language: "text" } }), ...children] : children;
+      }
       case "callout": {
         const kind = calloutKind(b.props?.kind);
         const title = String(b.props?.title ?? "") || (options.callouts ?? CALLOUT_NAMES)[kind];

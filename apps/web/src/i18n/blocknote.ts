@@ -8,11 +8,11 @@ import jaEditor from "./messages/ja/editor";
 // language, the columns' (xl-multi-column) included. Our blocks' text is in
 // i18n/messages like everything else; the code block's tools, drawn outside
 // React, read theirs from here (knowlective_code), as do the extended table's
-// (knowlective_grid).
+// (knowlective_grid) and the text template's (knowlective_template).
 export function blockNoteDictionary(locale: AppLocale) {
   return locale === "en"
-    ? { ...en, multi_column: multiColumn.en, knowlective_code: enEditor.editor.codeTools, knowlective_grid: enEditor.editor.gridTable }
-    : { ...ja, multi_column: columnsJa, knowlective_code: jaEditor.editor.codeTools, knowlective_grid: jaEditor.editor.gridTable };
+    ? { ...en, multi_column: multiColumn.en, knowlective_code: enEditor.editor.codeTools, knowlective_grid: enEditor.editor.gridTable, knowlective_template: enEditor.editor.textTemplate }
+    : { ...ja, multi_column: columnsJa, knowlective_code: jaEditor.editor.codeTools, knowlective_grid: jaEditor.editor.gridTable, knowlective_template: jaEditor.editor.textTemplate };
 }
 
 // xl-multi-column's own Japanese reads stiffly ("二列並んで") and isn't found

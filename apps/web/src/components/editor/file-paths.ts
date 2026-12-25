@@ -12,7 +12,7 @@ import { findFilePaths } from "@/lib/file-path";
 //
 // Marked with the CSS Custom Highlight API (::highlight(knowlective-file-path)
 // in globals.css), so the document and the editor's DOM stay as they are.
-// Not inside code blocks, where a click is for editing the code.
+// Not inside code blocks and text templates, where a click is for editing.
 
 const HIGHLIGHT = "knowlective-file-path";
 
@@ -31,7 +31,7 @@ type PathRange = { range: Range; path: string };
 function findRanges(root: HTMLElement): PathRange[] {
   const result: PathRange[] = [];
   for (const el of root.querySelectorAll<HTMLElement>(".bn-inline-content")) {
-    if (el.closest('[data-content-type="codeBlock"]')) continue;
+    if (el.closest('[data-content-type="codeBlock"], [data-content-type="textTemplate"]')) continue;
     const nodes: { node: Text; start: number }[] = [];
     let text = "";
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);

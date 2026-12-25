@@ -10,7 +10,7 @@ import { COLLAB_CLIENT_VERSION } from "../src/lib/collab-version";
 // record the new outline and version below.
 //   pnpm --filter web test:unit
 
-const RECORDED_VERSION = 24;
+const RECORDED_VERSION = 25;
 const RECORDED = [
   "mark backgroundColor(stringValue)",
   "mark bold()",
@@ -58,6 +58,7 @@ const RECORDED = [
   "node tableParagraph()",
   "node tableRow()",
   "node text()",
+  "node textTemplate()",
   "node toc()",
   "node todo(assignee,checked,doneAt,doneBy,due)",
   "node toggleListItem(backgroundColor,textAlignment,textColor)",

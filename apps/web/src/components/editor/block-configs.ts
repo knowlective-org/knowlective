@@ -214,6 +214,13 @@ export const BLOCK_CONFIGS = {
     },
     content: "inline",
   },
+  // A text template (text-template-block.ts): plain text kept to be copied
+  // with its button. "plain": no styles, links or mentions in it.
+  textTemplate: {
+    type: "textTemplate",
+    propSchema: {},
+    content: "plain",
+  },
 } as const;
 
 // Props added to BlockNote's code block (its type and `language` stay

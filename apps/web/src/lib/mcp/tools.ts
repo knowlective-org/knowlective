@@ -658,7 +658,7 @@ export function registerTools(server: McpServer, caller: McpCaller) {
     {
       title: "Change one block",
       description:
-        "Changes one block (its id from list_blocks), keeping its id, type and nested blocks. `content`: its text as inline Markdown (<@userId> mentions someone; a code block's text is taken as it is; a table block takes one Markdown table; a gridCell takes its column's value: a number, date, option name(s), true/false, or a person's id). `props`: settings, only those list_blocks shows for that block (e.g. a heading's level, a TODO's checked / assignee / due, a diagram's code, a child table's title). Refused for locked blocks and masked values. The page's history keeps what was there.",
+        "Changes one block (its id from list_blocks), keeping its id, type and nested blocks. `content`: its text as inline Markdown (<@userId> mentions someone; a code block's or text template's text is taken as it is; a table block takes one Markdown table; a gridCell takes its column's value: a number, date, option name(s), true/false, or a person's id). `props`: settings, only those list_blocks shows for that block (e.g. a heading's level, a TODO's checked / assignee / due, a diagram's code, a child table's title). Refused for locked blocks and masked values. The page's history keeps what was there.",
       inputSchema: z.object({
         pageId,
         blockId: z.string().min(1).max(64),

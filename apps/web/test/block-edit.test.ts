@@ -231,6 +231,16 @@ describe("changing one block", () => {
     assert.equal(contentAt(restored, 1).toString().includes("<@u1>"), true);
   });
 
+  test("a text template's text is taken and listed as it is, not as Markdown", () => {
+    const doc = docOf(textBlock("a", "前", "textTemplate"));
+    const text = "**件名**\n\n- 本文";
+    assert.equal(applyBlockEdit(doc, update("a", { content: content(text) })), null);
+    assert.equal(contentAt(doc, 0).nodeName, "textTemplate");
+    assert.equal((contentAt(doc, 0).get(0) as Y.XmlText).toString(), text);
+    const [listed] = listBlocks([{ id: "a", type: "textTemplate", content: [{ type: "text", text, styles: {} }] }]);
+    assert.equal(listed.text, text);
+  });
+
   test("the list has ids, text and settings, never sealed text", () => {
     const sealed = "v1.600000.c2FsdA.aXY.Y2lwaGVy";
     const listed = listBlocks([

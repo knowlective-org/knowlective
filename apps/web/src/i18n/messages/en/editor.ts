@@ -104,6 +104,9 @@ export default {
       callout: "Callout",
       calloutSub: "A colored box with an emoji: a note, a tip or a warning",
       calloutAliases: "",
+      textTemplate: "Text template",
+      textTemplateSub: "Text without formatting, copied as it is with a button (a standard reply, a form…)",
+      textTemplateAliases: "",
       masonry: "Image masonry",
       masonrySub: "Images dropped on it laid out in columns, at their own shapes, without gaps",
       masonryAliases: "",
@@ -444,6 +447,15 @@ export default {
     },
     blockTitle: {
       label: "Title of the {block}",
+    },
+    // The text template's button (drawn outside React: read through
+    // blockNoteDictionary(), as knowlective_template).
+    textTemplate: {
+      copy: "Copy",
+      copyTitle: "Copy the text",
+      copied: "Text copied.",
+      empty: "There's no text to copy.",
+      copyManually: "Couldn't write to the clipboard. Copy the text below.",
     },
     codeTools: {
       indent: "Indent",
