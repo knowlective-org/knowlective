@@ -67,6 +67,9 @@ test("the top left shows the site's name or its logo, as set in the admin consol
   const editorPage = await editor.newPage();
   await openPage(editorPage, HOME_PAGE_ID);
   await expect(editorPage.getByTestId("Sidebar").getByTestId("Brand.logo")).toBeVisible();
+  // The tab's title ends with the site's name, once the editor sets it too.
+  const title = await editorPage.getByTestId("TitleField").inputValue();
+  await expect(editorPage).toHaveTitle(`${title} | E2E ナレッジ`);
   await editor.close();
 
   // The login screen's heading names the site too.
