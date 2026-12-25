@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 import { DialogHost } from "@/components/dialog";
+import { SiteNameProvider } from "@/components/site-name";
 import { withBasePath } from "@/lib/base-path";
 import { sessionUserDisplay } from "@/lib/auth/session";
 import { getBrand } from "@/lib/brand";
@@ -74,7 +75,7 @@ export async function generateViewport(): Promise<Viewport> {
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   // The theme comes from the database, so nothing is prerendered at build time.
   await connection();
-  const [theme, locale, display] = await Promise.all([getTheme(), getLocale(), sessionUserDisplay()]);
+  const [theme, locale, display, brand] = await Promise.all([getTheme(), getLocale(), sessionUserDisplay(), getBrand()]);
   // The signed-in user's text size (lib/font-scale.ts).
   const fontScale = { "--font-scale": (parseFontScale(display?.fontScale) ?? DEFAULT_FONT_SCALE) / 100 } as CSSProperties;
   return (
@@ -90,7 +91,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       <body>
         {/* Hands the request's language and text to client components. */}
         <NextIntlClientProvider>
-          {children}
+          <SiteNameProvider name={brand.name}>{children}</SiteNameProvider>
           {/* Shows showAlert / showConfirm / showCopyText (components/dialog.tsx). */}
           <DialogHost />
         </NextIntlClientProvider>

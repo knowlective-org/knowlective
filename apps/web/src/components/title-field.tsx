@@ -7,6 +7,7 @@ import { useDisplayTitle } from "@/i18n/use-display-title";
 import { MAX_TITLE_LENGTH } from "@/lib/page-title";
 import { useFontScale } from "@/lib/use-font-scale";
 import styles from "./collaborative-editor.module.css";
+import { useSiteName } from "./site-name";
 
 // A plain textarea bound to a Y.Text: local edits are applied as a minimal
 // insert/delete, and remote edits shift the caret instead of resetting it.
@@ -25,6 +26,7 @@ export function TitleField({
   const [value, setValue] = useState(() => ytext.toString());
   const t = useTranslations();
   const displayTitle = useDisplayTitle();
+  const siteName = useSiteName();
 
   useEffect(() => {
     const sync = (event?: Y.YTextEvent) => {
@@ -62,8 +64,9 @@ export function TitleField({
 
   useEffect(() => {
     onChange?.(value);
-    document.title = `${displayTitle(value)} | knowlective`;
-  }, [value, onChange]);
+    // As the server's title (the root layout's template), kept up while typing.
+    document.title = `${displayTitle(value)} | ${siteName}`;
+  }, [value, onChange, siteName]);
 
   // Grow with the text instead of scrolling inside the field.
   const fontScale = useFontScale();
