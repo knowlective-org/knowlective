@@ -104,6 +104,9 @@ const ja: MessageShape<typeof en> = {
       callout: "コールアウト",
       calloutSub: "絵文字付きの色の付いた枠（メモ・ヒント・警告）",
       calloutAliases: "コールアウト,メモ,ヒント,警告,注意,補足,枠,こーるあうと,callout,note,tip,warning",
+      textTemplate: "テキストテンプレート",
+      textTemplateSub: "ボタンでそのままコピーできる、書式のない文章（定型文など）",
+      textTemplateAliases: "テキスト,テンプレート,てんぷれーと,定型文,ひな形,雛形,コピー,文例,teikeibun",
       masonry: "画像のメイソンリー",
       masonrySub: "ドロップした画像を、縦横比のまま列に隙間なく並べる",
       masonryAliases: "メイソンリー,めいそんりー,ギャラリー,画像,写真,タイル,masonry,gallery",
@@ -439,6 +442,13 @@ const ja: MessageShape<typeof en> = {
     },
     blockTitle: {
       label: "{block}のタイトル",
+    },
+    textTemplate: {
+      copy: "コピー",
+      copyTitle: "テキストをコピー",
+      copied: "テキストをコピーしました。",
+      empty: "コピーするテキストがありません。",
+      copyManually: "クリップボードに書き込めませんでした。次のテキストをコピーしてください。",
     },
     codeTools: {
       indent: "インデント",

@@ -1153,6 +1153,7 @@ html .bn-table-handle-menu .mantine-Menu-item {
 
   .bn-root [data-content-type="codeBlock"] > div > select,
   .bn-root .knowlective-code-tools,
+  .bn-root .knowlective-template-copy,
   .bn-root .kn-grid-header > :not(.kn-grid-title, .kn-grid-title-input),
   .bn-root .kn-grid-header:not(:has(.kn-grid-title:not([hidden]), .kn-grid-title-input:not(:placeholder-shown))),
   .bn-root .kn-grid-title-input:placeholder-shown,
@@ -1360,6 +1361,46 @@ html .bn-table-handle-menu .mantine-Menu-item {
 ::highlight(knowlective-file-path) {
   background-color: var(--color-primary-light);
   text-decoration: underline dotted;
+}
+
+/* A text template (text-template-block.ts): its text in a frame, the copy
+   button at the top right beside it (never over the text). */
+.bn-root .knowlective-template {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  width: 100%;
+  padding: 10px 10px 10px 14px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: 6px;
+}
+
+.bn-root .knowlective-template-text {
+  flex: 1;
+  min-width: 0;
+  min-height: 1.5em;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.bn-root .knowlective-template-copy {
+  flex: none;
+  padding: 2px 10px;
+  font: inherit;
+  font-size: calc(12px * var(--font-scale));
+  line-height: 1.5;
+  color: var(--color-primary);
+  background: var(--color-background);
+  border: 1px solid var(--color-border-strong);
+  border-radius: 4px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.bn-root .knowlective-template-copy:hover,
+.bn-root .knowlective-template-copy:focus-visible {
+  background: var(--color-hover);
 }
 
 /* Other people's cursor labels: their avatar, then their name, in their

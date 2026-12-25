@@ -160,7 +160,9 @@ export const EDITABLE_PROPS: Record<string, Record<string, Check>> = {
   gridTable: { headerRow: flag, headerColumn: flag, title: shortText(MAX_GRID_TITLE) },
 };
 
-const TEXT_TYPES = new Set(["paragraph", "heading", "bulletListItem", "numberedListItem", "checkListItem", "toggleListItem", "quote", "todo", "codeBlock"]);
+const TEXT_TYPES = new Set(["paragraph", "heading", "bulletListItem", "numberedListItem", "checkListItem", "toggleListItem", "quote", "todo", "codeBlock", "textTemplate"]);
+// Those whose text is taken and listed as it is, not as Markdown.
+const PLAIN_TEXT_TYPES = new Set(["codeBlock", "textTemplate"]);
 
 // --- Finding a block ------------------------------------------------------------
 
@@ -361,7 +363,7 @@ function planUpdate(found: Found, edit: Extract<BlockEdit, { kind: "update" }>, 
       const table = blocks.length === 1 ? contentOf(blocks[0]) : null;
       if (table?.nodeName !== "table") return { code: "not_one_block" };
       newContent = table.toArray();
-    } else if (type === "codeBlock") {
+    } else if (PLAIN_TEXT_TYPES.has(type)) {
       newContent = edit.content.text ? [new Y.XmlText(edit.content.text)] : [];
     } else if (TEXT_TYPES.has(type)) {
       const blocks = bodyBlocks(edit.content.body);
@@ -376,7 +378,7 @@ function planUpdate(found: Found, edit: Extract<BlockEdit, { kind: "update" }>, 
 
   return () => {
     if (newContent) {
-      const inserted = type === "codeBlock" ? newContent : clones(newContent);
+      const inserted = PLAIN_TEXT_TYPES.has(type) ? newContent : clones(newContent);
       target.delete(0, target.length);
       if (inserted.length) target.insert(0, inserted as (Y.XmlElement | Y.XmlText)[]);
     }
@@ -767,7 +769,7 @@ export function restoreMentions(body: Uint8Array, ids: string[]): Uint8Array {
       }
       if (!(child instanceof Y.XmlText) || !child.toString().includes(OPEN)) continue;
       const nodes: (Y.XmlElement | Y.XmlText)[] = [];
-      const inCode = parent instanceof Y.XmlElement && parent.nodeName === "codeBlock";
+      const inCode = parent instanceof Y.XmlElement && PLAIN_TEXT_TYPES.has(parent.nodeName);
       for (const op of child.toDelta() as { insert: unknown; attributes?: Record<string, unknown> }[]) {
         if (typeof op.insert !== "string") continue;
         const plainText = (text: string) => {
@@ -874,7 +876,7 @@ export function listBlocks(blocks: DocBlock[]): ListedBlock[] {
         out.push(entry);
         continue;
       }
-      if (b.type === "codeBlock") entry.text = plainInline(b.content);
+      if (PLAIN_TEXT_TYPES.has(b.type)) entry.text = plainInline(b.content);
       else if (TEXT_TYPES.has(b.type)) {
         const flags = { styled: false };
         entry.text = inlineMarkdown(b.content, flags);

@@ -22,6 +22,7 @@ import { mermaidBlock } from "./mermaid-block";
 import { pdfBlock } from "./pdf-block";
 import { videoEmbedBlock } from "./video-embed-block";
 import { codeBlock } from "./code-block";
+import { textTemplateBlock } from "./text-template-block";
 import { maskedBlock } from "./masked-block";
 import { chatBlock } from "./chat-block";
 import { whiteboardBlock } from "./whiteboard-embed-block";
@@ -97,6 +98,7 @@ export const editorSchema = withMultiColumn(BlockNoteSchema.create({
     callout: calloutBlock(),
     masonry: masonryBlock(),
     todo: todoBlock(),
+    textTemplate: textTemplateBlock,
     gridTable: gridTableBlock,
     gridRow: gridRowBlock,
     gridCell: gridCellBlock,
@@ -248,6 +250,14 @@ export function customSlashMenuItems(
         const child = editor.getBlock(callout.id)?.children[0];
         if (child) editor.setTextCursorPosition(child, "start");
       },
+    },
+    {
+      title: t("editor.slash.textTemplate"),
+      subtext: t("editor.slash.textTemplateSub"),
+      aliases: aliases("textTemplateAliases", ["template", "text", "snippet", "boilerplate", "copy", "plain text"]),
+      group: t("editor.slash.otherGroup"),
+      icon: <span aria-hidden>📋</span>,
+      onItemClick: () => insertOrUpdateBlockForSlashMenu(editor, { type: "textTemplate" }),
     },
     {
       title: t("editor.slash.masonry"),

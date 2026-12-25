@@ -9,7 +9,7 @@ const isValue = (v: unknown): v is BlockValue =>
   v === null || ["string", "number", "boolean"].includes(typeof v) || (Array.isArray(v) && v.every((x) => typeof x === "string"));
 
 // PATCH { content?, props? }: the block's text (inline Markdown; a code block's
-// as it is; a table cell's value) and/or its settings. Its id, type and nested
+// or text template's as it is; a table cell's value) and/or its settings. Its id, type and nested
 // blocks stay.
 export async function PATCH(request: Request, ctx: Context) {
   return withApiKey(request, "WRITE", async ({ user }) => {

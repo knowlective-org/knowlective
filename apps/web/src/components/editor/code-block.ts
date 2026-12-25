@@ -53,12 +53,14 @@ const config = {
 type Editor = Parameters<typeof createCodeBlock>[1];
 type CodeBlockView = { id: string; props: { language: string; preview: string } };
 
-const selectAllInCode = createExtension({
-  key: "knowlective-code-select-all",
+// Ctrl/Cmd+A in a block of this type: its text first, then the page (also the
+// text template's, text-template-block.ts).
+export const selectAllIn = (type: string) => createExtension({
+  key: `knowlective-select-all-${type}`,
   keyboardShortcuts: {
     "Mod-a": ({ editor }) => {
       const { $from, $to, from, to } = editor.prosemirrorState.selection;
-      if ($from.parent.type.name !== "codeBlock" || !$from.sameParent($to)) return false;
+      if ($from.parent.type.name !== type || !$from.sameParent($to)) return false;
       const start = $from.start();
       const end = $from.end();
       if (from === start && to === end) return false;
@@ -321,5 +323,5 @@ export const codeBlock = createBlockSpec(
     },
     toExternalHTML: (block) => createPreCode(block),
   },
-  [...(original.extensions ?? []), selectAllInCode, enterKeepsIndent, syntaxHighlighter],
+  [...(original.extensions ?? []), selectAllIn("codeBlock"), enterKeepsIndent, syntaxHighlighter],
 )();

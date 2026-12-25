@@ -39,6 +39,7 @@ import { syncGuardExtension } from "./editor/sync-guard";
 import { imeKeysExtension } from "./editor/ime-keys";
 import { keepTabInEditor } from "./editor/tab-stays";
 import { pasteIntoCode } from "./editor/code-block";
+import { pasteIntoTemplate } from "./editor/text-template-block";
 import { pasteIntoGrid, pastePlainIntoGrid } from "./editor/grid-table-block";
 import { docxToHtml } from "./editor/docx-import";
 import { MAX_PDF_IMPORT_PAGES, PdfPasswordError, readPdfBlocks } from "./editor/pdf-import";
@@ -632,12 +633,15 @@ function EditorBody({
           const text = (event.clipboardData?.getData("text/plain") ?? "").replace(/\r\n?/g, "\n");
           if (!text) return true;
           if (pasteIntoCode(editor.prosemirrorView, text)) return true;
+          if (pasteIntoTemplate(editor.prosemirrorView, text)) return true;
           if (pastePlainIntoGrid(editor as unknown as Parameters<typeof pastePlainIntoGrid>[0], text)) return true;
           if (editor.prosemirrorView) insertPlainText(editor.prosemirrorView, text);
           return true;
         }
         // Into a code block: its text, in the block's indent.
         if (!types.includes("Files") && pasteIntoCode(editor.prosemirrorView, event.clipboardData?.getData("text/plain") ?? "")) return true;
+        // Into a text template: its text, as it is.
+        if (!types.includes("Files") && pasteIntoTemplate(editor.prosemirrorView, event.clipboardData?.getData("text/plain") ?? "")) return true;
         // Table data into a cell of an extended table: its cells, not a new table
         // (also with a file on the clipboard: Excel adds a picture of the cells).
         if (pasteIntoGrid(editor as unknown as Parameters<typeof pasteIntoGrid>[0], event.clipboardData)) return true;
