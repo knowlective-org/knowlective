@@ -73,10 +73,14 @@ export function mosaicOutline(color: string): string {
   return hex(h, sat, 0.18);
 }
 
+// The least contrast for white text on a badge. Below WCAG's 4.5:1 on
+// purpose: on middle colors (a teal, an orange) its formula favors black,
+// which is harder to read there than white.
+const WHITE_INK_CONTRAST = 2.75;
+
 // The text on a badge in a person's color (their cursor's name): a very
-// light shade of its hue on a dark color, a very deep one on a light color
-// (whichever reads better); plain white or black where a shade wouldn't
-// reach a contrast of 4.5:1 (some middle colors).
+// light shade of its hue on a dark color, white on a middle one, and a very
+// deep shade (black where that wouldn't reach 4.5:1) on a light one.
 export function badgeInk(color: string): string {
   const base = isAvatarColor(color) ? color : "#4d5560";
   const [h, s] = hsl(base);
@@ -86,9 +90,9 @@ export function badgeInk(color: string): string {
     return (x + 0.05) / (y + 0.05);
   };
   const [light, deep] = [hex(h, sat, 0.97), hex(h, sat, 0.1)];
-  const shade = contrast(light) >= contrast(deep) ? light : deep;
-  if (contrast(shade) >= 4.5) return shade;
-  return contrast("#ffffff") >= contrast("#000000") ? "#ffffff" : "#000000";
+  if (contrast(light) >= 4.5) return light;
+  if (contrast("#ffffff") >= WHITE_INK_CONTRAST) return "#ffffff";
+  return contrast(deep) >= 4.5 ? deep : "#000000";
 }
 
 // WCAG relative luminance.

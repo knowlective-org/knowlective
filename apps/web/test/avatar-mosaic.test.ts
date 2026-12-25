@@ -73,16 +73,22 @@ test("the initial's outline: a deep shade of the same hue, darker than the mosai
   assert.ok(sum(outline) < 200);
 });
 
-test("a badge's text: light on a dark color, deep on a light one, in its hue, readable", () => {
+test("a badge's text: light on a dark color, white on a middle one, deep on a light one", () => {
   const contrast = (a: string, b: string) => {
     const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p);
     return (x + 0.05) / (y + 0.05);
   };
-  for (const color of [...AVATAR_COLOR_PRESETS, "#5b8def", "#f76b15", "#12a594", "#ffe14d", "#000000", "#ffffff", "#808080"]) {
+  for (const color of ["#1f5f8b", "#6b4fa3", "#4d5560", "#000000"]) {
     const ink = badgeInk(color);
-    // Light on dark, dark on light: the better one.
-    assert.equal(luminance(ink) > luminance(color), contrast("#ffffff", color) >= contrast("#000000", color), `${color}: ${ink}`);
-    assert.ok(contrast(ink, color) >= Math.min(4.5, Math.max(contrast("#ffffff", color), contrast("#000000", color))), `${ink} on ${color}: ${contrast(ink, color).toFixed(2)}`);
+    assert.ok(luminance(ink) > luminance(color) && contrast(ink, color) >= 4.5, `${ink} on ${color}`);
+  }
+  // Every cursor color of people who chose none (lib/cursor-color.ts), and a gray.
+  for (const color of ["#5b8def", "#e5484d", "#30a46c", "#f76b15", "#12a594", "#d6409f", "#808080"]) {
+    assert.equal(badgeInk(color), "#ffffff", color);
+  }
+  for (const color of ["#ffe14d", "#a8e6cf", "#ffffff"]) {
+    const ink = badgeInk(color);
+    assert.ok(luminance(ink) < luminance(color) && contrast(ink, color) >= 4.5, `${ink} on ${color}`);
   }
 });
 

@@ -59,6 +59,8 @@ Add each change under "Unreleased" as it's made. `pnpm release <version>` turns 
 
 ### Fixed
 
+- Tables: the name label on another person's cursor was cut off when they were in the first row.
+- The name label on another person's cursor goes on the cursor's left where it doesn't fit on the right (the last columns of tables and extended tables, narrow columns, the window's edge), instead of being cut off. It has a little more padding, and its text is white on middle colors (teal, orange, green…), where black was hard to read; so on whiteboards too.
 - Admin console: a row's "⋯" menu, opened right after scrolling, sometimes closed again at once.
 - Turning on desktop notifications in the account screen no longer spins without end. It says what it waits for: the permission (Edge asks quietly, with only a bell icon in the address bar) or the browser's push service, which it stops waiting for after 30 seconds with a note that a network or proxy may be blocking it.
 - Images could no longer be made larger than 600px with their resize handles: the cap on an image's width on screen (600px) applied to resized images too. It now applies only to images that were never resized.

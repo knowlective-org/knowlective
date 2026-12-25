@@ -1364,9 +1364,41 @@ html .bn-table-handle-menu .mantine-Menu-item {
 
 /* Other people's cursor labels: their avatar, then their name, in their
    avatar color (components/collaborative-editor.tsx renderCursorWithLabel). */
-.bn-collaboration-cursor__base[data-active] .bn-collaboration-cursor__label {
+.bn-root .bn-editor .bn-collaboration-cursor__base[data-active] .bn-collaboration-cursor__label {
+  top: -19px;
   display: inline-flex;
   gap: 3px;
   align-items: center;
-  padding: 1px 5px 1px 2px;
+  max-height: none;
+  padding: 2px 6px 2px 3px;
+  line-height: 16px;
+  /* Its width is measured as it's placed (cursor-labels.ts). */
+  transition: none;
+}
+
+/* On the cursor's left, where the right has no room (cursor-labels.ts). */
+.bn-root .bn-editor .bn-collaboration-cursor__base[data-active] .bn-collaboration-cursor__label[data-side="left"] {
+  right: 0;
+  left: auto;
+  border-radius: 3px 3px 0 3px;
+}
+
+/* A label in a table's first row stands above the table's top edge, where
+   BlockNote's `overflow: hidden` on the table cut it off. The room above the
+   table (.tableWrapper's padding, which clips too) is 4px more than
+   BlockNote's, to hold all of it; the margin keeps the table in place. */
+.bn-root .bn-editor [data-content-type="table"] table {
+  overflow: visible;
+}
+
+.bn-root .bn-editor [data-content-type="table"] .tableWrapper {
+  padding-top: calc(var(--bn-table-handle-size) + 4px);
+  margin-top: -4px;
+}
+
+/* The same for the first line of a column, which scrolls sideways too
+   (BlockNote's padding above is 12px). */
+.bn-root .bn-editor .bn-block-column {
+  padding-top: 16px;
+  margin-top: -4px;
 }
